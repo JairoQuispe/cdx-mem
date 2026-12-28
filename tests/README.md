@@ -21,4 +21,4 @@ Las pruebas unitarias Rust usan un inventario de procesos propio de cada hilo, v
 
 La CLI y el paquete siguen enumerando los procesos reales del sistema. Las pruebas integradas de actualización y purga conservan el rechazo de clientes antiguos o no atribuibles; ejecútalas sin otras instancias de memoria incompatibles abiertas. El aislamiento de las pruebas unitarias no desactiva esa protección en el ejecutable distribuido.
 
-La [validación de lifecycle y GUI](../docs/testing/lifecycle-and-gui.md) registra la matriz de la versión 0.8.0 y los requisitos de evidencia del escritorio. Mantiene separados los resultados nativos y los pasos manuales pendientes.
+La [validación de lifecycle y GUI](../docs/testing/lifecycle-and-gui.md) registra los 18 grupos nativos aprobados de la versión 0.8.0, las pruebas manuales de escritorio y la limpieza de las fixtures. Distingue la resolución de skills de la GUI de la ruta literal del hook, comprobada por la suite nativa de contexto.

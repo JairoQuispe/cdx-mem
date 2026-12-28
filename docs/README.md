@@ -5,7 +5,7 @@
 | [Referencia](reference/context-contract.md) | Contratos, esquemas y ejemplos de configuración vigentes en `reference/`. |
 | [Historial](history/README.md) | Plan, fases, informes congelados y diseños anteriores en `history/`. |
 | [Pruebas](../tests/README.md) | Comandos de verificación y dependencias de los fixtures. |
-| [Lifecycle y GUI de 0.8.0](testing/lifecycle-and-gui.md) | Matrices CLI/backend ejecutadas y pasos de GUI pendientes. |
+| [Lifecycle y GUI de 0.8.0](testing/lifecycle-and-gui.md) | Matrices CLI/backend y pruebas manuales de GUI, con sus límites y limpieza. |
 | [Desarrollo](../scripts/dev/setup-context-mode.ps1) | Instalador y cliente de Context Mode en `scripts/dev/`. |
 
 Los datos de recuperación compartidos por Rust y Python están en [tests/fixtures/retrieval-corpus.json](../tests/fixtures/retrieval-corpus.json).
@@ -103,7 +103,7 @@ El worker mantiene un bloqueo del sistema operativo por base y comprueba identid
 
 Las reclamaciones de preparación pueden recuperarse tras una caída, y la creación del lote se confirma junto con su acuse en una transacción. Los eventos admitidos cuyo cierre no llegó se consolidan cuando vence el lease de su cliente, conservando señales de contexto incompleto. Trabajos y lotes vencen como máximo cinco minutos desde el encolado o al caducar su primera fuente; la comprobación incluye el prompt copiado y snapshots v2 anteriores. Los eventos tienen retención de contenido de 24 horas.
 
-`PreCompact` y `PostCompact` registran los límites de compactación y el reinicio de contexto. La fase 2 conserva esa evidencia; la reinyección automática de recuerdos corresponde a la fase 5. El catálogo del proveedor simulado no expone la herramienta nativa `apply_patch`: los fixtures del normalizador no sustituyen una comprobación de esa vía completa. La [prueba propia de escritorio](../target/memory-phase6/desktop-injection-final/result.json) acredita índice al inicio y detalle para una petición humana; la compactación conserva evidencia de CLI y no se ejecutó en la UI de escritorio.
+`PreCompact` y `PostCompact` registran los límites de compactación y el reinicio de contexto. La fase 2 conserva esa evidencia; la reinyección automática de recuerdos corresponde a la fase 5. El catálogo del proveedor simulado no expone la herramienta nativa `apply_patch`: los fixtures del normalizador no sustituyen una comprobación de esa vía completa. La [prueba histórica de escritorio](../target/memory-phase6/desktop-injection-final/result.json) acredita índice al inicio y detalle para una petición humana. La [validación manual de 0.8.0](testing/lifecycle-and-gui.md) añade corrección y reinyección de la revisión vigente tras compactación desde la GUI.
 
 ## Contratos y evaluación
 

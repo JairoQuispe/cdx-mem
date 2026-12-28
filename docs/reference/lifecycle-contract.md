@@ -161,6 +161,11 @@ acredita índice al inicio y detalle para una petición humana. No se automatiz�
 la UI ni se ejecutó compactación en esa superficie; su evidencia de CLI se
 conserva por separado.
 
+La [validación manual de 0.8.0](../testing/lifecycle-and-gui.md) añade lectura
+entre sesiones, corrección y reinyección tras compactación desde la GUI sobre
+el candidato actual. El informe distingue las comprobaciones pendientes y
+mantiene las evidencias anteriores como históricas.
+
 Fuentes: [CLI 0.174](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/cli/src/plugin_cmd.rs),
 [caché y reemplazo nativo](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/core-plugins/src/store.rs),
 [paquetes](https://developers.openai.com/plugins/build/plugins) y
