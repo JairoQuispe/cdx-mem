@@ -1,0 +1,11 @@
+{
+  "name": "alias-local",
+  "plugins": [
+    {
+      "name": "cdx-mem",
+      "source": {"source": "local", "path": "./plugins/cdx-mem"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Productivity"
+    }
+  ]
+}

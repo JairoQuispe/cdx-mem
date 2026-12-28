@@ -1,0 +1,164 @@
+{
+  "suite": "memory_context_native_e2e",
+  "passed": true,
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "model": "gpt-6.1-sol",
+  "codex_version": "codex-cli 0.174.0",
+  "codex_sha256": "943ad74573ce3d54e8d052600ce1a43e2aeeba8b9622743915ec4505c94409c4",
+  "provider": "scripted_local_responses_no_model",
+  "lite": true,
+  "sessions": {
+    "a": {
+      "thread_id": "01a2b39a-fd05-7921-9edf-349c0a95f6b5",
+      "request_count": 2,
+      "compactions": 0,
+      "derived": [],
+      "final": "Decisión guardada."
+    },
+    "b": {
+      "thread_id": "01a2b39b-0e6d-73e0-a810-d2f53d66c73c",
+      "request_count": 3,
+      "compactions": 1,
+      "derived": [
+        {
+          "epoch": 1,
+          "value": "CONTINUITY_081a3da187bc49c18591338676dd1664",
+          "ids": [
+            "mem_2119dcdcda2783b26e018b233d052436"
+          ]
+        },
+        {
+          "epoch": 2,
+          "value": "CONTINUITY_081a3da187bc49c18591338676dd1664",
+          "ids": [
+            "mem_2119dcdcda2783b26e018b233d052436"
+          ]
+        }
+      ],
+      "final": "DECISIÓN_RECUPERADA CONTINUITY_081a3da187bc49c18591338676dd1664"
+    },
+    "c-resume": {
+      "thread_id": "01a2b39b-0e6d-73e0-a810-d2f53d66c73c",
+      "request_count": 1,
+      "compactions": 0,
+      "derived": [
+        {
+          "epoch": 3,
+          "value": "CONTINUITY_569118e7b9714e77884fcdde07d7e198",
+          "ids": [
+            "mem_f81d4aec9ddeaaf21ebf59db6ba07799"
+          ]
+        }
+      ],
+      "final": "DECISIÓN_RECUPERADA CONTINUITY_569118e7b9714e77884fcdde07d7e198"
+    },
+    "d-new-revision": {
+      "thread_id": "01a2b39b-332e-7f92-a435-345d50c57638",
+      "request_count": 1,
+      "compactions": 0,
+      "derived": [
+        {
+          "epoch": 1,
+          "value": "CONTINUITY_569118e7b9714e77884fcdde07d7e198",
+          "ids": [
+            "mem_f81d4aec9ddeaaf21ebf59db6ba07799"
+          ]
+        }
+      ],
+      "final": "DECISIÓN_RECUPERADA CONTINUITY_569118e7b9714e77884fcdde07d7e198"
+    },
+    "e-codemode": {
+      "thread_id": "01a2b39b-4154-7951-939e-15e5da2f0d8c",
+      "request_count": 2,
+      "compactions": 0,
+      "derived": [
+        {
+          "epoch": 1,
+          "value": "CONTINUITY_569118e7b9714e77884fcdde07d7e198",
+          "ids": [
+            "mem_f81d4aec9ddeaaf21ebf59db6ba07799"
+          ]
+        },
+        {
+          "epoch": 1,
+          "value": "CONTINUITY_569118e7b9714e77884fcdde07d7e198",
+          "ids": [
+            "mem_f81d4aec9ddeaaf21ebf59db6ba07799"
+          ]
+        }
+      ],
+      "final": "DECISIÓN_RECUPERADA CONTINUITY_569118e7b9714e77884fcdde07d7e198"
+    },
+    "f-weak": {
+      "thread_id": "01a2b39b-5127-74a3-a27f-023a7732019c",
+      "request_count": 1,
+      "compactions": 0,
+      "derived": [],
+      "final": "SIN_MEMORIA"
+    },
+    "g-empty": {
+      "thread_id": "01a2b39b-628a-7d22-9316-766db2971525",
+      "request_count": 1,
+      "compactions": 0,
+      "derived": [],
+      "final": "SIN_MEMORIA"
+    },
+    "h-same-name": {
+      "thread_id": "01a2b39b-7193-7922-af46-007dfd1c7844",
+      "request_count": 1,
+      "compactions": 0,
+      "derived": [],
+      "final": "SIN_MEMORIA"
+    },
+    "i-disabled": {
+      "thread_id": "01a2b39b-7f5e-7a21-9da8-b7cb5a4435bb",
+      "request_count": 1,
+      "compactions": 0,
+      "derived": [],
+      "final": "SIN_MEMORIA"
+    },
+    "j-forgotten": {
+      "thread_id": "01a2b39b-9a75-7c63-825b-fede2c23e178",
+      "request_count": 1,
+      "compactions": 0,
+      "derived": [],
+      "final": "SIN_MEMORIA"
+    }
+  },
+  "hook_contract": {
+    "passed": true,
+    "busy_elapsed_ms": 183,
+    "disabled_compactions": [
+      {
+        "flag": "CODEX_MEMORY_CONTEXT",
+        "before_epoch": 1,
+        "after_epoch": 2
+      },
+      {
+        "flag": "CODEX_MEMORY_CAPTURE",
+        "before_epoch": 1,
+        "after_epoch": 2
+      }
+    ],
+    "unicode": {
+      "characters": 3389,
+      "utf8_bytes": 11193,
+      "approximate_tokens": 1130
+    },
+    "checks": [
+      "index_then_detail",
+      "prompt_digest_steering",
+      "duplicate_prompt_suppressed",
+      "actor_isolation",
+      "single_compact_epoch",
+      "busy_fail_open_without_mcp",
+      "environment_optouts",
+      "disabled_compaction_invalidates_epoch"
+    ]
+  },
+  "limitations": [
+    "Responses are scripted; no semantic model quality/billing is measured.",
+    "Native resumed history can retain old context; current-envelope revision/new nonce proves fresh reinjection.",
+    "Compaction is native; its summary backend and usage counters are synthetic."
+  ]
+}

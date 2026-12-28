@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "purpose": "independent_paraphrase_evaluation_not_for_tuning",
+  "queries": [
+    {"query_id": "independent01", "project": "alpha", "query": "¿En qué fichero guardamos los recuerdos sin mezclar las métricas anteriores?", "relevant_fixture_ids": ["m03"]},
+    {"query_id": "independent02", "project": "alpha", "query": "¿Podemos arrancar el ayudante local sin que aparezca otra ventana?", "relevant_fixture_ids": ["m04"]},
+    {"query_id": "independent03", "project": "alpha", "query": "¿Está permitido que el proceso que extrae recuerdos herede las instrucciones del repositorio?", "relevant_fixture_ids": ["m07"]},
+    {"query_id": "independent04", "project": "alpha", "query": "¿Qué versión del componente para administrar contexto probamos por MCP?", "relevant_fixture_ids": ["m09"]},
+    {"query_id": "independent05", "project": "alpha", "query": "¿Cuánto texto puede ocupar el inventario que se envía al abrir una conversación?", "relevant_fixture_ids": ["m11"]},
+    {"query_id": "independent06", "project": "alpha", "query": "¿Se permite conservar las deliberaciones internas del modelo en la base local?", "relevant_fixture_ids": ["m18"]},
+    {"query_id": "independent07", "project": "alpha", "query": "¿Qué falta medir antes de decidir si incorporamos vectores al buscador?", "relevant_fixture_ids": ["m19"]},
+    {"query_id": "independent08", "project": "alpha", "query": "¿Qué significa la cifra orientativa de consumo: gasto real o simple cálculo local?", "relevant_fixture_ids": ["m20"]},
+    {"query_id": "independent09", "project": "alpha", "query": "¿La versión inicial tiene que servir también desde la aplicación de escritorio?", "relevant_fixture_ids": ["m02", "m08"]},
+    {"query_id": "independent10", "project": "beta", "query": "¿Las notas del otro repositorio deberían aparecer al trabajar en Beta?", "relevant_fixture_ids": ["m17"]},
+    {"query_id": "independent11", "project": "alpha", "query": "¿Qué puerto utiliza el balanceador de carga?", "relevant_fixture_ids": []},
+    {"query_id": "independent12", "project": "alpha", "query": "¿Dónde se encuentra la clave de acceso al servicio?", "relevant_fixture_ids": []},
+    {"query_id": "independent13", "project": "beta", "query": "¿Se definió ya un protocolo de retención para copias de seguridad?", "relevant_fixture_ids": []},
+    {"query_id": "independent14", "project": "alpha", "query": "¿Quién revisará las capturas de pantalla el lunes?", "relevant_fixture_ids": []}
+  ]
+}

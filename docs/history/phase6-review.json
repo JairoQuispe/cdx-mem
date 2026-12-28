@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "phase": 6,
+  "binary_sha256": "1a796977652d58f5c40156e75dd9be518c1fcf4dd03e41662c1d6f981cbbf0f6",
+  "scope": "phase6_distribution_cli_and_desktop_basic_operation_closed",
+  "material_findings_open": 0,
+  "inventory_P2": "fixed_and_verified",
+  "full_phase6_closed": true,
+  "initial_review": {
+    "thread": {
+      "id": "01a2b1f6-ac7f-7933-94d8-112411c0397e",
+      "status": {
+        "type": "idle"
+      }
+    },
+    "turns": [
+      {
+        "status": "completed",
+        "items": [
+          {
+            "type": "agentMessage",
+            "id": "msg_0eaa56ce3e333d28016b302873a62487d29c896cecf02ab02c",
+            "text": "Comprobaré la corrección del rollback, el nuevo bootstrap y la coherencia de la evidencia final. Mantendré separado el cierre de CLI/backend de la confianza de hooks y el reinicio manual del escritorio.\n",
+            "phase": "commentary"
+          },
+          {
+            "type": "agentMessage",
+            "id": "msg_0eaa56ce3e333d28016b30288c4ae087d29d70ea19d8032784",
+            "text": "El P2 del inventario está corregido: ahora compara rutas y hashes en ambos sentidos. Los artefactos de las dos versiones de backend muestran que eliminar `SKILL.md` conserva el mantenimiento, token y backup. También coinciden los hashes del ejecutable, DLL, fuente del relay y bootstraps.\n",
+            "phase": "commentary"
+          },
+          {
+            "type": "agentMessage",
+            "id": "msg_0eaa56ce3e333d28016b3028ea7e7487d2a0055b93489e83d5",
+            "text": "**P2 resuelto y revisión cerrada sin bloqueos materiales pendientes para CLI y backend ejecutado como CLI**, sobre SHA `1a796977…`.\n\nVerifiqué inventarios bidireccionales, hashes del ejecutable/relay/bootstraps, 183 pruebas registradas, las dos matrices de nueve grupos y sus regresiones. Los tres rollback distinguen correctamente origen estable, sobrescrito y archivo eliminado. La actualización conserva datos y rechaza el ticket antiguo; la retirada natural observada ronda 75,2 s, dentro del límite documentado. [Evidencia](/C:/PROGRAMACION/plugin-alias-command/docs/memory/phase6-cli-lifecycle.json).\n\n**No cierro la fase 6 integral ni la GUI.** El [artefacto de la aplicación](/C:/PROGRAMACION/plugin-alias-command/target/memory-phase6/desktop-real-profile/app-persistence-proof.json) leído todavía marca persistencia pendiente, cero eventos de hooks y reinicio no probado. Faltan confianza y comprobación efectiva de esa superficie.\n\nEl p95 frío de **1.431,813 ms** incumple el objetivo de 750 ms; queda como limitación de rendimiento, sin acreditar ahorro ni estabilidad.\n\nSolo lectura: no ejecuté builds, pruebas, modelos ni modificaciones.",
+            "phase": "final_answer"
+          }
+        ]
+      }
+    ]
+  },
+  "app_addendum": {
+    "thread": {
+      "id": "01a2b1f6-ac7f-7933-94d8-112411c0397e",
+      "status": {
+        "type": "idle"
+      }
+    },
+    "turns": [
+      {
+        "status": "completed",
+        "items": [
+          {
+            "type": "agentMessage",
+            "id": "msg_0eaa56ce3e333d28016b302a1d9c6887d2ac059fd4ef81a9dd",
+            "text": "Leeré el artefacto actualizado de la aplicación y los límites documentados para confirmar el addendum. Mantendré abierto el cierre integral por hooks y reinicio.\n",
+            "phase": "commentary"
+          },
+          {
+            "type": "agentMessage",
+            "id": "msg_0eaa56ce3e333d28016b302a3b8c2087d2915b0e3685ba5ed2",
+            "text": "Confirmo el addendum: la evidencia actual acredita **MCP en la app real, persistencia A→B tras reinstalación y olvido de la fixture**. El contenido y la procedencia quedaron borrados; conservar el tombstone antirreplay es correcto. [Prueba actualizada](/C:/PROGRAMACION/plugin-alias-command/target/memory-phase6/desktop-real-profile/app-persistence-proof.json).\n\nLa documentación separa correctamente ese resultado de la entrega automática: **siguen pendientes la confianza de hooks, su funcionamiento efectivo y la continuidad tras reiniciar la app**. Mantengo abierta la fase 6 integral únicamente por esa comprobación manual, sin nuevos hallazgos materiales.\n\nAddendum realizado solo por lectura.",
+            "phase": "final_answer"
+          }
+        ]
+      }
+    ]
+  },
+  "closure_scope": "distribution_and_basic_operation",
+  "desktop_injection_addendum": {
+    "thread": {
+      "id": "01a2b1f6-ac7f-7933-94d8-112411c0397e",
+      "status": {
+        "type": "idle"
+      }
+    },
+    "turns": [
+      {
+        "id": "01a2b439-9fab-7f43-972b-c01d2af6ed62",
+        "status": "completed",
+        "items": [
+          {
+            "type": "agentMessage",
+            "id": "msg_0eaa56ce3e333d28016b302f95b2ec87d2b7a77fcb0453982b",
+            "text": "Leeré la observación del bloque recibido, su ledger, la prueba ciega del índice y la limpieza. Comprobaré si cierran el alcance de distribución, manteniendo explícitos los límites de la prueba de detalle.\n",
+            "phase": "commentary"
+          },
+          {
+            "type": "agentMessage",
+            "id": "msg_0eaa56ce3e333d28016b302fbe5fd887d28ea2478ec5496b7f",
+            "text": "**Sí: la evidencia permite cerrar fase 6 para distribución y funcionamiento básico en CLI/escritorio, sin otro paso de UI.**\n\nContrasté el detalle observado en la entrada real con `UserPromptSubmit`, proyecto, recuerdo, revisión, época 2 y entrega `detail=1`. La prueba independiente C acredita recepción del índice con nonce no incluido en su petición y cero herramientas. La revisión/reinicio confirmados por el usuario y la limpieza de ambas fixtures completan ese alcance.\n\nEl detalle debe describirse como **entrega observada no ciega**, sin equipararlo a una prueba ciega de recuperación.\n\nPara cerrar documentalmente, actualizar [phase6-validation.json](/C:/PROGRAMACION/plugin-alias-command/docs/memory/phase6-validation.json) y [phase6-desktop-manual.md](/C:/PROGRAMACION/plugin-alias-command/docs/memory/phase6-desktop-manual.md): todavía conservan los pendientes anteriores.\n\nNo ejecuté pruebas ni modifiqué archivos. Quedan sin acreditar detalle ciego, compactación en la app, semántica general y objetivo de latencia fría.",
+            "phase": "final_answer"
+          }
+        ]
+      }
+    ]
+  },
+  "desktop_injection_proof": "target/memory-phase6/desktop-injection-final/result.json",
+  "limits": [
+    "Cold hook p95 1431.813ms exceeds target750ms; phase7 performance remains open.",
+    "General semantic recovery and token savings are not accredited.",
+    "Desktop detail delivery observed in real agent input is not a blind detail-retrieval test.",
+    "App API tool prompts are delegations, not composer UserPromptSubmit events.",
+    "Desktop UI compaction was not executed; existing CLI compaction evidence remains separately labelled.",
+    "Application restart and hook review were reported by the user; native resume and delivery were then observed."
+  ]
+}

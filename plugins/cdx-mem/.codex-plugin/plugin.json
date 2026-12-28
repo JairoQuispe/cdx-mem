@@ -1,0 +1,17 @@
+{
+  "name": "cdx-mem",
+  "version": "0.8.0",
+  "description": "Memoria local por proyecto con búsqueda FTS5, grafo de recuerdos, archivos y conceptos, contexto automático y captura durable.",
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "cdx-mem",
+    "shortDescription": "Guarda y recupera decisiones entre sesiones.",
+    "longDescription": "Guarda el progreso con $memory-checkpoint y recupera el siguiente paso al iniciar otra conversación. Búsqueda híbrida FTS5 y grafo por proyecto, con conceptos y dependencias explícitas. Captura visible, línea temporal, detalle con procedencia, corrección y olvido. Extracción automática opcional con aislamiento verificado. Contexto automático y reinyección tras compactación.",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Recupera las decisiones previas relevantes para este proyecto."
+    ]
+  }
+}

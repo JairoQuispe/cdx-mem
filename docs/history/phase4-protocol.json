@@ -1,0 +1,25 @@
+{
+  "suite": "memory_protocol",
+  "provider": "none",
+  "passed": true,
+  "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+  "writer_pid": 115040,
+  "reader_pid": 91532,
+  "memory_id": "mem_00868a6e3a6f199a8e8f6d16f155f37e",
+  "decision_sha256": "6172349be77707598d79cb3392dae09051d3cc439a23730f636307f13367e3b6",
+  "checks": [
+    "save",
+    "deduplicate",
+    "close_all_writer_processes",
+    "new_process_search_get",
+    "provenance",
+    "project_isolation",
+    "update",
+    "forget",
+    "no_resurrection",
+    "malformed_json",
+    "oversized_frame",
+    "unexpected_project_argument",
+    "host_session_overrides_forged_source"
+  ]
+}

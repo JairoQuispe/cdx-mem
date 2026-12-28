@@ -1,0 +1,29 @@
+{
+  "suite": "memory_observer_live",
+  "passed": true,
+  "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+  "output_schema_delivery": "prompt_with_strict_local_validation",
+  "provider": "native_openai_live",
+  "model": "gpt-6.1-sol",
+  "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+  "authentication_identity_verified": false,
+  "transport_requests_observed": false,
+  "source_session": "observer-fixture-3703cb7b78eb4f3584f42abbc65a7395",
+  "job_id": "obs_7ec9c67080896e8240e29c1f8c180f4a",
+  "memory_ids": [
+    "mem_8d5efb96732203cc7858c64cba451827",
+    "mem_b52de01c05c238b9c1928941018bc8d5"
+  ],
+  "durable_dispatches": 1,
+  "reported_usage": {
+    "cached_input_tokens": 0,
+    "input_tokens": 1309,
+    "output_tokens": 646
+  },
+  "reported_input_tokens": 1309,
+  "reported_output_tokens": 646,
+  "limitations": [
+    "Provider/model selection and app-server usage are observed; authentication identity and TLS request count are not intercepted.",
+    "One durable dispatch is authorized; no unavailable hard API output-token cap is claimed."
+  ]
+}

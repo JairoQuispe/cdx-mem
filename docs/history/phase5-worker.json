@@ -1,0 +1,49 @@
+{
+  "suite": "memory_worker",
+  "passed": true,
+  "provider": "none",
+  "observer_enabled": false,
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "database": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\worker\\memory.sqlite3",
+  "crashed_worker": {
+    "birth": 134427832519327568,
+    "heartbeat_at_ms": 1798309652005,
+    "pid": 131476,
+    "started_at_ms": 1798309652005,
+    "token": "f08f72aa32b2ac889483e94c892173f2"
+  },
+  "capture_after_retention": {
+    "active_clients": 0,
+    "awaiting_provider": 0,
+    "completed": 0,
+    "events": 10,
+    "expired": 2,
+    "observer_enabled": false,
+    "pending": 0,
+    "retained_events": 0,
+    "running": 0
+  },
+  "locked_database_hook_ms": 163.915,
+  "checks": [
+    "manual_stop_survives_hooks",
+    "two_sessions",
+    "duplicate_delivery",
+    "real_claim_barrier",
+    "verified_process_termination",
+    "durable_running_claim_survives_crash",
+    "lease_recovery",
+    "os_lock_singleton",
+    "one_batch_per_job",
+    "visible_content_preserved",
+    "no_semantic_inference",
+    "idle_shutdown",
+    "expiry_timestamp_fixture",
+    "retention_content_clear",
+    "locked_database_fail_open",
+    "unavailable_storage_fail_open"
+  ],
+  "limitations": [
+    "Expiry uses explicit past-timestamp SQLite fixtures; no wall-clock wait for 24 hours.",
+    "Disk-full was not portably forced; locked and unavailable storage were tested instead."
+  ]
+}

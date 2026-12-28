@@ -1,0 +1,114 @@
+# cdx-mem 0.8.0 para Codex en Windows
+
+El paquete y el ejecutable se llaman `cdx-mem`. El identificador de instalación es `cdx-mem@alias-local`, el servidor MCP es `cdx_mem` y las variables propias usan el prefijo `CDX_MEM_`. La skill se invoca como `$cdx-mem:memory-checkpoint` o con la forma corta `$memory-checkpoint`.
+
+La memoria existente conserva sus identificadores y sus relaciones. Se aceptan las variables anteriores `CODEX_MEMORY_*` como alias cuando no está definida su equivalente nueva. Si falta la base nueva bajo `memory/cdx-mem/`, se usa la base anterior bajo `memory/codex-memory/`. Las bases personalizadas se seleccionan con `-DatabasePath` o `CDX_MEM_DB`. El cambio de identidad del plugin requiere instalar `cdx-mem@alias-local` y retirar la instalación anterior conservando esa misma base.
+
+Memoria local persistente por proyecto con SQLite, FTS5, corrección y olvido. El acceso progresivo ofrece un índice breve, contexto cronológico y detalle elegido por MCP. La fase 6 añade empaquetado, runtime versionado y gestión asistida; consulta el [contrato de ciclo de vida](docs/reference/lifecycle-contract.md) y el [plan](docs/history/plan-memoria-persistente.md). Sus pruebas integradas se documentan por separado: no se considera validación de escritorio por haber pasado CLI. Se conservan el [alcance de fase 5](docs/history/fase5-memoria.md), el [observador de fase 4](docs/history/fase4-memoria.md), el [hito manual](docs/history/fase1-memoria.md), la [captura de fase 2](docs/history/fase2-memoria.md) y el [MCP de fase 3](docs/history/fase3-memoria.md).
+
+## Estructura del proyecto
+
+| Ruta | Contenido |
+|---|---|
+| `src/main.rs`, `src/mcp.rs`, `src/memory/` | CLI, transporte MCP y lógica de memoria. |
+| `plugins/cdx-mem/` | Manifiesto, hooks y skills del paquete distribuible. |
+| `scripts/memory/` | Fuentes de los launchers y del relay usados por `build.ps1`. |
+| `scripts/dev/`, `scripts/benchmarks/` | Herramientas de desarrollo y experimentos. |
+| `tests/`, `tests/fixtures/` | Pruebas de integración y datos compartidos con las pruebas Rust. |
+| `examples/` | Auxiliar de medición de tokens, fuera del paquete. |
+| [docs](docs/README.md) | Guía técnica, contratos vigentes e historial de validaciones. |
+| `target/` | Compilación, runtimes de desarrollo y evidencias locales. |
+
+`build.ps1` es la entrada única de compilación y empaquetado; `manage-memory.ps1` gestiona la instalación. El build genera `plugins/cdx-mem/bin/` y copia el gestor y el relay a `plugins/cdx-mem/scripts/`; esas salidas están excluidas de Git. Edita sus fuentes en la raíz y en `scripts/memory/`. `.codex/config.toml` contiene rutas de esta máquina y también queda fuera de Git; se regenera con `scripts/dev/setup-context-mode.ps1`.
+
+## Retomar el trabajo con Memory Checkpoint
+
+Al terminar una sesión, escribe el siguiente mensaje al principio de un turno.
+
+> `$memory-checkpoint Guarda el progreso para continuar mañana.`
+
+La [skill](plugins/cdx-mem/skills/memory-checkpoint/SKILL.md) usa el agente actual y las herramientas MCP del proyecto. Consolida decisiones confirmadas, problemas resueltos con su causa y verificación, restricciones, archivos modificados y tareas pendientes. Busca antecedentes en el grafo, reutiliza recuerdos sin cambios y actualiza los que hayan cambiado, conservando la procedencia. No requiere activar el observador.
+
+En otra conversación del mismo proyecto, pregunta «¿Dónde lo dejamos?». El índice inicial reserva el primer título para el pendiente vigente actualizado más recientemente que sea visible y quepa en el presupuesto. Los demás títulos siguen el orden habitual. Codex puede consultar el detalle con `memory_get` y los antecedentes con `memory_related`. Cuando el trabajo se resuelva, vuelve a pedir un checkpoint para que el pendiente pase a ser un resultado verificado.
+
+Para usar la forma corta, escribe el comando como primera palabra y mantén activos los hooks, la captura y el contexto automático. Si has desactivado alguno de ellos o reducido el presupuesto de contexto, invoca `$cdx-mem:memory-checkpoint` directamente. Sin índice automático, pide a Codex que busque los pendientes del proyecto por MCP.
+
+## Memoria híbrida: FTS5 y grafo
+
+La versión 0.7 conserva FTS5 y añade un grafo de recuerdos, archivos y conceptos en la misma base SQLite. `memory_save` y `memory_update` aceptan `concepts` y `relations`; los archivos de `files` se indexan automáticamente. Las relaciones explícitas pueden ser `depends_on` o `related_to`, siempre con un recuerdo vigente del mismo proyecto.
+
+`memory_search` conserva el índice léxico en `memories` y añade vecinos explicados en `related`. La nueva herramienta `memory_related` consulta por `id`, `file` o `concept`, con uno o dos pasos. Cada conexión devuelve su camino. Los filtros y el aislamiento por proyecto se conservan. La corrección sigue versiones y el olvido retira conexiones y etiquetas huérfanas.
+
+El grafo no activa modelos ni infiere conceptos: se declaran al guardar; el observador actual aporta los archivos que ya captura. Los hooks mantienen su selección léxica y sus límites. La búsqueda explícita es híbrida. [Contrato, ejemplos y límites](docs/reference/graph-contract.md).
+
+El esquema de memoria pasa de 3 a 4 mediante migración transaccional con backfill de archivos existentes. Actualiza mediante el gestor asistido y reconecta las conversaciones. La comparación experimental anterior se conserva [por separado](docs/history/fts5-graph-comparison.md); sus cifras no son mediciones de esta implementación.
+
+## Contexto automático
+
+La [validación de fase 7](docs/history/fase7-memoria.md) registra 206 pruebas Rust, nueve grupos de instalación/actualización/retirada en cada backend y una petición real desde el compositor de escritorio con respuesta correcta sin herramientas. El candidato local `0.6.0`, core `da26269e`, cumple los 750 ms p95 para los handlers de inicio, inyección y reinyección en los escenarios nativos medidos; los demás hooks y el arranque completo se documentan aparte. La evaluación conserva sus costes desconocidos y no acredita ahorro.
+
+Al instalar el paquete, los hooks aportan títulos al iniciar y detalles relevantes para la petición. La compactación y la reapertura revalidan los detalles ya seleccionados. El máximo predeterminado es cinco recuerdos y 1.200 tokens aproximados por bloque, incluyendo procedencia; el índice usa hasta 300. Los hooks no llaman a un modelo. La reinyección tras compactación está validada en CLI; no se ejecutó esa prueba en la UI de escritorio.
+
+Se desactiva con `{"context":{"enabled":false}}` en `.codex/memory.json` o `CDX_MEM_CONTEXT=0`; desactivar captura también evita estas entregas. `context status` muestra configuración y metadatos, y `retrieve CONSULTA` diagnostica la selección sin inyectar. [Ejemplo completo](docs/reference/context.config.example.json).
+
+La recuperación es léxica. El conjunto independiente de diez paráfrasis positivas recuperó **0/10**: no acredita recuperación semántica. La búsqueda MCP explícita sigue disponible. El experimento local de embeddings mejoró candidatos, pero no logró una política de inyección con la precisión exigida; no es una dependencia del producto ni se descarga desde hooks. El olvido evita entregas futuras, pero no borra texto que un hilo ya recibió.
+
+## Compilar e instalar la memoria
+
+Para compilar y gestionar requiere Windows, PowerShell 7.3 o posterior y Rust/MSVC 1.101 o posterior; la CLI conserva Windows PowerShell 5.1. MCP y hooks requieren Node.js 22 o posterior y usan un bootstrap sin npm ni red. `Install` y `Update` verifican Node; `Status`, `Uninstall` y `Purge` funcionan sin Node mediante Rust directo. La CLI de referencia es Codex 0.174.0. Cierra las conversaciones/MCP de versiones anteriores antes de actualizar y abre sesiones nuevas después de migrar el esquema. El gestor verifica la parada del worker antes de reemplazar el paquete.
+
+```powershell
+.\build.ps1
+.\manage-memory.ps1 -Action Install -CodexHome "$env:USERPROFILE\.codex" -MarketplaceRoot "$PWD" -Project "$PWD" -Json
+codex plugin list --json
+```
+
+El gestor mantiene el identificador `cdx-mem@alias-local`. `Update` rechaza un plugin nativamente deshabilitado; `Install` es una activación explícita. Para actualizar usa el mismo comando con `-Action Update`; para retirar conservando datos, `-Action Uninstall`. `-CodexExe` selecciona un ejecutable nativo concreto y `-DatabasePath` una base personalizada. Abre una conversación nueva para reconectar MCP después de cambiar generaciones.
+
+La caché contiene un launcher estable y el payload versionado. `bin/runtime.json` schema 2 vincula los SHA256 completos del ejecutable, el relay y su fuente. El build compila la DLL .NET Framework; el arranque la carga sin compilar. El ejecutable activo y `relay-<sha16>.dll` se copian, con SHA256 verificado, fuera de la caché a `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/`. No se sobrescribe un runtime existente distinto. Las versiones declaradas son worker 2, memoria 4, contexto 1 y lifecycle 1. Un rollback incompleto permanece en mantenimiento y devuelve sus rutas y token, sin reanudar a ciegas.
+
+Pide a Codex guardar una decisión con `memory_save`; en otra conversación del mismo proyecto, recuperarla con `memory_search`. `memory_timeline` aporta contexto y `memory_get` lee los identificadores elegidos. También existen `memory_update`, `memory_forget` y `memory_status`.
+
+Revisa los hooks en `/hooks` de la CLI o **Settings → Hooks** de la aplicación y abre una conversación nueva para cargar la versión instalada. La captura conserva prompts y respuestas visibles, resultados de herramientas, errores y eventos de sesión admitidos. Devuelve el control sin esperar inferencia. Sin activar el observador, los lotes quedan en `awaiting_provider` y puedes crear recuerdos con `memory_save`. La [prueba actual de escritorio](target/memory-phase7/desktop-final-gui-da26269e/root-gui-verification.json) comprueba una petición humana, detalle automático y respuesta correcta sin herramientas; el recuerdo temporal se retiró después. La evidencia anterior del índice al inicio se conserva en [fase 6](docs/history/fase6-memoria.md).
+
+El observador está desactivado por defecto. Consulta su [configuración y comandos](docs/README.md): `observer certify` comprueba aislamiento con respuestas locales sintéticas; `observer enable` autoriza la extracción automática de eventos nuevos y `observer disable` la detiene. Cuota, autenticación, aislamiento o consumo desconocido producen una pausa durable. Los tokens reservados no representan un límite duro de facturación.
+
+El servidor del paquete exige el directorio de proyecto que Codex proporciona en los metadatos `codex/sandbox-state`. Nunca utiliza la carpeta de caché del plugin como sustituto. En Windows, la identidad del proyecto se basa en volumen e identificador de directorio: los worktrees y directorios distintos permanecen separados incluso con nombres que solo difieren en mayúsculas.
+
+La búsqueda admite tipo, referencia de archivo e intervalo de creación. Las fechas son segundos Unix en `[since, until)`. La línea temporal devuelve índices y permite páginas por cursor; `memory_get` conserva la forma `id` y admite `ids` para uno a cinco recuerdos, todos vigentes en el proyecto. Ejemplos CLI desde la raíz:
+
+```powershell
+powershell.exe -NoProfile -File .\plugins\cdx-mem\bin\cdx-mem.ps1 search 'catálogo' --kind decision --file src/catalog.rs
+powershell.exe -NoProfile -File .\plugins\cdx-mem\bin\cdx-mem.ps1 timeline --since 0 --limit 5
+powershell.exe -NoProfile -File .\plugins\cdx-mem\bin\cdx-mem.ps1 timeline --anchor-id ID_DEL_RECUERDO
+powershell.exe -NoProfile -File .\plugins\cdx-mem\bin\cdx-mem.ps1 get ID_DEL_RECUERDO
+```
+
+## Datos y comprobación
+
+La CLI resuelve `--db`, `CDX_MEM_DB`, `PLUGIN_DATA/memory.sqlite3` y, como alternativa estable, `$CODEX_HOME/memory/cdx-mem/memory.sqlite3`. Si `CODEX_HOME` está ausente se utiliza `%USERPROFILE%/.codex`. El paquete vacía `PLUGIN_DATA` en sus propios procesos MCP y hooks para que ambos compartan esa ruta estable; `CDX_MEM_DB` permite elegir otra. Para inspeccionar por CLI una instalación personalizada, pasa `--db` explícitamente.
+
+```powershell
+powershell.exe -NoProfile -File .\plugins\cdx-mem\bin\cdx-mem.ps1 worker status
+powershell.exe -NoProfile -File .\plugins\cdx-mem\bin\cdx-mem.ps1 capture status
+powershell.exe -NoProfile -File .\plugins\cdx-mem\bin\cdx-mem.ps1 capture batches --limit 10
+powershell.exe -NoProfile -File .\plugins\cdx-mem\bin\cdx-mem.ps1 worker stop
+```
+
+`worker stop` persiste la parada y evita arranques desde hooks; `worker start` la revierte. Detén el worker antes de reemplazar el ejecutable en Windows. Sale por inactividad tras 60 segundos sin clientes ni trabajo preparable. El contenido de eventos tiene retención de 24 horas; trabajos y lotes caducan en un máximo de cinco minutos y nunca después de sus fuentes.
+
+Para actualizar o retirar el paquete usa el gestor asistido, que añade mantenimiento y verificación de procesos; `worker stop` por sí solo no bloquea todas las mutaciones de MCP. El retiro nativo directo no ejecuta esa operación. Tras retirar y cerrar sesiones, los leases de 15 segundos y la inactividad de 60 segundos permiten la salida cuando ya no queda trabajo válido; el fixture de fase 6 tiene un techo de 90 segundos para ese escenario, no una garantía global.
+
+La purga es una operación distinta y explícita por proyecto: primero consulta `manage-memory.ps1 -Action Status -Project RUTA_A -Json` y revisa `project.id`; después usa `-Action Purge -Project RUTA_A -ConfirmProjectId ID_DE_A`. A y B se mantienen separados incluso dentro de la misma base. La purga deja una cerca contra actores anteriores y bloquea el ámbito hasta `lifecycle reenable-project --confirm-project-id ID_DE_A`, seguido de sesiones nuevas. `physical_cleanup_pending` informa de limpieza física pendiente de SQLite/WAL; no promete borrar historial de Codex ni copias externas. [Contrato completo](docs/reference/lifecycle-contract.md).
+
+Para desactivar la captura de este proyecto crea `.codex/memory.json` con `{"capture":{"enabled":false}}`. También puedes definir `CDX_MEM_CAPTURE=0` antes de abrir Codex. [Ejemplo de exclusiones](docs/reference/capture.config.example.json). El filtrado de credenciales es heurístico: usa las exclusiones para rutas sensibles. `CDX_MEM_OBSERVER=1` excluye sesiones identificadas como observador. No se leen transcritos ni razonamiento privado.
+
+```powershell
+.\build.ps1 -Test
+```
+
+`-Test` requiere Python 3.11 o posterior con el launcher `py` y Codex CLI disponible en `PATH`. El script comprueba los códigos de salida de cada herramienta y detiene el empaquetado si falla la compilación.
+
+Las pruebas normales usan procesos reales y un proveedor local simulado, sin cuota de modelos. Cubren protocolo, instalación, captura, subagentes, caídas y latencia por componentes. `tests/memory_e2e.py --live` es una comprobación separada que consume cuota de modelos; separa el control vacío, el guardado y la recuperación, sin incluir la respuesta en la segunda petición.
+
+`context-mode` está instalado como herramienta de desarrollo del proyecto y registrado en `.codex/config.toml`. Se verificó su uso con Node 26.15.1. La instalación se puede regenerar con `scripts/dev/setup-context-mode.ps1`; sus herramientas se cargan en una conversación nueva de este proyecto. [Guía y contratos](docs/README.md).

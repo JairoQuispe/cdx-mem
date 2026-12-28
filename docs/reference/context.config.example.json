@@ -1,0 +1,10 @@
+{
+  "capture": { "enabled": true, "exclude_paths": [] },
+  "observer": { "enabled": false },
+  "context": {
+    "enabled": true,
+    "max_tokens": 1200,
+    "max_index_tokens": 300,
+    "max_memories": 5
+  }
+}

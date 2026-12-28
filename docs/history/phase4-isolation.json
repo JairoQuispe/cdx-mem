@@ -1,0 +1,19 @@
+{
+  "suite": "memory_phase4_native_isolation",
+  "passed": true,
+  "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+  "profile_version": 2,
+  "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+  "model": "gpt-6.1-sol",
+  "provider": "openai",
+  "evidence": "target/memory-phase4/final-7654f0f7/observer-e2e/positive/provider-runtime/certification-evidence.json",
+  "report": "docs/memory/phase4-isolation-evidence.json",
+  "live_inference": false,
+  "cases": 5,
+  "model_posts_per_case": 1,
+  "global_agents_posts": 0,
+  "tools_empty": true,
+  "canaries_absent": true,
+  "private_seed_unchanged": true,
+  "output_schema_delivery": "prompt_with_strict_local_validation"
+}

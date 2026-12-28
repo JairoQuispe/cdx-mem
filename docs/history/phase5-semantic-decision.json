@@ -1,0 +1,11 @@
+{
+  "status": "not_promoted_to_product",
+  "product_dependencies_changed": false,
+  "product_model_downloads": false,
+  "experiment_directory": "target/memory-phase5/semantic-poc",
+  "model_manifest": "target/memory-phase5/semantic-poc/model-manifest.json",
+  "evidence": "target/memory-phase5/semantic-poc/evidence.json",
+  "external_inference_calls": 0,
+  "reason": "Vectors improve candidate recall, but tested thresholds did not establish reliable automatic selection across lexical and paraphrase evaluations; load and memory add costs.",
+  "limitation": "This does not prove semantic retrieval impossible; calibrated hybrid selection and a resident worker remain future evaluation work."
+}

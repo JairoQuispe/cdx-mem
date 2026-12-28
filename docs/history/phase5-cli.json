@@ -1,0 +1,17 @@
+{
+  "suite": "memory_phase5_package",
+  "passed": true,
+  "version": "0.5.0",
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "copies": {
+    "target/release/codex-memory.exe": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+    "plugins/codex-memory/bin/codex-memory.exe": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+    "target/memory-phase5/final-b797c38c/codex-memory.exe": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939"
+  },
+  "hook_sha256": "f8274bb982779433368099a81887cf7101afecd405f8dd57999bfda5fc30f373",
+  "mcp_sha256": "661c61c984d246ea1c037aa9f5b088a3de0765a56ad1fbd963684a6c4b9e9432",
+  "context_env_forwarded": true,
+  "native_spilling_disabled_for_internally_bounded_context": true,
+  "build_command": "pwsh -NoProfile -File ./build-memory.ps1",
+  "build_with_Test_switch_executed": false
+}

@@ -1,0 +1,63 @@
+{
+  "suite": "memory_automatic_capture_package",
+  "passed": true,
+  "provider": "scripted_local_responses_no_model",
+  "binary_sha256": "24ec144c41c4661dc831975c841fda45fc6e4664b9c5ab497811f3d2a75966a4",
+  "database": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase3\\capture-verified\\codex\\memory\\codex-memory\\memory.sqlite3",
+  "session_ids": [
+    "01a2b2b0-bb63-78f1-8d00-5de62e0fe1e8",
+    "01a2b2b0-db88-71f0-a8dd-317dfdc4cbec"
+  ],
+  "events": 28,
+  "batches": 4,
+  "event_kinds": [
+    "PostToolUse",
+    "SessionEnd",
+    "SessionStart",
+    "Stop",
+    "SubagentStart",
+    "SubagentStop",
+    "UserPromptSubmit"
+  ],
+  "observer_enabled": false,
+  "reviewed_hook_sha256": "592c880605fe7c1bf37615b585675e80445bd88ce927c413d20bf6ee41b35077",
+  "checks": [
+    "unchanged_installed_hooks_and_mcp",
+    "two_new_sessions_without_memory_save",
+    "one_database",
+    "visible_final_capture",
+    "executed_error_output",
+    "mcp_output",
+    "subagent_attribution",
+    "durable_batches",
+    "project_isolation",
+    "no_semantic_inference"
+  ],
+  "limitations": [
+    "Native apply_patch is not advertised by the mock metadata; native edit coverage is not claimed.",
+    "PreCompact/PostCompact need a separate forced-compaction probe."
+  ],
+  "opt_out_checks": [
+    {
+      "scenario": "project_disabled",
+      "thread_id": "01a2b2b0-f7aa-7502-ac9c-f5e0fd15d88b",
+      "events_added": 0,
+      "command_and_mcp_hooks_exercised": true,
+      "original_result_preserved": true
+    },
+    {
+      "scenario": "environment_disabled",
+      "thread_id": "01a2b2b1-0672-7361-aa72-ed0c9ea78791",
+      "events_added": 0,
+      "command_and_mcp_hooks_exercised": true,
+      "original_result_preserved": true
+    },
+    {
+      "scenario": "observer_excluded",
+      "thread_id": "01a2b2b1-1125-7ac3-ac7e-dc8cb204db73",
+      "events_added": 0,
+      "command_and_mcp_hooks_exercised": true,
+      "original_result_preserved": true
+    }
+  ]
+}

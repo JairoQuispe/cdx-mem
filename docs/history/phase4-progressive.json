@@ -1,0 +1,75 @@
+{
+  "suite": "memory_progressive",
+  "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+  "protocol": {
+    "passed": true,
+    "public_tools": [
+      "memory_forget",
+      "memory_get",
+      "memory_save",
+      "memory_search",
+      "memory_status",
+      "memory_timeline",
+      "memory_update"
+    ],
+    "concurrent_writer_ids": [
+      "mem_2104184fbc2db143c52504d00368ac57",
+      "mem_2104184fbc2db143c52504d00368ac57"
+    ],
+    "checks": [
+      "initialization_state",
+      "seven_public_tools",
+      "hidden_capture",
+      "typed_errors",
+      "normalized_file_filter",
+      "unix_second_bounds",
+      "bounded_index",
+      "anchor_timeline",
+      "atomic_ordered_batch_get",
+      "cross_project_denial",
+      "cursor_scope_and_filter_binding",
+      "cursor_insertion_fence",
+      "updates_and_forget_visible",
+      "concurrent_idempotency",
+      "reopen",
+      "same_connection_host_scope_switch",
+      "invalid_metadata_and_argument_denial",
+      "atomic_foreign_id_rejection",
+      "conflicting_updates_one_winner",
+      "concurrent_forget_reader_no_partial_or_resurrection",
+      "large_mutations_no_postcommit_budget_error",
+      "status_unknown_usage_not_zero"
+    ]
+  },
+  "codex": {
+    "passed": true,
+    "provider": "scripted_local_responses_no_model",
+    "codex_version": "codex-cli 0.174.0",
+    "installed_root": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase4\\final-7654f0f7\\progressive\\codex\\codex\\plugins\\cache\\alias-local\\codex-memory\\0.4.0",
+    "thread_ids": {
+      "empty": "01a2b35a-d11f-7ba1-95e3-c95b6b1ac073",
+      "writer": "01a2b35a-da7f-7fb1-9119-80474705ee55",
+      "reader": "01a2b35a-e404-72c0-ac50-9079dd9bdbad",
+      "outside": "01a2b35a-ed86-7d01-b3e6-9b21d08ab606"
+    },
+    "selected_ids": [
+      "mem_ebc6a5309d8be8a6e8f138195ce0f5ff",
+      "mem_736f9c025c1d17e66ae34e0be735c2d1"
+    ],
+    "checks": [
+      "installed_package_unmodified",
+      "new_reader_thread",
+      "no_answer_in_reader_prompt",
+      "actual_search_timeline_get_outputs",
+      "index_before_detail",
+      "only_selected_details",
+      "exact_final_from_mcp",
+      "real_writer_provenance",
+      "empty_and_other_project_controls",
+      "seven_public_tools_in_real_request",
+      "hidden_capture_not_in_real_request",
+      "no_quota"
+    ]
+  },
+  "passed": true
+}

@@ -1,0 +1,107 @@
+{
+  "suite": "memory_phase2_core_validation",
+  "package_version": "0.2.0",
+  "binary_sha256": "d764da1db45b84b30cb1c67257f57310bdced2ec0968cb856afe0f9b5cc277ad",
+  "release_and_packaged_binary_match": true,
+  "rust": {
+    "passed": true,
+    "legacy_unit_tests": 28,
+    "memory_unit_tests": 51,
+    "legacy_integration_tests": 6,
+    "total_tests": 85,
+    "commands": [
+      "cargo fmt --check",
+      "cargo clippy --locked --release --all-targets -- -D warnings",
+      "cargo test --release --locked",
+      ".\\build-memory.ps1"
+    ]
+  },
+  "retention_regressions": [
+    "snapshots_expire_with_the_earliest_event_or_copied_context_prompt",
+    "legacy_v2_snapshots_with_later_ttl_are_hidden_and_removed_when_sources_expire"
+  ],
+  "busy_test_correction": {
+    "initial_full_parallel_suite": "A 250 ms wall-clock assertion failed under concurrent Windows scheduling; Busy and targeted storage tests passed.",
+    "final_contract": "SQLite busy_timeout <=25 ms, Busy, no partial writes, successful reopen, and a coarse 2 s wall guard. Component latency is measured separately."
+  },
+  "baseline": {
+    "directory": "target/memory-baseline/phase1-20261226T112705Z",
+    "inventory_sha256": "7b8edf4bdfd11ae125262aca1b0d6132b3eea55550d31f7b7e9ec5d28e6d6ee8",
+    "verified_file_hashes": 121
+  },
+  "context_mode": {
+    "server_version": "2.2.25",
+    "node": "26.15.1",
+    "transport": "real_mcp_stdio",
+    "successful_index_and_search_reports": [
+      "target/memory-phase0/phase2-storage-baseline.json",
+      "target/memory-phase0/phase2-worker-review.json",
+      "target/memory-phase0/phase2-retention-review.json"
+    ],
+    "registration_scope": "project_only",
+    "development_dependency_only": true
+  },
+  "integration_reports": {
+    "worker": "docs/memory/phase2-worker.json",
+    "capture": "docs/memory/phase2-capture.json",
+    "latency": "docs/memory/phase2-latency.json",
+    "abort": "docs/memory/phase2-abort.json",
+    "protocol": "docs/memory/phase2-protocol.json",
+    "mock": "docs/memory/phase2-mock.json",
+    "package": "docs/memory/phase2-package.json",
+    "compact": "docs/memory/phase2-compact.json"
+  },
+  "independent_review": {
+    "thread_id": "01a2b1f6-ac7f-7933-94d8-112411c0397e",
+    "retention_p2": "confirmed_fixed_by_read_only_review",
+    "status": "closed_no_material_findings",
+    "evidence": "docs/memory/phase2-review.json"
+  },
+  "observer_enabled": false,
+  "model_inference_performed": false,
+  "passed": true,
+  "status": "phase2_complete_cli_windows",
+  "build_exit_code_checks": {
+    "passed": true,
+    "native_error_preference_disabled": true,
+    "expected_exit_code": 23,
+    "failure_propagated": true,
+    "metadata_json_preserved": true,
+    "updated_build_executed": true
+  },
+  "final_consistency": {
+    "passed": true,
+    "binary_sha256": "d764da1db45b84b30cb1c67257f57310bdced2ec0968cb856afe0f9b5cc277ad",
+    "final_report_hashes_verified": 7,
+    "compact_probe_separate": true,
+    "worker_cleanup": [
+      {
+        "suite": "worker",
+        "running": false,
+        "lock_held": false,
+        "enabled": false
+      },
+      {
+        "suite": "capture",
+        "running": false,
+        "lock_held": false,
+        "enabled": false
+      },
+      {
+        "suite": "latency",
+        "running": false,
+        "lock_held": false,
+        "enabled": false
+      },
+      {
+        "suite": "abort",
+        "running": false,
+        "lock_held": false,
+        "enabled": false
+      }
+    ],
+    "json_python_toml_parse": true,
+    "updated_doc_links_exist": true,
+    "historical_milestone_reports_preserved": true
+  }
+}

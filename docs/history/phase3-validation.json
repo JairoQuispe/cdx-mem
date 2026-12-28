@@ -1,0 +1,136 @@
+{
+  "suite": "memory_phase3_validation",
+  "status": "phase3_complete_cli_windows",
+  "passed": true,
+  "package_version": "0.3.0",
+  "binary_sha256": "24ec144c41c4661dc831975c841fda45fc6e4664b9c5ab497811f3d2a75966a4",
+  "packaged_binary_matches": true,
+  "rust": {
+    "passed": true,
+    "legacy_unit": 28,
+    "memory_unit": 65,
+    "legacy_integration": 6,
+    "total": 99,
+    "commands": [
+      "cargo fmt --all",
+      "cargo clippy --locked --release --all-targets -- -D warnings",
+      "cargo test --release --locked",
+      ".\\build-memory.ps1"
+    ]
+  },
+  "concurrency_ack_regression": {
+    "status": "fixed_tested_and_reviewed",
+    "tests": [
+      "save_and_replay_acknowledge_committed_snapshot_after_concurrent_forget_or_update",
+      "update_and_replay_acknowledge_committed_snapshot_after_concurrent_forget_or_update"
+    ],
+    "deterministic_scenarios": 8,
+    "semantics": "ACK is the row read before transaction commit; later reads reflect concurrent update or forget."
+  },
+  "reports": {
+    "progressive": "docs/memory/phase3-progressive.json",
+    "schema-cost": "docs/memory/phase3-schema-cost.json",
+    "protocol": "docs/memory/phase3-protocol.json",
+    "mock": "docs/memory/phase3-mock.json",
+    "package": "docs/memory/phase3-package.json",
+    "capture": "docs/memory/phase3-capture.json",
+    "worker": "docs/memory/phase3-worker.json",
+    "abort": "docs/memory/phase3-abort.json",
+    "latency": "docs/memory/phase3-latency.json",
+    "cli": "docs/memory/phase3-cli.json"
+  },
+  "baseline": {
+    "directory": "target/memory-baseline/phase2-20261226T133717Z",
+    "files": 141,
+    "inventory_sha256": "c727228239438b55cbfec48ecd45dd95c8755964bbe36450f3d433b8a6191259",
+    "previous_binary_sha256": "d764da1db45b84b30cb1c67257f57310bdced2ec0968cb856afe0f9b5cc277ad"
+  },
+  "context_mode": {
+    "server": "2.2.25",
+    "node": "26.15.1",
+    "transport": "real_mcp_stdio",
+    "scope": "project_development_only",
+    "reports": [
+      "target/memory-phase0/phase3-mcp-baseline.json",
+      "target/memory-phase0/phase3-access-review.json",
+      "target/memory-phase0/phase3-mcp-implementation.json",
+      "target/memory-phase0/phase3-ack-review.json"
+    ]
+  },
+  "latency_variability": {
+    "provisional_binary_sha256": "f3cb7de7137521865853cd29a556a1130dc85678d641d8945fc308011d80a983",
+    "provisional_report": "target/memory-phase3/hook-latency/result.json",
+    "provisional_warm_p95_ms": 118.78,
+    "warm_target_ms": 100,
+    "provisional_target_met": false,
+    "final_report": "docs/memory/phase3-latency.json",
+    "scope": "Small component samples; the ACK fix did not target capture performance. No stable latency or whole-session guarantee."
+  },
+  "review": {
+    "thread_id": "01a2b1f6-ac7f-7933-94d8-112411c0397e",
+    "project_id": "6a8da6ae-7075-45e4-974b-fe5f66a7646d",
+    "cwd": "C:\\PROGRAMACION\\plugin-alias-command",
+    "title": "Codex Memory — revisión fases 1–3",
+    "membership_verified": true,
+    "status": "closed_no_material_findings",
+    "evidence": "docs/memory/phase3-review.json"
+  },
+  "observer_enabled": false,
+  "provider_inference_in_test_suites": false,
+  "limitations": [
+    "Scripted localhost provider; phase-1 OpenAI run is historical, not a new live test.",
+    "CodeMode verifies discovery and a real memory_search MCP roundtrip, not automatic capture or contextual reinjection.",
+    "Desktop and native apply_patch capture remain outside this verified phase-3 surface.",
+    "Schema text token counts are not provider billing or net savings."
+  ],
+  "subagents": [
+    {
+      "task": "/root/codex_capabilities",
+      "role": "SQL, models, deterministic ACK regression and durable retests"
+    },
+    {
+      "task": "/root/claude_mem_analysis",
+      "role": "MCP protocol, limits, lifecycle and contract audit"
+    },
+    {
+      "task": "/root/memory_e2e",
+      "role": "Progressive sessions, schema cost and CodeMode roundtrip"
+    }
+  ],
+  "final_consistency": {
+    "passed": true,
+    "binary_sha256": "24ec144c41c4661dc831975c841fda45fc6e4664b9c5ab497811f3d2a75966a4",
+    "sha_matched_final_reports": 10,
+    "schema_local_references_resolve": true,
+    "source_parsers_passed": true,
+    "updated_doc_links_exist": true,
+    "baseline_verified_files": 141,
+    "historical_phase1_phase2_reports_unchanged": true,
+    "worker_cleanup": [
+      {
+        "suite": "capture",
+        "running": false,
+        "lock_held": false,
+        "enabled": false
+      },
+      {
+        "suite": "worker",
+        "running": false,
+        "lock_held": false,
+        "enabled": false
+      },
+      {
+        "suite": "abort",
+        "running": false,
+        "lock_held": false,
+        "enabled": false
+      },
+      {
+        "suite": "latency",
+        "running": false,
+        "lock_held": false,
+        "enabled": false
+      }
+    ]
+  }
+}

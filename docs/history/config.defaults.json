@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "implementation_status": "design_reference_not_loaded_by_binary_runtime_capture_policy_in_cdx_mem_json",
+  "storage": {
+    "filename": "memory.sqlite3",
+    "scope": "canonical_git_root_or_cwd_windows_volume_and_file_id",
+    "worktrees": "isolated"
+  },
+  "capture": {
+    "enabled": true,
+    "event_retention_hours": 24,
+    "exclude_observer": true,
+    "exclude_memory_tools": true,
+    "redact_before_persist": true
+  },
+  "retrieval": {
+    "search_limit": 5,
+    "maximum_search_limit": 20,
+    "startup_budget_tokens": 300,
+    "prompt_budget_tokens": 1200,
+    "detail_budget_tokens": 2500,
+    "minimum_recall_at_5": 0.8,
+    "minimum_injected_precision": 0.8,
+    "empty_query": "return_empty"
+  },
+  "observer": {
+    "enabled": false,
+    "provider": "codex_app_server",
+    "concurrency": 1,
+    "job_ttl_seconds": 300,
+    "automatic_replay": false,
+    "pause_on_quota": true,
+    "require_isolation_attestation": true
+  },
+  "latency_targets": {
+    "warm_capture_p95_ms": 100,
+    "cold_hook_p95_ms": 750,
+    "status": "evaluation_targets_not_runtime_configuration_or_guarantees"
+  }
+}

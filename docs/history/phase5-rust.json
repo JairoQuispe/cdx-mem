@@ -1,0 +1,19 @@
+{
+  "suite": "memory_phase5_rust",
+  "passed": true,
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "legacy_unit": 28,
+  "memory_unit": 138,
+  "legacy_integration": 6,
+  "total": 172,
+  "fmt": true,
+  "clippy": true,
+  "log": "target/memory-phase5/rust-tests-verified.log",
+  "commands": [
+    "cargo fmt --all --check",
+    "cargo clippy --locked --release --all-targets -- -D warnings",
+    "cargo test --release --locked -- --quiet"
+  ],
+  "targeted_certificate_tests": 4,
+  "certificate_log": "target/memory-phase5/certificate-tests-final.log"
+}

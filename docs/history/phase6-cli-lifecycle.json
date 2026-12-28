@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "phase": 6,
+  "surface": "native_codex_cli",
+  "status": "verified_final_source",
+  "passed": true,
+  "runtime_version": "0.6.0",
+  "binary_sha256": "1a796977652d58f5c40156e75dd9be518c1fcf4dd03e41662c1d6f981cbbf0f6",
+  "components": {
+    "manager_sha256": "5803843b32d5affd78990f1c6b93497a3bfd44319acd1fb1a59f00fac70c2fb8",
+    "launcher_sha256": "a337dfedbf7077d8ece1bf610eddc1bb692f46dc173981c72b1fbc800b369634",
+    "mcp_bootstrap_sha256": "26c4bffd517d052ff0a2039bc433d1b57716744008236dbb7373f9723f0ac72a",
+    "runtime_metadata_schema": 2,
+    "relay_sha256": "03919ddc5a4b387753ca89ae77ad3bb887294c23f6cb1431426563736eb590ab"
+  },
+  "native_cli": "codex-cli 0.174.0",
+  "native_cli_sha256": "943ad74573ce3d54e8d052600ce1a43e2aeeba8b9622743915ec4505c94409c4",
+  "groups": {
+    "legacy_upgrade": true,
+    "launcher_bytes": true,
+    "concurrent_launchers": true,
+    "disabled_update": true,
+    "rollback_controls": true,
+    "modern_refresh": true,
+    "assisted_uninstall": true,
+    "native_remove_idle": true,
+    "project_purge": true
+  },
+  "additional_controls": {
+    "other_installed_plugin_blocks_marketplace_root_switch": true,
+    "node_missing_and_version20_rejected_before_mutation": true,
+    "status_without_node": true
+  },
+  "legacy_migration": {
+    "from_version": "0.5.0",
+    "from_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+    "active_legacy_clients_rejected": true,
+    "mcp_and_worker_explicitly_closed_before_upgrade": true,
+    "data_preserved": true
+  },
+  "real_modern_handoff": {
+    "prior_sha256": "3ce1e8c890ce01f6eba1318a9e9cd8b670e563dfaab9aa01dd3c04c365a921a7",
+    "next_sha256": "1a796977652d58f5c40156e75dd9be518c1fcf4dd03e41662c1d6f981cbbf0f6",
+    "distinct_images": true,
+    "prior_worker_exited_before_ack": true,
+    "new_worker_pid_and_image_verified": true,
+    "old_mcp_transport_survived": true,
+    "old_ticket_write_rejected": true,
+    "data_preserved": true
+  },
+  "rollback": {
+    "injection": "Real native plugin add completes, then the explicit fixture proxy returns73.",
+    "actual_injections": 3,
+    "stable_prior_source_automatically_restored_and_reactivated": true,
+    "overwritten_prior_source_maintained_without_automatic_reactivation": true,
+    "missing_SKILL_source_maintained_without_automatic_reactivation": true,
+    "incomplete_cases_retain_backup_and_maintenance_token": true,
+    "explicit_recovery_after_complete_inventory_and_hash_verification": true
+  },
+  "uninstall": {
+    "assisted_worker_stop_and_data_preservation": true,
+    "uninstall_without_node": true,
+    "reinstall_preserves_data": true,
+    "native_cache_removed_with_mcp_and_worker_alive": true,
+    "same_worker_pid_and_birth_until_natural_exit": true,
+    "client_zero_after_seconds": 15.553,
+    "worker_exit_after_seconds": 75.178,
+    "production_idle_override": false
+  },
+  "purge": {
+    "confirmation_required": true,
+    "selected_project_only": true,
+    "same_basename_other_project_preserved": true,
+    "automatic_capture_blocked": true,
+    "old_actor_and_ticket_stay_stale_after_reenable": true,
+    "fresh_actor_admitted_after_explicit_reenable": true,
+    "without_node": true,
+    "actual_installed_node_command_hook_used": true
+  },
+  "launchers": {
+    "powershell_unicode_stdin_and_raw_stdout_stderr_exit_preserved": true,
+    "two_concurrent_node_cold_starts": true,
+    "single_immutable_external_runtime_with_bound_DLL": true,
+    "stage_residue": 0
+  },
+  "cleanup": {
+    "verified_worker_stop": true,
+    "tracked_mcp_children_closed": true,
+    "remaining_owned_processes": 0
+  },
+  "model_inferences": 0,
+  "auth_copied": false,
+  "artifacts": {
+    "result": "../../target/memory-phase6/lifecycle-cli-0174-final/result.json",
+    "legacy-upgrade": "../../target/memory-phase6/lifecycle-cli-0174-final/legacy-upgrade.json",
+    "launcher-bytes": "../../target/memory-phase6/lifecycle-cli-0174-final/launcher-bytes.json",
+    "concurrent-launchers": "../../target/memory-phase6/lifecycle-cli-0174-final/concurrent-launchers.json",
+    "disabled-update": "../../target/memory-phase6/lifecycle-cli-0174-final/disabled-update.json",
+    "node-preflight": "../../target/memory-phase6/lifecycle-cli-0174-final/node-preflight.json",
+    "source-switch-other-plugin": "../../target/memory-phase6/lifecycle-cli-0174-final/source-switch-other-plugin.json",
+    "rollback-controls": "../../target/memory-phase6/lifecycle-cli-0174-final/rollback-controls.json",
+    "modern-refresh": "../../target/memory-phase6/lifecycle-cli-0174-final/modern-refresh.json",
+    "assisted-uninstall": "../../target/memory-phase6/lifecycle-cli-0174-final/assisted-uninstall.json",
+    "native-remove-idle": "../../target/memory-phase6/lifecycle-cli-0174-final/native-remove-idle.json",
+    "project-purge": "../../target/memory-phase6/lifecycle-cli-0174-final/project-purge.json",
+    "cleanup": "../../target/memory-phase6/lifecycle-cli-0174-final/cleanup.json",
+    "process-cleanup": "../../target/memory-phase6/lifecycle-cli-0174-final/process-cleanup.json"
+  },
+  "evidence_scope": "Native CLI0.174.0 and explicit bundled CLI backend0.180.0-alpha.5.1 in disposable profiles; this report does not represent desktop GUI testing.",
+  "additional_native_backend": {
+    "surface": "desktop_bundled_cli_backend_only",
+    "passed": true,
+    "native_cli": "codex-cli 0.180.0-alpha.5.1",
+    "native_cli_sha256": "354298e06c4272b6e5413bfd0554bc8f35e7862bc0dabe432909948964751beb",
+    "same_runtime_and_component_hashes_as_primary": true,
+    "groups": {
+      "legacy_upgrade": true,
+      "launcher_bytes": true,
+      "concurrent_launchers": true,
+      "disabled_update": true,
+      "rollback_controls": true,
+      "modern_refresh": true,
+      "assisted_uninstall": true,
+      "native_remove_idle": true,
+      "project_purge": true
+    },
+    "additional_controls": {
+      "node_missing_and_version20_premutation": true,
+      "other_plugin_source_switch_premutation": true,
+      "rollback_real_post_commit_injections": 3,
+      "missing_SKILL_source_kept_in_maintenance": true,
+      "real_distinct_runtime_handoff": true,
+      "status_uninstall_purge_without_node": true,
+      "actual_installed_command_hook_used": true
+    },
+    "client_zero_after_seconds": 15.496,
+    "worker_exit_after_seconds": 75.227,
+    "production_idle_override": false,
+    "remaining_owned_processes": 0,
+    "model_inferences": 0,
+    "auth_copied": false,
+    "artifacts": {
+      "result": "../../target/memory-phase6/lifecycle-backend-0180-final/result.json",
+      "legacy-upgrade": "../../target/memory-phase6/lifecycle-backend-0180-final/legacy-upgrade.json",
+      "node-preflight": "../../target/memory-phase6/lifecycle-backend-0180-final/node-preflight.json",
+      "source-switch-other-plugin": "../../target/memory-phase6/lifecycle-backend-0180-final/source-switch-other-plugin.json",
+      "rollback-controls": "../../target/memory-phase6/lifecycle-backend-0180-final/rollback-controls.json",
+      "modern-refresh": "../../target/memory-phase6/lifecycle-backend-0180-final/modern-refresh.json",
+      "assisted-uninstall": "../../target/memory-phase6/lifecycle-backend-0180-final/assisted-uninstall.json",
+      "native-remove-idle": "../../target/memory-phase6/lifecycle-backend-0180-final/native-remove-idle.json",
+      "project-purge": "../../target/memory-phase6/lifecycle-backend-0180-final/project-purge.json",
+      "cleanup": "../../target/memory-phase6/lifecycle-backend-0180-final/cleanup.json",
+      "process-cleanup": "../../target/memory-phase6/lifecycle-backend-0180-final/process-cleanup.json"
+    },
+    "evidence_scope": "Explicit bundled executable0.180.0-alpha.5.1 in a disposable CLI profile. No desktop GUI operation is represented."
+  }
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Memory Checkpoint"
+  short_description: "Guarda el progreso para retomar el proyecto en otro chat"
+  default_prompt: "$memory-checkpoint Guarda el progreso para continuar mañana."
+policy:
+  allow_implicit_invocation: false

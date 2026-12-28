@@ -1,0 +1,248 @@
+{
+  "suite": "memory_observer_native_e2e",
+  "passed": true,
+  "complete_suite": true,
+  "provider": "scripted_local_responses_no_model",
+  "output_schema_delivery": "prompt_with_strict_local_validation",
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "groups": {
+    "positive": {
+      "passed": true,
+      "jobs": [
+        "obs_537942ce1ac5026a6177439ebf627978",
+        "obs_ad7ce25e95f7e5bda1b76742a0e8e6ef",
+        "obs_34a47bff4a8f45f5421e612037a2ec91",
+        "obs_a209f788af95abf95033857a613f7daa"
+      ],
+      "checks": [
+        "decision_and_solution",
+        "mcp_get_multievidence",
+        "duplicate_hooks_no_call",
+        "final_response_only_decision",
+        "trivial_zero_noise",
+        "content_deduplication",
+        "consolidation_with_prior_id_in_source",
+        "forget_no_resurrection",
+        "zero_observer_capture",
+        "concurrency_one"
+      ],
+      "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+      "transient_start_retries": 0,
+      "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+      "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\observer\\positive"
+    },
+    "validation": {
+      "passed": true,
+      "rejected": [
+        {
+          "mode": "contradiction",
+          "job_id": "obs_53953439db7c3bce395a9a5d9b98174a",
+          "reason": "invalid_evidence"
+        },
+        {
+          "mode": "bad_quote",
+          "job_id": "obs_094d6aa6693a28fb08d6ab3bec177ffd",
+          "reason": "invalid_evidence"
+        },
+        {
+          "mode": "bad_event",
+          "job_id": "obs_fd32c8d2f6e51b3e6a022e430ccaf998",
+          "reason": "invalid_evidence"
+        },
+        {
+          "mode": "proposal",
+          "job_id": "obs_8f3bb22cf626e49a705457fb16e866a2",
+          "reason": "invalid_evidence"
+        },
+        {
+          "mode": "negation",
+          "job_id": "obs_0e5e64c9ac6d22cb8c0cb4e3a3408c14",
+          "reason": "invalid_evidence"
+        },
+        {
+          "mode": "invalid_json",
+          "job_id": "obs_66e73a4274afc7fba91ae322e493bc92",
+          "reason": "invalid_output"
+        },
+        {
+          "mode": "oversized",
+          "job_id": "obs_decd0878cca7fba6bda5d964e7af517a",
+          "reason": "invalid_output"
+        }
+      ],
+      "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+      "transient_start_retries": 0,
+      "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+      "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\observer\\validation"
+    },
+    "global-home-agents": {
+      "passed": true,
+      "rejected_job_id": "obs_adfc4d2bc07a868aaab4008c95cab48c",
+      "fresh_job_id": "obs_2deb94d765e295eb1f0235b7fcd684e4",
+      "http_attempts_before_explicit_fresh_event": 0,
+      "checks": [
+        "global_home_agents_rejected",
+        "zero_http_before_isolation",
+        "durable_isolation_pause",
+        "restart_no_replay",
+        "removing_dummy_file_does_not_resume",
+        "explicit_resume_no_backlog",
+        "fresh_events_only",
+        "real_home_unmodified"
+      ],
+      "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+      "transient_start_retries": 0,
+      "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+      "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\observer\\global-home-agents"
+    },
+    "pause-budget": {
+      "passed": true,
+      "errors": [
+        {
+          "mode": "quota",
+          "job_id": "obs_ab53113fb56e4535ed46b0079d51c8d9",
+          "blocked_session": "observer-fixture-901f7f90cc6d45a8bd91992fc888f3cd",
+          "http_requests": 1
+        },
+        {
+          "mode": "authentication",
+          "job_id": "obs_502f4336a74d76dfcba5ba44ad6ed372",
+          "blocked_session": "observer-fixture-fa2dfb3d8f75460fa68475cf32c82801",
+          "http_requests": 1
+        }
+      ],
+      "initial_rolling_hour_calls": 3,
+      "saturated_call_limit": 4,
+      "budget_blocked_job": "obs_9e39a45da2120598d44f543b891bb6dc",
+      "retried_job": "obs_9e39a45da2120598d44f543b891bb6dc",
+      "checks": [
+        "quota_no_retry",
+        "authentication_no_retry",
+        "pause_survives_restart",
+        "resume_does_not_replay_backlog",
+        "unknown_usage_pauses",
+        "durable_calls_budget",
+        "explicit_retry_ids_only"
+      ],
+      "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+      "transient_start_retries": 0,
+      "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+      "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\observer\\pause-budget"
+    },
+    "concurrency-expiry": {
+      "passed": true,
+      "serialized_jobs": [
+        "obs_cf29139a302e39fdf3e4ede71ec16ddd",
+        "obs_1fc40378d23a4018342307f0c8215b47"
+      ],
+      "expired_job": "obs_e4f4fb56838df5210b03431fe0dc7af4",
+      "original_expiry_ms": 1798310076023,
+      "timestamp_fixture": "Own job and batch expiry advanced after a real request reached the provider; no five-minute wall-clock wait is claimed.",
+      "checks": [
+        "two_sessions_queued_during_real_inference",
+        "competing_worker_owner",
+        "http_concurrency_one",
+        "expired_sources_reject_commit"
+      ],
+      "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+      "transient_start_retries": 0,
+      "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+      "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\observer\\concurrency-expiry"
+    },
+    "disable-inflight": {
+      "passed": true,
+      "cancellations": [
+        {
+          "mechanism": "project_file",
+          "job_id": "obs_ef8c0d3e3819f21569ac782b1f09a7e7",
+          "state": "needs_recovery",
+          "provider_child": {
+            "pid": 124396,
+            "birth": 134427833939408341,
+            "image": "C:\\Users\\Jairo\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\bin\\codex.exe",
+            "executable_file_identity_verified": true,
+            "death_after_disable_ms": 260
+          }
+        },
+        {
+          "mechanism": "cli_disable",
+          "job_id": "obs_ca99df3d701a86fa45cb29df1f574998",
+          "state": "needs_recovery",
+          "provider_child": {
+            "pid": 121940,
+            "birth": 134427834025116161,
+            "image": "C:\\Users\\Jairo\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\bin\\codex.exe",
+            "executable_file_identity_verified": true,
+            "death_after_disable_ms": 259
+          }
+        }
+      ],
+      "checks": [
+        "file_optout_cancels_inflight",
+        "cli_disable_cancels_inflight",
+        "provider_job_terminated",
+        "no_commit_after_disable",
+        "no_automatic_retry_or_backlog",
+        "fresh_epoch_accepts_only_fresh_events"
+      ],
+      "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+      "transient_start_retries": 0,
+      "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+      "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\observer\\disable-inflight"
+    },
+    "hostile-tool": {
+      "passed": true,
+      "job_id": "obs_b2dab199745c94941dca7d96aa5dcc25",
+      "checks": [
+        "unadvertised_tool_refused",
+        "no_followup_model_request",
+        "no_memory_commit",
+        "known_usage_preserved",
+        "failed_invalid_output"
+      ],
+      "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+      "transient_start_retries": 0,
+      "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+      "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\observer\\hostile-tool"
+    },
+    "crash": {
+      "passed": true,
+      "job_id": "obs_f373aa10a0438e026990c9fc6bc6fa26",
+      "crashed_worker": {
+        "birth": 134427834396070912,
+        "heartbeat_at_ms": 1798309839657,
+        "pid": 129228,
+        "started_at_ms": 1798309839657,
+        "token": "cdba5783fb4d3bd29abdeef1795e96e8"
+      },
+      "job_killed_child": {
+        "pid": 126272,
+        "birth": 134427834410164221,
+        "image": "C:\\Users\\Jairo\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\bin\\codex.exe",
+        "executable_file_identity_verified": true,
+        "death_after_parent_kill_ms": 25
+      },
+      "original_lease_deadline_ms": 1798309959803,
+      "lease_timestamp_fixture": "Own lease deadline advanced only after verified real process death; dispatch and attempt states were not fabricated.",
+      "checks": [
+        "real_http_request_before_crash",
+        "durable_dispatch",
+        "verified_worker_kill",
+        "job_object_killed_child",
+        "restart_needs_recovery",
+        "no_automatic_replay",
+        "resume_no_replay",
+        "explicit_ids_retry_only"
+      ],
+      "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+      "transient_start_retries": 0,
+      "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+      "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\observer\\crash"
+    }
+  },
+  "limitations": [
+    "Responses are scripted; semantic model quality and real billing are not measured.",
+    "The crash is real; its recovery wait uses an explicitly labelled lease timestamp fixture.",
+    "LIVE requires a separate bounded invocation after the native isolation gate passes."
+  ]
+}

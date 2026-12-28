@@ -1,0 +1,63 @@
+{
+  "suite": "memory_automatic_capture_package",
+  "passed": true,
+  "provider": "scripted_local_responses_no_model",
+  "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+  "database": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase4\\final-7654f0f7\\capture\\codex\\memory\\codex-memory\\memory.sqlite3",
+  "session_ids": [
+    "01a2b35b-5486-7883-91a3-4b57df261d4e",
+    "01a2b35b-72c4-7f82-8c2a-e50cf4892030"
+  ],
+  "events": 28,
+  "batches": 4,
+  "event_kinds": [
+    "PostToolUse",
+    "SessionEnd",
+    "SessionStart",
+    "Stop",
+    "SubagentStart",
+    "SubagentStop",
+    "UserPromptSubmit"
+  ],
+  "observer_enabled": false,
+  "reviewed_hook_sha256": "592c880605fe7c1bf37615b585675e80445bd88ce927c413d20bf6ee41b35077",
+  "checks": [
+    "unchanged_installed_hooks_and_mcp",
+    "two_new_sessions_without_memory_save",
+    "one_database",
+    "visible_final_capture",
+    "executed_error_output",
+    "mcp_output",
+    "subagent_attribution",
+    "durable_batches",
+    "project_isolation",
+    "no_semantic_inference"
+  ],
+  "limitations": [
+    "Native apply_patch is not advertised by the mock metadata; native edit coverage is not claimed.",
+    "PreCompact/PostCompact need a separate forced-compaction probe."
+  ],
+  "opt_out_checks": [
+    {
+      "scenario": "project_disabled",
+      "thread_id": "01a2b35b-8fd0-7bf2-a1b3-563edbd8e7c3",
+      "events_added": 0,
+      "command_and_mcp_hooks_exercised": true,
+      "original_result_preserved": true
+    },
+    {
+      "scenario": "environment_disabled",
+      "thread_id": "01a2b35b-9ab5-7ec3-9aaa-f40f78359c8b",
+      "events_added": 0,
+      "command_and_mcp_hooks_exercised": true,
+      "original_result_preserved": true
+    },
+    {
+      "scenario": "observer_excluded",
+      "thread_id": "01a2b35b-a578-7de3-95e1-28a7cc8e7bd6",
+      "events_added": 0,
+      "command_and_mcp_hooks_exercised": true,
+      "original_result_preserved": true
+    }
+  ]
+}

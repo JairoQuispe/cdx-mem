@@ -1,0 +1,99 @@
+{
+  "suite": "memory_hook_fields_probe",
+  "provider": "scripted_local_responses_no_model",
+  "codex_version": "codex-cli 0.174.0",
+  "thread_id": "01a2b258-da2a-7d52-a587-e99cc81299d0",
+  "event_counts": {
+    "SessionStart": 2,
+    "UserPromptSubmit": 1,
+    "PostToolUse": 1,
+    "Stop": 1,
+    "PreCompact": 1,
+    "PostCompact": 1,
+    "SubagentStart": 0,
+    "SubagentStop": 0,
+    "SessionEnd": 1
+  },
+  "observed_fields": {
+    "SessionStart": [
+      "cwd",
+      "hook_event_name",
+      "model",
+      "permission_mode",
+      "session_id",
+      "source",
+      "transcript_path"
+    ],
+    "UserPromptSubmit": [
+      "cwd",
+      "hook_event_name",
+      "model",
+      "permission_mode",
+      "prompt",
+      "session_id",
+      "transcript_path",
+      "turn_id"
+    ],
+    "PostToolUse": [
+      "cwd",
+      "hook_event_name",
+      "model",
+      "permission_mode",
+      "session_id",
+      "tool_input",
+      "tool_name",
+      "tool_response",
+      "tool_use_id",
+      "transcript_path",
+      "turn_id"
+    ],
+    "Stop": [
+      "cwd",
+      "hook_event_name",
+      "last_assistant_message",
+      "model",
+      "permission_mode",
+      "session_id",
+      "stop_hook_active",
+      "transcript_path",
+      "turn_id"
+    ],
+    "PreCompact": [
+      "cwd",
+      "hook_event_name",
+      "model",
+      "session_id",
+      "transcript_path",
+      "trigger",
+      "turn_id"
+    ],
+    "PostCompact": [
+      "cwd",
+      "hook_event_name",
+      "model",
+      "session_id",
+      "transcript_path",
+      "trigger",
+      "turn_id"
+    ],
+    "SubagentStart": [],
+    "SubagentStop": [],
+    "SessionEnd": [
+      "cwd",
+      "hook_event_name",
+      "reason",
+      "session_id",
+      "transcript_path"
+    ]
+  },
+  "compaction_requests": 1,
+  "reviewed_hook_sha256": "1c5433130e03a0a2dc87263c11c43c0ec54c6e580b05e4f1d7d280a3950bfb4e",
+  "reviewed_writer_sha256": "ea46eecf4b3ab5da754a18687c1fafe1e8c550ed5afc109c2b85472e10662c0c",
+  "other_hook_sources_checked": true,
+  "passed": true,
+  "scope": "host_event_probe_not_installed_memory_package",
+  "source_report": "target/memory-phase2/compact-final-v2/result.json",
+  "limitations": [
+    "Host hook fields only; this probe does not execute codex-memory or prove reinjection. The installed-package capture test is separate."
+  ]
+}

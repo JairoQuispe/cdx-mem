@@ -1,0 +1,164 @@
+{
+  "description": "Captura visible durable y contexto automático acotado al iniciar, consultar y compactar. Los hooks no llaman a un modelo.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "cdx_mem",
+            "tool": "hook_event",
+            "timeout": 2,
+            "additionalContextLimit": 10000,
+            "input": {
+              "event": {
+                "hook_event_name": "SessionStart",
+                "session_id": "${session_id}",
+                "transcript_path": "${transcript_path}",
+                "cwd": "${cwd}",
+                "model": "${model}",
+                "permission_mode": "${permission_mode}",
+                "source": "${source}"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "cdx_mem",
+            "tool": "hook_event",
+            "timeout": 2,
+            "additionalContextLimit": 10000,
+            "input": {
+              "event": {
+                "hook_event_name": "UserPromptSubmit",
+                "session_id": "${session_id}",
+                "turn_id": "${turn_id}",
+                "transcript_path": "${transcript_path}",
+                "cwd": "${cwd}",
+                "model": "${model}",
+                "permission_mode": "${permission_mode}",
+                "prompt": "${prompt}"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "cdx_mem",
+            "tool": "capture_event",
+            "timeout": 1,
+            "input": {
+              "event": {
+                "hook_event_name": "PostToolUse",
+                "session_id": "${session_id}",
+                "turn_id": "${turn_id}",
+                "cwd": "${cwd}",
+                "tool_name": "${tool_name}",
+                "tool_use_id": "${tool_use_id}",
+                "tool_input": "${tool_input}",
+                "tool_response": "${tool_response}"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "cdx_mem",
+            "tool": "hook_event",
+            "timeout": 2,
+            "input": {
+              "event": {
+                "hook_event_name": "Stop",
+                "session_id": "${session_id}",
+                "turn_id": "${turn_id}",
+                "transcript_path": "${transcript_path}",
+                "cwd": "${cwd}",
+                "model": "${model}",
+                "permission_mode": "${permission_mode}",
+                "stop_hook_active": "${stop_hook_active}",
+                "last_assistant_message": "${last_assistant_message}"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PLUGIN_DATA= node \"${PLUGIN_ROOT}/bin/cdx-mem.cjs\" hook",
+            "commandWindows": "node.exe \"$env:PLUGIN_ROOT/bin/cdx-mem.cjs\" hook",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PLUGIN_DATA= node \"${PLUGIN_ROOT}/bin/cdx-mem.cjs\" hook",
+            "commandWindows": "node.exe \"$env:PLUGIN_ROOT/bin/cdx-mem.cjs\" hook",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PLUGIN_DATA= node \"${PLUGIN_ROOT}/bin/cdx-mem.cjs\" hook",
+            "commandWindows": "node.exe \"$env:PLUGIN_ROOT/bin/cdx-mem.cjs\" hook",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PLUGIN_DATA= node \"${PLUGIN_ROOT}/bin/cdx-mem.cjs\" hook",
+            "commandWindows": "node.exe \"$env:PLUGIN_ROOT/bin/cdx-mem.cjs\" hook",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PLUGIN_DATA= node \"${PLUGIN_ROOT}/bin/cdx-mem.cjs\" hook",
+            "commandWindows": "node.exe \"$env:PLUGIN_ROOT/bin/cdx-mem.cjs\" hook",
+            "timeout": 2
+          }
+        ]
+      }
+    ]
+  }
+}

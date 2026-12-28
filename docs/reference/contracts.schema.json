@@ -1,0 +1,1228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cdx-mem:contracts:v1",
+  "title": "cdx-mem hybrid graph, manual, capture and progressive-access contracts",
+  "$comment": "Aligned with src/memory/model.rs, capture_model.rs and events.rs. x-maxUtf8Bytes is enforced by Rust; maxLength alone counts characters. Public tool arguments do not accept project_id. Envelope schema_version is documentation, not a SaveInput field. Event and batch schema_version=1 is independent from SQLite user_version=4.",
+  "$defs": {
+    "SourceInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 160,
+          "x-maxUtf8Bytes": 160
+        },
+        "event_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 160,
+          "x-maxUtf8Bytes": 160
+        },
+        "agent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 160,
+          "x-maxUtf8Bytes": 160
+        },
+        "evidence": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024,
+          "x-maxUtf8Bytes": 1024
+        }
+      }
+    },
+    "SaveInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "decision",
+            "constraint",
+            "solution",
+            "finding",
+            "pending"
+          ],
+          "default": "finding"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 320,
+          "x-maxUtf8Bytes": 320,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 6000,
+          "x-maxUtf8Bytes": 6000,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "files": {
+          "type": "array",
+          "maxItems": 8,
+          "default": [],
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "x-maxUtf8Bytes": 256,
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceInput"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "idempotency_key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "When non-null, this key must contain a non-whitespace character."
+        },
+        "concepts": {
+          "type": "array",
+          "maxItems": 8,
+          "default": [],
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "x-maxUtf8Bytes": 96,
+            "pattern": "\\S"
+          }
+        },
+        "relations": {
+          "type": "array",
+          "maxItems": 8,
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MemoryRelation"
+          }
+        }
+      },
+      "x-maxVisibleCharacters": 7500,
+      "description": "Title, text, file references and non-null source fields have a combined limit of 7,500 visible Unicode characters after admission; individual UTF-8 byte limits also apply. Concept labels and relation identifiers/kinds count toward the same visible-character budget. Concepts normalize case and whitespace. Empty graph fields remain backward compatible."
+    },
+    "Memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "title",
+        "text",
+        "files",
+        "source",
+        "id",
+        "project_id",
+        "created_at",
+        "updated_at",
+        "revision",
+        "replaces",
+        "state",
+        "redacted",
+        "estimated_tokens"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "decision",
+            "constraint",
+            "solution",
+            "finding",
+            "pending"
+          ],
+          "default": "finding"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 320,
+          "x-maxUtf8Bytes": 320,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 6000,
+          "x-maxUtf8Bytes": 6000,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "files": {
+          "type": "array",
+          "maxItems": 8,
+          "default": [],
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "x-maxUtf8Bytes": 256,
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceInput"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "replaces": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "enum": [
+            "active",
+            "superseded",
+            "forgotten"
+          ]
+        },
+        "redacted": {
+          "type": "boolean"
+        },
+        "estimated_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observer_evidence": {
+          "type": "array",
+          "maxItems": 16,
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MemoryEvidence"
+          },
+          "description": "Optional observer provenance; omitted when empty. At most 16 citations per memory. Deduplication still links every additional source internally for forget/update invalidation."
+        },
+        "concepts": {
+          "type": "array",
+          "maxItems": 8,
+          "default": [],
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "x-maxUtf8Bytes": 96,
+            "pattern": "\\S"
+          }
+        },
+        "relations": {
+          "type": "array",
+          "maxItems": 8,
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MemoryRelation"
+          }
+        }
+      },
+      "x-maxVisibleCharacters": 7500,
+      "description": "Title, text, file references and non-null source fields have a combined limit of 7,500 visible Unicode characters after admission; individual UTF-8 byte limits also apply. Observer evidence is separately bounded to 16 quotes of at most 512 UTF-8 bytes; it is not an accepted SaveInput field and does not alter its existing admission limits. Concept labels and relation identifiers/kinds count toward the same visible-character budget. Concepts normalize case and whitespace. Empty graph fields remain backward compatible."
+    },
+    "SearchHit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "excerpt",
+        "created_at",
+        "revision",
+        "source_session",
+        "estimated_tokens"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "decision",
+            "constraint",
+            "solution",
+            "finding",
+            "pending"
+          ],
+          "default": "finding"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 320,
+          "x-maxUtf8Bytes": 320
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 321
+        },
+        "created_at": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_session": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "estimated_tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "SearchInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 1024,
+          "x-maxUtf8Bytes": 1024
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 5
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "decision",
+            "constraint",
+            "solution",
+            "finding",
+            "pending"
+          ]
+        },
+        "file": {
+          "type": "string",
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Inclusive created_at Unix seconds"
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exclusive created_at Unix seconds"
+        }
+      }
+    },
+    "CaptureEnvelope": {
+      "$ref": "#/$defs/CapturedEvent",
+      "description": "Implemented phase-2 durable event; replaces the reserved phase-0 proposal."
+    },
+    "CapturedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "session_id"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1
+        },
+        "kind": {
+          "enum": [
+            "SessionStart",
+            "UserPromptSubmit",
+            "PostToolUse",
+            "Stop",
+            "PreCompact",
+            "PostCompact",
+            "SubagentStart",
+            "SubagentStop",
+            "SessionEnd",
+            "Interrupt"
+          ]
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "payload": {},
+        "redacted": {
+          "type": "boolean",
+          "default": false
+        },
+        "truncated": {
+          "type": "boolean",
+          "default": false
+        },
+        "timestamp": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sequence": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "agent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "parent_agent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "tool_use_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "event_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "turn_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        }
+      },
+      "x-maxUtf8Bytes": 12288,
+      "description": "Normalized visible material. Host IDs may be absent; received_at_ms governs retention. No permanent deduplication by prompt text."
+    },
+    "HookEnvelope": {
+      "type": "object",
+      "required": [
+        "hook_event_name",
+        "session_id",
+        "cwd"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "hook_event_name": {
+          "enum": [
+            "SessionStart",
+            "UserPromptSubmit",
+            "PostToolUse",
+            "Stop",
+            "PreCompact",
+            "PostCompact",
+            "SubagentStart",
+            "SubagentStop",
+            "SessionEnd"
+          ]
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "agent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "turn_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "tool_use_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "last_assistant_message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool_name": {
+          "type": "string"
+        },
+        "tool_input": {},
+        "tool_response": {}
+      },
+      "description": "Raw host envelope, scoped against the trusted connection. Extra fields such as transcript_path are ignored, never opened."
+    },
+    "StoredEvent": {
+      "type": "object",
+      "required": [
+        "id",
+        "project_id",
+        "sequence",
+        "received_at_ms",
+        "expires_at_ms",
+        "identity_known",
+        "event"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "received_at_ms": {
+          "type": "integer"
+        },
+        "expires_at_ms": {
+          "type": "integer"
+        },
+        "identity_known": {
+          "type": "boolean"
+        },
+        "event": {
+          "$ref": "#/$defs/CapturedEvent"
+        }
+      }
+    },
+    "BatchContext": {
+      "type": "object",
+      "required": [
+        "project_root",
+        "session_id",
+        "agent_id",
+        "turn_id",
+        "prompt",
+        "captured_from"
+      ],
+      "properties": {
+        "project_root": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "agent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "turn_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "prompt": {},
+        "captured_from": {
+          "type": "string"
+        },
+        "incomplete": {
+          "type": "boolean",
+          "default": true
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "legacy_snapshot_completeness_unknown"
+          ]
+        }
+      }
+    },
+    "BatchPayload": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "project_id",
+        "context",
+        "events",
+        "budgets"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "context": {
+          "$ref": "#/$defs/BatchContext"
+        },
+        "events": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/StoredEvent"
+          }
+        },
+        "budgets": {
+          "type": "object",
+          "required": [
+            "max_input_characters",
+            "approximate_input_tokens",
+            "max_output_tokens",
+            "max_calls"
+          ],
+          "properties": {
+            "max_input_characters": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "approximate_input_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_output_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_calls": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "x-maxUtf8Bytes": 65536,
+      "x-maxCharacters": 18000,
+      "description": "Immutable preparation input; phase 2 has no observer or provider execution."
+    },
+    "PreparedBatch": {
+      "type": "object",
+      "required": [
+        "id",
+        "job_id",
+        "state",
+        "payload",
+        "prepared_at_ms",
+        "expires_at_ms"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "job_id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "awaiting_provider",
+            "expired"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/BatchPayload"
+        },
+        "prepared_at_ms": {
+          "type": "integer"
+        },
+        "expires_at_ms": {
+          "type": "integer"
+        }
+      }
+    },
+    "CapturePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "exclude_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "description": "Effective capture settings at project .codex/memory.json, directly or under capture."
+    },
+    "MemoryFilter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "decision",
+            "constraint",
+            "solution",
+            "finding",
+            "pending"
+          ]
+        },
+        "file": {
+          "type": "string",
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Inclusive created_at Unix seconds"
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exclusive created_at Unix seconds"
+        }
+      },
+      "description": "Stored file references are compared lexically; no filesystem reads. Interval [since,until)."
+    },
+    "GetInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-fA-F]{32}$",
+          "maxLength": 36
+        },
+        "ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^mem_[0-9a-fA-F]{32}$",
+            "maxLength": 36
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "id"
+          ],
+          "not": {
+            "required": [
+              "ids"
+            ]
+          }
+        },
+        {
+          "required": [
+            "ids"
+          ],
+          "not": {
+            "required": [
+              "id"
+            ]
+          }
+        }
+      ],
+      "description": "Batch reads retain input order; missing, inactive or foreign IDs fail the entire read."
+    },
+    "TimelineRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "decision",
+            "constraint",
+            "solution",
+            "finding",
+            "pending"
+          ]
+        },
+        "file": {
+          "type": "string",
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Inclusive created_at Unix seconds"
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exclusive created_at Unix seconds"
+        },
+        "anchor_id": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-fA-F]{32}$",
+          "maxLength": 36
+        },
+        "before": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "default": 2
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "default": 2
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 5
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "x-maxUtf8Bytes": 2048
+        }
+      },
+      "description": "Anchor mode excludes since/until/cursor/limit; range requires since or until; continuation accepts only cursor and limit. Runtime enforces these modes and bounds the cursor."
+    },
+    "TimelinePage": {
+      "type": "object",
+      "required": [
+        "memories",
+        "anchor_id",
+        "next_cursor"
+      ],
+      "properties": {
+        "memories": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/MemoryHit"
+          }
+        },
+        "anchor_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "Active scoped index only, ordered by created_at then id. Cursors preserve the original insertion fence, not a historical snapshot."
+    },
+    "MemoryHit": {
+      "$ref": "#/$defs/SearchHit",
+      "description": "Rust MemoryHit, shared compact index shape for search and timeline."
+    },
+    "MemoryEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "quote",
+        "job_id"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^evt_[0-9a-fA-F]{32}$",
+          "maxLength": 36,
+          "x-maxUtf8Bytes": 36
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "x-maxUtf8Bytes": 512,
+          "pattern": "\\S"
+        },
+        "job_id": {
+          "type": "string",
+          "pattern": "^obs_[0-9a-fA-F]{32}$",
+          "maxLength": 36,
+          "x-maxUtf8Bytes": 36
+        }
+      },
+      "description": "Persisted observer provenance. Quotes come from the exact cited admitted visible event; they remain available after capture retention until the memory is updated or forgotten."
+    },
+    "MemoryRelation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory_id",
+        "kind"
+      ],
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-fA-F]{32}$",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "kind": {
+          "enum": [
+            "related_to",
+            "depends_on"
+          ]
+        }
+      },
+      "description": "Explicit outgoing relation to an active memory in this project; storage follows its version chain."
+    },
+    "RelatedRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-fA-F]{32}$",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "concept": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "x-maxUtf8Bytes": 96
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "default": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 5
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "id"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "file"
+                ]
+              },
+              {
+                "required": [
+                  "concept"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "file"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "id"
+                ]
+              },
+              {
+                "required": [
+                  "concept"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "concept"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "id"
+                ]
+              },
+              {
+                "required": [
+                  "file"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "GraphStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from_id",
+        "to_id",
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "from_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^mem_[0-9a-fA-F]{32}$",
+              "minLength": 36,
+              "maxLength": 36
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to_id": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-fA-F]{32}$",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "concept",
+            "outgoing",
+            "incoming"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        }
+      }
+    },
+    "RelatedMemory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "excerpt",
+        "created_at",
+        "revision",
+        "source_session",
+        "estimated_tokens",
+        "distance",
+        "path"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "decision",
+            "constraint",
+            "solution",
+            "finding",
+            "pending"
+          ],
+          "default": "finding"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 320,
+          "x-maxUtf8Bytes": 320
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 321
+        },
+        "created_at": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_session": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "estimated_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "distance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/GraphStep"
+          }
+        }
+      }
+    },
+    "RelatedResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memories",
+        "truncated",
+        "examined_edges"
+      ],
+      "properties": {
+        "memories": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/RelatedMemory"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "examined_edges": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        }
+      }
+    },
+    "HybridSearchResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memories",
+        "related",
+        "graph_truncated"
+      ],
+      "properties": {
+        "memories": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/MemoryHit"
+          }
+        },
+        "related": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/RelatedMemory"
+          }
+        },
+        "graph_truncated": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "description": "Current Rust memory, hybrid graph and progressive-access contracts; Rust validation and actual MCP tool schemas are authoritative."
+}

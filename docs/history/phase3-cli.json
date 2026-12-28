@@ -1,0 +1,11 @@
+{
+  "suite": "memory_progressive_cli",
+  "passed": true,
+  "binary_sha256": "24ec144c41c4661dc831975c841fda45fc6e4664b9c5ab497811f3d2a75966a4",
+  "checks": [
+    "filtered_search",
+    "anchor_timeline",
+    "range_timeline",
+    "ordered_batch_get"
+  ]
+}

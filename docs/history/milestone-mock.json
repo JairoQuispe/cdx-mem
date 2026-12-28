@@ -1,0 +1,47 @@
+{
+  "suite": "memory_two_codex_sessions",
+  "passed": true,
+  "provider": "scripted_local_responses_no_model",
+  "binary_sha256": "b208a572a90262d72b9ea54cb58d49da825b96cd6023d19450cd6456d616ecfa",
+  "memory_id": "mem_d57652aecffa4640c268e8a235a7a264",
+  "decision": "Decidimos conservar el respaldo del catálogo durante 17 días. Comprobante 505e3f2e5ec14bf595b33d8c8d4f6a5c.",
+  "decision_sha256": "3236fbfcb45400c769636429de15e7e4182c3175f8ca6c9392adb3921100f4aa",
+  "source_session_id": "01a2b20e-b15c-7eb1-bdfd-775cc1a36f04",
+  "provider_evidence": {
+    "selected_provider": "memory_mock",
+    "selection_evidence": "isolated CODEX_HOME config with local Responses server and requires_openai_auth=false",
+    "model": "gpt-5.4",
+    "model_evidence": "model field observed in the local Responses requests of all three sessions",
+    "identity_headers": {
+      "empty": {},
+      "a": {},
+      "b": {}
+    },
+    "endpoint_environment_overrides": {},
+    "authentication_identity_verified": false,
+    "transport_endpoint_verified": true,
+    "limitations": []
+  },
+  "session_a": {
+    "thread_id": "01a2b20e-b15c-7eb1-bdfd-775cc1a36f04",
+    "duration_seconds": 2.379
+  },
+  "session_b": {
+    "thread_id": "01a2b20e-ba98-73a2-a643-8887da8cec31",
+    "duration_seconds": 2.366
+  },
+  "empty_control": {
+    "thread_id": "01a2b20e-a816-7f21-ab67-f17e61dd6337",
+    "duration_seconds": 3.036
+  },
+  "writer_completed_before_reader": true,
+  "prompt_b_contains_answer": false,
+  "checks": [
+    "initial_recall_request_has_no_answer",
+    "search_result_reached_provider",
+    "get_result_reached_provider",
+    "final_text_derived_from_tool_output",
+    "host_session_overrides_forged_source"
+  ],
+  "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase1\\mock-final-fortified-v2"
+}

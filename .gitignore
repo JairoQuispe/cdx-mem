@@ -1,0 +1,8 @@
+/target/
+/plugins/cdx-mem/bin/
+/plugins/cdx-mem/scripts/manage-memory.ps1
+/plugins/cdx-mem/scripts/relay.cs
+/.codex/config.toml
+*.sqlite3*
+__pycache__/
+*.pyc

@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cdx-mem:config:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "implementation_status",
+    "storage",
+    "capture",
+    "retrieval",
+    "observer",
+    "latency_targets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "implementation_status": {
+      "type": "string"
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "filename",
+        "scope",
+        "worktrees"
+      ],
+      "properties": {
+        "filename": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "worktrees": {
+          "type": "string"
+        }
+      }
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "event_retention_hours",
+        "exclude_observer",
+        "exclude_memory_tools",
+        "redact_before_persist"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "event_retention_hours": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exclude_observer": {
+          "type": "boolean"
+        },
+        "exclude_memory_tools": {
+          "type": "boolean"
+        },
+        "redact_before_persist": {
+          "type": "boolean"
+        }
+      }
+    },
+    "retrieval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "search_limit",
+        "maximum_search_limit",
+        "startup_budget_tokens",
+        "prompt_budget_tokens",
+        "detail_budget_tokens",
+        "minimum_recall_at_5",
+        "minimum_injected_precision",
+        "empty_query"
+      ],
+      "properties": {
+        "search_limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximum_search_limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startup_budget_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prompt_budget_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "detail_budget_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimum_recall_at_5": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minimum_injected_precision": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "empty_query": {
+          "type": "string"
+        }
+      }
+    },
+    "observer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "provider",
+        "concurrency",
+        "job_ttl_seconds",
+        "automatic_replay",
+        "pause_on_quota",
+        "require_isolation_attestation"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "job_ttl_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "automatic_replay": {
+          "type": "boolean"
+        },
+        "pause_on_quota": {
+          "type": "boolean"
+        },
+        "require_isolation_attestation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "latency_targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "warm_capture_p95_ms",
+        "cold_hook_p95_ms",
+        "status"
+      ],
+      "properties": {
+        "warm_capture_p95_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cold_hook_p95_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

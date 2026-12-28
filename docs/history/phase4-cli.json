@@ -1,0 +1,11 @@
+{
+  "suite": "memory_phase4_cli_package",
+  "passed": true,
+  "version": "0.4.0",
+  "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+  "copies": {
+    "target\\release\\codex-memory.exe": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+    "plugins\\codex-memory\\bin\\codex-memory.exe": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+    "target\\memory-phase4\\final-7654f0f7\\codex-memory.exe": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "suite": "memory_installed_package",
+  "passed": true,
+  "provider": "scripted_local_responses_no_model",
+  "codex_version": "codex-cli 0.174.0",
+  "binary_sha256": "b208a572a90262d72b9ea54cb58d49da825b96cd6023d19450cd6456d616ecfa",
+  "installed_root": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase1\\package\\verified\\codex\\plugins\\cache\\alias-local\\codex-memory\\0.1.0",
+  "database": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase1\\package\\verified\\codex\\memory\\codex-memory\\memory.sqlite3",
+  "database_count": 1,
+  "memory_id": "mem_57656bf36cf664e99cae05ec6fd8fbbc",
+  "project_id": "prj_72c2ec0bb129ae2675600858457fb174",
+  "session_count": 4,
+  "checks": [
+    "installed_binary_sha256_matches",
+    "unchanged_package_mcp_configuration",
+    "relative_plugin_launcher_started",
+    "host_sandbox_cwd_scopes_workspace",
+    "one_persistent_database",
+    "four_fresh_threads",
+    "new_session_recalls_decision",
+    "other_project_isolated",
+    "plugin_cache_not_project",
+    "no_authentication_or_model_quota"
+  ]
+}

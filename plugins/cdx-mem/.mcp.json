@@ -1,0 +1,40 @@
+{
+  "mcpServers": {
+    "cdx_mem": {
+      "command": "node.exe",
+      "args": [
+        ".\\bin\\cdx-mem.cjs",
+        "serve",
+        "--require-codex-project"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "PLUGIN_DATA",
+        "CODEX_HOME",
+        "USERPROFILE",
+        "CDX_MEM_DB",
+        "CDX_MEM_CAPTURE",
+        "CDX_MEM_CONTEXT",
+        "CDX_MEM_OBSERVER",
+        "CDX_MEM_CAPTURE_TRACE",
+        "CDX_MEM_CODEX_EXE",
+        "CDX_MEM_OBSERVER_RUNTIME",
+        "CDX_MEM_OBSERVER_CERTIFICATE",
+        "CDX_MEM_OBSERVER_TEST_ENDPOINT",
+        "CODEX_MEMORY_DB",
+        "CODEX_MEMORY_CAPTURE",
+        "CODEX_MEMORY_CONTEXT",
+        "CODEX_MEMORY_OBSERVER",
+        "CODEX_MEMORY_CAPTURE_TRACE",
+        "CODEX_MEMORY_CODEX_EXE",
+        "CODEX_MEMORY_OBSERVER_RUNTIME",
+        "CODEX_MEMORY_OBSERVER_CERTIFICATE",
+        "CODEX_MEMORY_OBSERVER_TEST_ENDPOINT"
+      ],
+      "env": {
+        "PLUGIN_DATA": ""
+      },
+      "required": false
+    }
+  }
+}

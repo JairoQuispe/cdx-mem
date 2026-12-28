@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cdx-mem:context:v1",
+  "title": "cdx-mem phase-five runtime configuration",
+  "type": "object",
+  "$defs": {
+    "ContextPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 2000,
+          "default": 1200
+        },
+        "max_index_tokens": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 500,
+          "default": 300
+        },
+        "max_memories": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 5
+        }
+      },
+      "description": "Automatic local context, independent of opt-in model observation. Approximate tokens use characters/3 and include the entire envelope; not provider usage or billing. Capture opt-out and observer identity also suppress delivery."
+    },
+    "CapturePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "exclude_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "description": "Effective capture settings at project .codex/memory.json, directly or under capture."
+    },
+    "ObserverPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "limits": {
+          "$ref": "#/$defs/ObserverLimits",
+          "default": {
+            "max_calls": 4,
+            "max_input_tokens": 24000,
+            "max_output_tokens": 4000,
+            "per_call_output_tokens": 1000
+          }
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 120000,
+          "default": 60000,
+          "x-effectiveInferenceTimeoutMaximumMs": 30000,
+          "description": "Configured watchdog uses min(timeout_ms, 90000); Codex 0.174 thread/sample additionally imposes a 30000 ms internal timeout. Preparation is separate and source expiry also bounds the job."
+        }
+      },
+      "description": "Effective .codex/memory.json observer object. Missing policy fields take Rust defaults; when limits is present all four limit fields are required. Disabled by default. Re-reading configuration never renews its activation epoch or clears a pause."
+    },
+    "ObserverLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_calls",
+        "max_input_tokens",
+        "max_output_tokens",
+        "per_call_output_tokens"
+      ],
+      "properties": {
+        "max_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 4,
+          "description": "Maximum dispatch reservations admitted per hour and project; explicit resume does not erase the hourly ledger."
+        },
+        "max_input_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000,
+          "default": 24000,
+          "description": "Admission budget using local reservations, reconciled with reported usage when available; not a billed-token estimate."
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000,
+          "default": 4000,
+          "description": "Output reservation/usage budget for admitting new calls; not a hard model output-token ceiling."
+        },
+        "per_call_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32000,
+          "default": 1000,
+          "x-lteProperty": "max_output_tokens",
+          "description": "Per-call output reservation. Must not exceed max_output_tokens. Codex 0.174 thread/sample does not enforce an output-token ceiling."
+        }
+      },
+      "x-crossFieldChecks": [
+        "per_call_output_tokens <= max_output_tokens"
+      ]
+    }
+  },
+  "properties": {
+    "capture": {
+      "$ref": "#/$defs/CapturePolicy"
+    },
+    "observer": {
+      "$ref": "#/$defs/ObserverPolicy"
+    },
+    "context": {
+      "$ref": "#/$defs/ContextPolicy"
+    }
+  },
+  "if": {
+    "required": [
+      "capture"
+    ]
+  },
+  "then": {
+    "additionalProperties": true
+  },
+  "else": {
+    "if": {
+      "anyOf": [
+        {
+          "required": [
+            "observer"
+          ]
+        },
+        {
+          "required": [
+            "context"
+          ]
+        }
+      ]
+    },
+    "then": {
+      "additionalProperties": false,
+      "properties": {
+        "observer": {
+          "$ref": "#/$defs/ObserverPolicy"
+        },
+        "context": {
+          "$ref": "#/$defs/ContextPolicy"
+        }
+      }
+    },
+    "else": {
+      "$ref": "#/$defs/CapturePolicy"
+    }
+  },
+  "x-maxUtf8Bytes": 65536,
+  "x-runtimeChecks": [
+    "Index and detail budgets include their complete emitted wrapper and provenance.",
+    "Active scoped revisions are revalidated within the delivery transaction.",
+    "Negative or insufficient retrieval evidence must not emit detail context.",
+    "A successful stdout flush records an attempt, never a native host delivery ACK."
+  ]
+}

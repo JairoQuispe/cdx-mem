@@ -1,0 +1,40 @@
+{
+  "suite": "memory_codex_death_before_stop",
+  "passed": true,
+  "provider": "scripted_local_responses_no_model",
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "database": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase5\\final-b797c38c\\abort\\codex\\memory\\codex-memory\\memory.sqlite3",
+  "aborted_session_id": "01a2b39e-9e20-7cd3-b675-252cc9951b80",
+  "healthy_session_id": "01a2b39e-a83b-7d80-bd5d-3514b7be1228",
+  "killed_own_cli_pid": 131272,
+  "worker_identity": {
+    "pid": 126776,
+    "birth": 134427834479089180
+  },
+  "same_worker_without_new_hooks_or_start": true,
+  "pre_kill": {
+    "no_batch": true,
+    "checked_at_ms": 1798309852253,
+    "lease_deadline_ms": 1798309863777,
+    "lease_remaining_ms": 11524,
+    "kill_requested_at_ms": 1798309852254
+  },
+  "two_root_conversations_overlapped": true,
+  "preparation_after_kill_ms": 12383,
+  "abandoned_batch_ids": [
+    "bat_e156e4277620b86dc01e1f324e6f7cad"
+  ],
+  "observer_enabled": false,
+  "checks": [
+    "tool_ack_verified_durable_before_kill",
+    "no_batch_and_live_lease_immediately_before_kill",
+    "killed_only_owned_popen_handle",
+    "no_stop_or_end_for_aborted_session",
+    "same_worker_pid_and_birth_survived",
+    "inspection_commands_only_after_kill",
+    "lease_expiry_sealed_without_new_hook",
+    "abandoned_batch_incomplete_with_gaps",
+    "healthy_session_complete",
+    "sessions_not_mixed"
+  ]
+}

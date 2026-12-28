@@ -1,0 +1,231 @@
+{
+  "suite": "memory_phase4_validation",
+  "status": "complete_cli_windows",
+  "passed": true,
+  "package_version": "0.4.0",
+  "scope": "Codex CLI 0.174.0 on native Windows",
+  "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+  "native_model": "gpt-6.1-sol",
+  "provider": "openai",
+  "rust": {
+    "suite": "memory_phase4_rust",
+    "passed": true,
+    "legacy_unit": 28,
+    "memory_unit": 113,
+    "legacy_integration": 6,
+    "total": 147,
+    "fmt": true,
+    "clippy": true,
+    "commands": [
+      "cargo fmt --all --check",
+      "cargo clippy --locked --release --all-targets -- -D warnings",
+      "cargo test --release --locked -- --quiet"
+    ],
+    "log": "target/memory-phase4/final-validation/rust-tests.log"
+  },
+  "baseline": {
+    "directory": "target/memory-baseline/phase3-20261226T142439Z",
+    "files": 157,
+    "inventory_sha256": "409e1b3f6796616fb5996059ad36e9e6e544641c562590a8dcd484a1782898a5",
+    "previous_binary_sha256": "24ec144c41c4661dc831975c841fda45fc6e4664b9c5ab497811f3d2a75966a4"
+  },
+  "reports": {
+    "rust": "docs/memory/phase4-rust.json",
+    "protocol": "docs/memory/phase4-protocol.json",
+    "progressive": "docs/memory/phase4-progressive.json",
+    "package": "docs/memory/phase4-package.json",
+    "capture": "docs/memory/phase4-capture.json",
+    "worker": "docs/memory/phase4-worker.json",
+    "schema-cost": "docs/memory/phase4-schema-cost.json",
+    "mock": "docs/memory/phase4-mock.json",
+    "abort": "docs/memory/phase4-abort.json",
+    "latency": "docs/memory/phase4-latency.json",
+    "cli": "docs/memory/phase4-cli.json",
+    "observer-e2e": "docs/memory/phase4-observer-e2e.json",
+    "isolation": "docs/memory/phase4-isolation.json",
+    "live": "docs/memory/phase4-live.json",
+    "review": "docs/memory/phase4-review.json"
+  },
+  "observer_groups_passed": 8,
+  "live": {
+    "suite": "memory_observer_live",
+    "passed": true,
+    "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+    "output_schema_delivery": "prompt_with_strict_local_validation",
+    "provider": "native_openai_live",
+    "model": "gpt-6.1-sol",
+    "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+    "authentication_identity_verified": false,
+    "transport_requests_observed": false,
+    "source_session": "observer-fixture-3703cb7b78eb4f3584f42abbc65a7395",
+    "job_id": "obs_7ec9c67080896e8240e29c1f8c180f4a",
+    "memory_ids": [
+      "mem_8d5efb96732203cc7858c64cba451827",
+      "mem_b52de01c05c238b9c1928941018bc8d5"
+    ],
+    "durable_dispatches": 1,
+    "reported_usage": {
+      "cached_input_tokens": 0,
+      "input_tokens": 1309,
+      "output_tokens": 646
+    },
+    "reported_input_tokens": 1309,
+    "reported_output_tokens": 646,
+    "limitations": [
+      "Provider/model selection and app-server usage are observed; authentication identity and TLS request count are not intercepted.",
+      "One durable dispatch is authorized; no unavailable hard API output-token cap is claimed."
+    ]
+  },
+  "local_transport": {
+    "passed": true,
+    "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+    "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+    "groups": {
+      "positive": {
+        "passed": true,
+        "worker_running": false,
+        "lock_held": false,
+        "post": 6,
+        "get": 0,
+        "max_concurrent_http": 1
+      },
+      "validation": {
+        "passed": true,
+        "worker_running": false,
+        "lock_held": false,
+        "post": 7,
+        "get": 0,
+        "max_concurrent_http": 1
+      },
+      "global-home-agents": {
+        "passed": true,
+        "worker_running": false,
+        "lock_held": false,
+        "post": 1,
+        "get": 0,
+        "max_concurrent_http": 1
+      },
+      "pause-budget": {
+        "passed": true,
+        "worker_running": false,
+        "lock_held": false,
+        "post": 5,
+        "get": 0,
+        "max_concurrent_http": 1
+      },
+      "concurrency-expiry": {
+        "passed": true,
+        "worker_running": false,
+        "lock_held": false,
+        "post": 3,
+        "get": 0,
+        "max_concurrent_http": 1
+      },
+      "disable-inflight": {
+        "passed": true,
+        "worker_running": false,
+        "lock_held": false,
+        "post": 4,
+        "get": 0,
+        "max_concurrent_http": 1
+      },
+      "hostile-tool": {
+        "passed": true,
+        "worker_running": false,
+        "lock_held": false,
+        "post": 1,
+        "get": 0,
+        "max_concurrent_http": 1
+      },
+      "crash": {
+        "passed": true,
+        "worker_running": false,
+        "lock_held": false,
+        "post": 2,
+        "get": 0,
+        "max_concurrent_http": 1
+      }
+    },
+    "http_post_attempts": 29,
+    "http_get_attempts": 0,
+    "transient_start_retries": 0,
+    "live_inference": false,
+    "provider": "scripted_local_responses_no_model",
+    "output_schema_delivery": "prompt_with_strict_local_validation"
+  },
+  "latency": {
+    "warm_p95_ms": 74.053,
+    "cold_p95_ms": 958.082,
+    "warm_target_ms": 100,
+    "cold_target_ms": 750,
+    "all_targets_met": false,
+    "earlier_e181_samples": {
+      "warm_p95_ms": 132.681,
+      "cold_p95_ms": 890.465
+    },
+    "limitation": "Component samples under concurrent validation, not a stable latency guarantee; cold target remains missed."
+  },
+  "context_mode": {
+    "version": "2.2.25",
+    "node": "26.15.1",
+    "transport": "real_mcp_stdio",
+    "reports": [
+      "target/memory-phase0/phase4-worker-baseline.json",
+      "target/memory-phase0/phase4-observer-runtime.json",
+      "target/memory-phase0/phase4-provider-isolation.json",
+      "target/memory-phase0/phase4-observer-store-review.json",
+      "target/memory-phase0/phase4-single-sample-provider.json",
+      "target/memory-phase0/phase4-final-validator.json",
+      "target/memory-phase0/phase4-final-consolidation.json"
+    ]
+  },
+  "review": {
+    "status": "closed_no_material_findings",
+    "project_id": "6a8da6ae-7075-45e4-974b-fe5f66a7646d",
+    "thread_id": "01a2b1f6-ac7f-7933-94d8-112411c0397e",
+    "code_p2_closed_message_id": "msg_0eaa56ce3e333d28016b2ff66b1ee087d2afa4b40b443f63ad",
+    "report": "docs/memory/phase4-review.json",
+    "final_message_id": "msg_0eaa56ce3e333d28016b2ff8bbd81c87d2b5bd1f1ac3fdc318"
+  },
+  "corrected_findings": [
+    "consolidation collision rolls back atomically",
+    "negative title preserves exact source claim",
+    "cancelled or stale response cannot commit memory",
+    "known usage retained when source is forgotten",
+    "global stale lease recovered despite missing project root",
+    "bounded IPC writer and Windows Job Object cleanup"
+  ],
+  "rejected_experiments": [
+    {
+      "path": "target/memory-phase4/certify-initial/attempt8/runtime/certification-evidence.json",
+      "reason": "turn/start generated 109 synthetic requests for an unexpected tool; rejected before LIVE and replaced by thread/sample"
+    },
+    {
+      "path": "target/memory-phase4/final-e1817aec/observer-e2e-last/failure-summary.json",
+      "reason": "local certificate idle preconnection race; fixed with cancellable first-byte wait and regression"
+    }
+  ],
+  "limits": [
+    "observer disabled by default; explicit per-project opt-in",
+    "global AGENTS instructionSources causes isolation pause before generation",
+    "thread/sample JSON Schema is a prompt contract enforced locally, not API outputSchema",
+    "native sample timeout 30s; output token reservations are not a hard billed-token cap",
+    "LIVE used controlled visible hook events and one real model dispatch; no real primary-agent task was measured",
+    "no automatic reinjection yet; desktop and full relevance/ROI evaluation remain later phases"
+  ],
+  "pending_gates": [],
+  "contracts": {
+    "passed": true,
+    "cases": 22,
+    "local_refs_resolved": 19,
+    "evidence": "target/memory-phase4/schema-validation.json",
+    "note": "Runtime shapes unchanged after those checks; final edits only descriptions and Rust cross-field annotations."
+  },
+  "cleanup": {
+    "final_fixture_processes": 0,
+    "user_project_observer_enabled": false,
+    "user_project_policy_present": false,
+    "live_worker_running": false,
+    "live_worker_lock_held": false
+  }
+}

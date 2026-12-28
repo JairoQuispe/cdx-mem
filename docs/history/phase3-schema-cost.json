@@ -1,0 +1,423 @@
+{
+  "suite": "memory_schema_cost",
+  "passed": true,
+  "provider": "scripted_local_responses_no_model",
+  "binary_sha256": "24ec144c41c4661dc831975c841fda45fc6e4664b9c5ab497811f3d2a75966a4",
+  "tokenizer_binary_sha256": "26bfcef1f04fbdaa18c8b31f267a9359939d5e091df475f321b4ec0d5a0ea757",
+  "encoding": "o200k_base",
+  "cases": {
+    "baseline": {
+      "thread_id": "01a2b2b1-01f1-7481-ae9d-06a0f0367f78",
+      "codex_version": "codex-cli 0.174.0",
+      "first_request_sha256": "87ce596402b6faa96551fee02be7267c1d27d3cce4e11dbab98a95c4ee2e1537",
+      "request_count": 1,
+      "tool_inventory": [
+        {
+          "type": "function",
+          "name": "exec_command"
+        },
+        {
+          "type": "function",
+          "name": "write_stdin"
+        },
+        {
+          "type": "function",
+          "name": "request_user_input"
+        },
+        {
+          "type": "function",
+          "name": "view_image"
+        },
+        {
+          "type": "namespace",
+          "name": "multi_agent_v1"
+        },
+        {
+          "type": "function",
+          "name": "get_goal"
+        },
+        {
+          "type": "function",
+          "name": "create_goal"
+        },
+        {
+          "type": "function",
+          "name": "update_goal"
+        },
+        {
+          "type": "web_search",
+          "name": null
+        }
+      ],
+      "code_mode_probe": null
+    },
+    "empty": {
+      "thread_id": "01a2b2b1-101b-7993-b53a-b1d6ff0098f6",
+      "codex_version": "codex-cli 0.174.0",
+      "first_request_sha256": "019ffcad80d3e348b639a10764775b365528140293089630600c2d2f4028278c",
+      "request_count": 1,
+      "tool_inventory": [
+        {
+          "type": "function",
+          "name": "exec_command"
+        },
+        {
+          "type": "function",
+          "name": "write_stdin"
+        },
+        {
+          "type": "function",
+          "name": "list_mcp_resources"
+        },
+        {
+          "type": "function",
+          "name": "list_mcp_resource_templates"
+        },
+        {
+          "type": "function",
+          "name": "read_mcp_resource"
+        },
+        {
+          "type": "function",
+          "name": "request_user_input"
+        },
+        {
+          "type": "function",
+          "name": "view_image"
+        },
+        {
+          "type": "namespace",
+          "name": "multi_agent_v1"
+        },
+        {
+          "type": "function",
+          "name": "get_goal"
+        },
+        {
+          "type": "function",
+          "name": "create_goal"
+        },
+        {
+          "type": "function",
+          "name": "update_goal"
+        },
+        {
+          "type": "web_search",
+          "name": null
+        }
+      ],
+      "code_mode_probe": null
+    },
+    "plugin": {
+      "thread_id": "01a2b2b1-1f89-7ab3-9449-42563bf1c341",
+      "codex_version": "codex-cli 0.174.0",
+      "first_request_sha256": "267a499b3919d219f67678b04f86fcfe3e4757ab7b609786916919c791018a12",
+      "request_count": 2,
+      "tool_inventory": [
+        {
+          "type": "function",
+          "name": "exec_command"
+        },
+        {
+          "type": "function",
+          "name": "write_stdin"
+        },
+        {
+          "type": "function",
+          "name": "list_mcp_resources"
+        },
+        {
+          "type": "function",
+          "name": "list_mcp_resource_templates"
+        },
+        {
+          "type": "function",
+          "name": "read_mcp_resource"
+        },
+        {
+          "type": "function",
+          "name": "request_user_input"
+        },
+        {
+          "type": "function",
+          "name": "view_image"
+        },
+        {
+          "type": "namespace",
+          "name": "multi_agent_v1"
+        },
+        {
+          "type": "namespace",
+          "name": "mcp__codex_memory"
+        },
+        {
+          "type": "function",
+          "name": "get_goal"
+        },
+        {
+          "type": "function",
+          "name": "create_goal"
+        },
+        {
+          "type": "function",
+          "name": "update_goal"
+        },
+        {
+          "type": "web_search",
+          "name": null
+        }
+      ],
+      "code_mode_probe": null
+    },
+    "codemode": {
+      "thread_id": "01a2b2b1-2f92-78c1-a423-cd7a2d5f7c17",
+      "codex_version": "codex-cli 0.174.0",
+      "first_request_sha256": "524673867e837d625a1654a18010096290633289fbf66d0e61864c0bf7b21941",
+      "request_count": 3,
+      "tool_inventory": [
+        {
+          "type": "custom",
+          "name": "exec"
+        },
+        {
+          "type": "function",
+          "name": "wait"
+        },
+        {
+          "type": "function",
+          "name": "exec_command"
+        },
+        {
+          "type": "function",
+          "name": "write_stdin"
+        },
+        {
+          "type": "function",
+          "name": "list_mcp_resources"
+        },
+        {
+          "type": "function",
+          "name": "list_mcp_resource_templates"
+        },
+        {
+          "type": "function",
+          "name": "read_mcp_resource"
+        },
+        {
+          "type": "function",
+          "name": "request_user_input"
+        },
+        {
+          "type": "function",
+          "name": "view_image"
+        },
+        {
+          "type": "namespace",
+          "name": "multi_agent_v1"
+        },
+        {
+          "type": "namespace",
+          "name": "mcp__codex_memory"
+        },
+        {
+          "type": "function",
+          "name": "get_goal"
+        },
+        {
+          "type": "function",
+          "name": "create_goal"
+        },
+        {
+          "type": "function",
+          "name": "update_goal"
+        },
+        {
+          "type": "web_search",
+          "name": null
+        }
+      ],
+      "code_mode_probe": {
+        "requested": true,
+        "completed": true,
+        "reason": null,
+        "discovered_tools": [
+          {
+            "name": "mcp__codex_memory__memory_forget",
+            "description": "Forget a memory and its recoverable content in this project. This tool is part of plugin `Codex Memory`.\n\nUse memory_search for a relevant index, memory_timeline for nearby memories, and memory_get for selected details. Project scope comes from the host. Capture batches await a provider; no observer inference runs.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_memory__memory_forget(args: { id: string; }): Promise<CallToolResult>; };\n```"
+          },
+          {
+            "name": "mcp__codex_memory__memory_get",
+            "description": "Read selected active memories and provenance. Supply exactly one of id or ids (1..5). Batches are all-or-nothing; request fewer IDs if the output budget is exceeded. This tool is part of plugin `Codex Memory`.\n\nUse memory_search for a relevant index, memory_timeline for nearby memories, and memory_get for selected details. Project scope comes from the host. Capture batches await a provider; no observer inference runs.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_memory__memory_get(args: { id?: string; ids?: Array<string>; }): Promise<CallToolResult>; };\n```"
+          },
+          {
+            "name": "mcp__codex_memory__memory_save",
+            "description": "Save an explicit project decision or other durable fact with its source. This tool is part of plugin `Codex Memory`.\n\nUse memory_search for a relevant index, memory_timeline for nearby memories, and memory_get for selected details. Project scope comes from the host. Capture batches await a provider; no observer inference runs.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_memory__memory_save(args: { files?: Array<string>; idempotency_key?: string | null; kind?: \"decision\" | \"constraint\" | \"solution\" | \"finding\" | \"pending\"; source?: { agent_id?: string | null; event_id?: string | null; evidence?: string | null; session_id?: string | null; } | null; text: string; title: string; }): Promise<CallToolResult>; };\n```"
+          },
+          {
+            "name": "mcp__codex_memory__memory_search",
+            "description": "Find relevant active memories in this project. Read selected IDs with memory_get. This tool is part of plugin `Codex Memory`.\n\nUse memory_search for a relevant index, memory_timeline for nearby memories, and memory_get for selected details. Project scope comes from the host. Capture batches await a provider; no observer inference runs.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_memory__memory_search(args: { file?: string; kind?: \"decision\" | \"constraint\" | \"solution\" | \"finding\" | \"pending\"; limit?: number; query: string; since?: number; until?: number; }): Promise<CallToolResult>; };\n```"
+          },
+          {
+            "name": "mcp__codex_memory__memory_status",
+            "description": "Inspect project memory, scoped capture queue, diagnostic metadata and limits. Provider usage is unknown; no worker or observer is started. This tool is part of plugin `Codex Memory`.\n\nUse memory_search for a relevant index, memory_timeline for nearby memories, and memory_get for selected details. Project scope comes from the host. Capture batches await a provider; no observer inference runs.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_memory__memory_status(args: {}): Promise<CallToolResult>; };\n```"
+          },
+          {
+            "name": "mcp__codex_memory__memory_timeline",
+            "description": "Read an index of active memories in time order: anchor_id with before/after, or a since/until range. Continue with cursor and optional limit only. Dates are Unix seconds [since,until). This tool is part of plugin `Codex Memory`.\n\nUse memory_search for a relevant index, memory_timeline for nearby memories, and memory_get for selected details. Project scope comes from the host. Capture batches await a provider; no observer inference runs.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_memory__memory_timeline(args: { after?: number; anchor_id?: string; before?: number; cursor?: string; file?: string; kind?: \"decision\" | \"constraint\" | \"solution\" | \"finding\" | \"pending\"; limit?: number; since?: number; until?: number; }): Promise<CallToolResult>; };\n```"
+          },
+          {
+            "name": "mcp__codex_memory__memory_update",
+            "description": "Correct a memory by replacing its active version; preserve the version relationship. This tool is part of plugin `Codex Memory`.\n\nUse memory_search for a relevant index, memory_timeline for nearby memories, and memory_get for selected details. Project scope comes from the host. Capture batches await a provider; no observer inference runs.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_memory__memory_update(args: { files?: Array<string>; id: string; idempotency_key?: string | null; kind?: \"decision\" | \"constraint\" | \"solution\" | \"finding\" | \"pending\"; source?: { agent_id?: string | null; event_id?: string | null; evidence?: string | null; session_id?: string | null; } | null; text: string; title: string; }): Promise<CallToolResult>; };\n```"
+          }
+        ]
+      }
+    }
+  },
+  "metrics": {
+    "native_public_catalog": {
+      "utf8_bytes": 4893,
+      "o200k_base_tokens": 1238,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "native_hidden_capture": {
+      "utf8_bytes": 255,
+      "o200k_base_tokens": 56,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "native_complete_tools_list": {
+      "utf8_bytes": 5149,
+      "o200k_base_tokens": 1293,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "baseline.tools": {
+      "utf8_bytes": 19363,
+      "o200k_base_tokens": 4102,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "baseline.memory_tool_component": {
+      "utf8_bytes": 2,
+      "o200k_base_tokens": 1,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "baseline.instructions": {
+      "utf8_bytes": 2,
+      "o200k_base_tokens": 1,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "baseline.initial_input": {
+      "utf8_bytes": 22189,
+      "o200k_base_tokens": 5017,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "baseline.raw_initial_request": {
+      "utf8_bytes": 42982,
+      "o200k_base_tokens": 9706,
+      "serialization": "actual request UTF-8 body"
+    },
+    "empty.tools": {
+      "utf8_bytes": 21237,
+      "o200k_base_tokens": 4468,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "empty.memory_tool_component": {
+      "utf8_bytes": 2,
+      "o200k_base_tokens": 1,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "empty.instructions": {
+      "utf8_bytes": 2,
+      "o200k_base_tokens": 1,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "empty.initial_input": {
+      "utf8_bytes": 22180,
+      "o200k_base_tokens": 5014,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "empty.raw_initial_request": {
+      "utf8_bytes": 44847,
+      "o200k_base_tokens": 10053,
+      "serialization": "actual request UTF-8 body"
+    },
+    "plugin.tools": {
+      "utf8_bytes": 25403,
+      "o200k_base_tokens": 5416,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "plugin.memory_tool_component": {
+      "utf8_bytes": 4167,
+      "o200k_base_tokens": 951,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "plugin.instructions": {
+      "utf8_bytes": 2,
+      "o200k_base_tokens": 1,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "plugin.initial_input": {
+      "utf8_bytes": 22543,
+      "o200k_base_tokens": 5112,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "plugin.raw_initial_request": {
+      "utf8_bytes": 49536,
+      "o200k_base_tokens": 11146,
+      "serialization": "actual request UTF-8 body"
+    },
+    "codemode.tools": {
+      "utf8_bytes": 42224,
+      "o200k_base_tokens": 9735,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "codemode.memory_tool_component": {
+      "utf8_bytes": 6125,
+      "o200k_base_tokens": 1503,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "codemode.instructions": {
+      "utf8_bytes": 2,
+      "o200k_base_tokens": 1,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "codemode.initial_input": {
+      "utf8_bytes": 22551,
+      "o200k_base_tokens": 5127,
+      "serialization": "canonical JSON (sorted keys, compact separators, literal Unicode)"
+    },
+    "codemode.raw_initial_request": {
+      "utf8_bytes": 66367,
+      "o200k_base_tokens": 15486,
+      "serialization": "actual request UTF-8 body"
+    }
+  },
+  "component_isolation": {
+    "empty_minus_generic_equals_baseline": true,
+    "plugin_minus_own_namespace_equals_empty": true,
+    "generic_mcp_tools": [
+      "list_mcp_resource_templates",
+      "list_mcp_resources",
+      "read_mcp_resource"
+    ]
+  },
+  "contrasts": {
+    "empty_mcp_minus_baseline_tools": {
+      "utf8_bytes": 1874,
+      "o200k_base_tokens": 366
+    },
+    "plugin_minus_empty_mcp_tools": {
+      "utf8_bytes": 4166,
+      "o200k_base_tokens": 948
+    },
+    "plugin_minus_baseline_tools": {
+      "utf8_bytes": 6040,
+      "o200k_base_tokens": 1314
+    }
+  },
+  "limitations": [
+    "Text serialization counts do not represent provider billing or reported token usage.",
+    "Mock model metadata can affect the tool catalog; only captured requests are measured.",
+    "Initial input and request bodies contain fixture paths and identifiers; their difference is not a pure plugin overhead delta.",
+    "Token counts are not additive across JSON boundaries; marginal and isolated-component counts can differ.",
+    "CodeMode is verified only if discovery and the MCP roundtrip complete; a flag alone is not evidence."
+  ]
+}

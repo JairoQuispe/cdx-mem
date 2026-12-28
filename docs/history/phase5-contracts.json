@@ -1,0 +1,15 @@
+{
+  "suite": "memory_phase5_contract_checks",
+  "passed": true,
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "schema_json_parsed": true,
+  "local_refs_resolved": 7,
+  "example_runtime_policy_verified": {
+    "enabled": true,
+    "max_index_tokens": 300,
+    "max_memories": 5,
+    "max_tokens": 1200
+  },
+  "standalone_json_schema_engine_executed": false,
+  "scope": "Actual CLI runtime example; JSON syntax/local references; Rust tests enforce cross-field rules."
+}

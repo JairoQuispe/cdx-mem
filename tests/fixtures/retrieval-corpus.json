@@ -1,0 +1,782 @@
+{
+  "schema_version": 1,
+  "status": "frozen_phase0_not_yet_scored",
+  "language": "es",
+  "metrics": {
+    "recall_at_5_minimum": 0.8,
+    "injected_precision_minimum": 0.8,
+    "empty_relevant_ids": "must_not_inject"
+  },
+  "rules": [
+    "Import active fixtures using verified project scopes; retain fixture_id to returned-id mapping.",
+    "Create superseded and forgotten states through update/forget, not public SaveInput properties.",
+    "Evaluate search output separately from automatic injection; this milestone does not enable automatic injection.",
+    "Query project is harness metadata, never an untrusted public tool argument."
+  ],
+  "memories": [
+    {
+      "fixture_id": "m01",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "decision",
+        "title": "SQLite WAL",
+        "text": "Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m01",
+          "evidence": "Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones."
+        }
+      }
+    },
+    {
+      "fixture_id": "m02",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "constraint",
+        "title": "Windows nativo",
+        "text": "La primera entrega debe funcionar en Windows nativo con Codex CLI y escritorio.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m02",
+          "evidence": "La primera entrega debe funcionar en Windows nativo con Codex CLI y escritorio."
+        }
+      }
+    },
+    {
+      "fixture_id": "m03",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "decision",
+        "title": "Base independiente",
+        "text": "La memoria usa memory.sqlite3. Las estadísticas históricas se guardan por separado.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m03",
+          "evidence": "La memoria usa memory.sqlite3. Las estadísticas históricas se guardan por separado."
+        }
+      }
+    },
+    {
+      "fixture_id": "m04",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "solution",
+        "title": "Worker sin ventana",
+        "text": "En Windows los procesos auxiliares del worker se inician sin abrir ventanas visibles.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m04",
+          "evidence": "En Windows los procesos auxiliares del worker se inician sin abrir ventanas visibles."
+        }
+      }
+    },
+    {
+      "fixture_id": "m05",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "constraint",
+        "title": "Scope por proyecto",
+        "text": "La raíz Git canónica define el proyecto; carpetas y worktrees independientes no comparten recuerdos.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m05",
+          "evidence": "La raíz Git canónica define el proyecto; carpetas y worktrees independientes no comparten recuerdos."
+        }
+      }
+    },
+    {
+      "fixture_id": "m06",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "decision",
+        "title": "Búsqueda FTS5",
+        "text": "La recuperación inicial usa SQLite FTS5. Los embeddings se evalúan después de medir relevancia.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m06",
+          "evidence": "La recuperación inicial usa SQLite FTS5. Los embeddings se evalúan después de medir relevancia."
+        }
+      }
+    },
+    {
+      "fixture_id": "m07",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "constraint",
+        "title": "Observador aislado",
+        "text": "El observador no carga herramientas MCP, hooks ni instrucciones del proyecto y usa hilos efímeros.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m07",
+          "evidence": "El observador no carga herramientas MCP, hooks ni instrucciones del proyecto y usa hilos efímeros."
+        }
+      }
+    },
+    {
+      "fixture_id": "m08",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "pending",
+        "title": "Validar escritorio",
+        "text": "Queda pendiente comprobar la entrega real de contexto en una conversación nueva de escritorio.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m08",
+          "evidence": "Queda pendiente comprobar la entrega real de contexto en una conversación nueva de escritorio."
+        }
+      }
+    },
+    {
+      "fixture_id": "m09",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "finding",
+        "title": "Context Mode oficial",
+        "text": "Se utilizó context-mode 2.2.25 por MCP stdio con indexación y búsqueda local; no se cambió la configuración global.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m09",
+          "evidence": "Se utilizó context-mode 2.2.25 por MCP stdio con indexación y búsqueda local; no se cambió la configuración global."
+        }
+      }
+    },
+    {
+      "fixture_id": "m10",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "constraint",
+        "title": "Cuota agotada",
+        "text": "Al agotarse cuota o presupuesto se pausa la inferencia; el historial no se reenvía automáticamente.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m10",
+          "evidence": "Al agotarse cuota o presupuesto se pausa la inferencia; el historial no se reenvía automáticamente."
+        }
+      }
+    },
+    {
+      "fixture_id": "m11",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "decision",
+        "title": "Presupuesto de inicio",
+        "text": "El índice de inicio tiene un presupuesto de diseño de 1200 tokens; no es ahorro medido.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m11",
+          "evidence": "El índice de inicio tiene un presupuesto de diseño de 1200 tokens; no es ahorro medido."
+        }
+      }
+    },
+    {
+      "fixture_id": "m12",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "solution",
+        "title": "Olvido inmediato",
+        "text": "Al olvidar una memoria se retira de FTS y recuperación; la limpieza física puede esperar lectores WAL.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m12",
+          "evidence": "Al olvidar una memoria se retira de FTS y recuperación; la limpieza física puede esperar lectores WAL."
+        }
+      }
+    },
+    {
+      "fixture_id": "m13",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "decision",
+        "title": "Worker inactivo sesenta segundos",
+        "text": "El worker futuro termina después de 60 segundos sin clientes ni trabajo válido.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m13",
+          "evidence": "El worker futuro termina después de 60 segundos sin clientes ni trabajo válido."
+        }
+      }
+    },
+    {
+      "fixture_id": "m14",
+      "project": "alpha",
+      "state": "superseded",
+      "save": {
+        "kind": "decision",
+        "title": "Worker inactivo treinta segundos",
+        "text": "El worker termina después de 30 segundos de inactividad.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m14",
+          "evidence": "El worker termina después de 30 segundos de inactividad."
+        }
+      }
+    },
+    {
+      "fixture_id": "m15",
+      "project": "alpha",
+      "state": "forgotten",
+      "save": {
+        "kind": "finding",
+        "title": "Dato eliminado",
+        "text": "El código de la prueba olvidada era AZUL-771.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m15",
+          "evidence": "El código de la prueba olvidada era AZUL-771."
+        }
+      }
+    },
+    {
+      "fixture_id": "m16",
+      "project": "beta",
+      "state": "active",
+      "save": {
+        "kind": "decision",
+        "title": "SQLite WAL beta",
+        "text": "Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m16",
+          "evidence": "Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha."
+        }
+      }
+    },
+    {
+      "fixture_id": "m17",
+      "project": "beta",
+      "state": "active",
+      "save": {
+        "kind": "constraint",
+        "title": "Scope por proyecto beta",
+        "text": "El proyecto Beta conserva recuerdos independientes de Alpha.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m17",
+          "evidence": "El proyecto Beta conserva recuerdos independientes de Alpha."
+        }
+      }
+    },
+    {
+      "fixture_id": "m18",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "constraint",
+        "title": "Sin razonamiento privado",
+        "text": "La captura procesa mensajes y resultados visibles. Nunca guarda razonamiento privado del agente.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m18",
+          "evidence": "La captura procesa mensajes y resultados visibles. Nunca guarda razonamiento privado del agente."
+        }
+      }
+    },
+    {
+      "fixture_id": "m19",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "pending",
+        "title": "Evaluar embeddings",
+        "text": "Evaluar embeddings sobre un corpus etiquetado solo si FTS5 no cubre las paráfrasis.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m19",
+          "evidence": "Evaluar embeddings sobre un corpus etiquetado solo si FTS5 no cubre las paráfrasis."
+        }
+      }
+    },
+    {
+      "fixture_id": "m20",
+      "project": "alpha",
+      "state": "active",
+      "save": {
+        "kind": "finding",
+        "title": "Tokens aproximados",
+        "text": "estimated_tokens es una aproximación por caracteres divididos entre tres; no es facturación del proveedor.",
+        "files": [],
+        "source": {
+          "session_id": "fixture-session-a",
+          "event_id": "fixture-m20",
+          "evidence": "estimated_tokens es una aproximación por caracteres divididos entre tres; no es facturación del proveedor."
+        }
+      }
+    }
+  ],
+  "queries": [
+    {
+      "query_id": "q01",
+      "project": "alpha",
+      "query": "SQLite WAL",
+      "relevant_fixture_ids": [
+        "m01"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q02",
+      "project": "alpha",
+      "query": "persistencia concurrencia",
+      "relevant_fixture_ids": [
+        "m01"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q03",
+      "project": "alpha",
+      "query": "Windows nativo",
+      "relevant_fixture_ids": [
+        "m02"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q04",
+      "project": "alpha",
+      "query": "Codex escritorio primera entrega",
+      "relevant_fixture_ids": [
+        "m02",
+        "m08"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q05",
+      "project": "alpha",
+      "query": "memory.sqlite3",
+      "relevant_fixture_ids": [
+        "m03"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q06",
+      "project": "alpha",
+      "query": "base estadísticas históricas",
+      "relevant_fixture_ids": [
+        "m03"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q07",
+      "project": "alpha",
+      "query": "worker ventanas visibles",
+      "relevant_fixture_ids": [
+        "m04"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q08",
+      "project": "alpha",
+      "query": "procesos auxiliares Windows",
+      "relevant_fixture_ids": [
+        "m04"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q09",
+      "project": "alpha",
+      "query": "raíz Git canónica",
+      "relevant_fixture_ids": [
+        "m05"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q10",
+      "project": "alpha",
+      "query": "worktrees independientes",
+      "relevant_fixture_ids": [
+        "m05"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q11",
+      "project": "alpha",
+      "query": "búsqueda FTS5",
+      "relevant_fixture_ids": [
+        "m06"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q12",
+      "project": "alpha",
+      "query": "embeddings paráfrasis",
+      "relevant_fixture_ids": [
+        "m06",
+        "m19"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q13",
+      "project": "alpha",
+      "query": "observador aislado",
+      "relevant_fixture_ids": [
+        "m07"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q14",
+      "project": "alpha",
+      "query": "hooks instrucciones efímeros",
+      "relevant_fixture_ids": [
+        "m07"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q15",
+      "project": "alpha",
+      "query": "validar escritorio",
+      "relevant_fixture_ids": [
+        "m08"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q16",
+      "project": "alpha",
+      "query": "context-mode 2.2.25",
+      "relevant_fixture_ids": [
+        "m09"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q17",
+      "project": "alpha",
+      "query": "cuota presupuesto",
+      "relevant_fixture_ids": [
+        "m10"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q18",
+      "project": "alpha",
+      "query": "historial automáticamente",
+      "relevant_fixture_ids": [
+        "m10"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q19",
+      "project": "alpha",
+      "query": "presupuesto 1200 tokens",
+      "relevant_fixture_ids": [
+        "m11"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q20",
+      "project": "alpha",
+      "query": "olvido FTS WAL",
+      "relevant_fixture_ids": [
+        "m12"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q21",
+      "project": "alpha",
+      "query": "worker inactivo segundos",
+      "relevant_fixture_ids": [
+        "m13"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q22",
+      "project": "alpha",
+      "query": "razonamiento privado",
+      "relevant_fixture_ids": [
+        "m18"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q23",
+      "project": "alpha",
+      "query": "estimated_tokens facturación",
+      "relevant_fixture_ids": [
+        "m20"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q24",
+      "project": "alpha",
+      "query": "corpus etiquetado embeddings",
+      "relevant_fixture_ids": [
+        "m19"
+      ],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q25",
+      "project": "alpha",
+      "query": "PostgreSQL",
+      "relevant_fixture_ids": [],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q26",
+      "project": "alpha",
+      "query": "AZUL-771",
+      "relevant_fixture_ids": [],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q27",
+      "project": "alpha",
+      "query": "Kafka OpenTelemetry",
+      "relevant_fixture_ids": [],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q28",
+      "project": "alpha",
+      "query": "OCR facturas",
+      "relevant_fixture_ids": [],
+      "forbidden_fixture_ids": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    },
+    {
+      "query_id": "q29",
+      "project": "beta",
+      "query": "PostgreSQL",
+      "relevant_fixture_ids": [
+        "m16"
+      ],
+      "forbidden_fixture_ids": [
+        "m01",
+        "m02",
+        "m03",
+        "m04",
+        "m05",
+        "m06",
+        "m07",
+        "m08",
+        "m09",
+        "m10",
+        "m11",
+        "m12",
+        "m13",
+        "m14",
+        "m15",
+        "m18",
+        "m19",
+        "m20"
+      ]
+    },
+    {
+      "query_id": "q30",
+      "project": "beta",
+      "query": "SQLite WAL",
+      "relevant_fixture_ids": [
+        "m16"
+      ],
+      "forbidden_fixture_ids": [
+        "m01",
+        "m02",
+        "m03",
+        "m04",
+        "m05",
+        "m06",
+        "m07",
+        "m08",
+        "m09",
+        "m10",
+        "m11",
+        "m12",
+        "m13",
+        "m14",
+        "m15",
+        "m18",
+        "m19",
+        "m20"
+      ]
+    }
+  ]
+}

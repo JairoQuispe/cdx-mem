@@ -1,0 +1,25 @@
+{
+  "suite": "memory_installed_package",
+  "passed": true,
+  "provider": "scripted_local_responses_no_model",
+  "codex_version": "codex-cli 0.174.0",
+  "binary_sha256": "d764da1db45b84b30cb1c67257f57310bdced2ec0968cb856afe0f9b5cc277ad",
+  "installed_root": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase2\\regression-v2-package\\codex\\plugins\\cache\\alias-local\\codex-memory\\0.2.0",
+  "database": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase2\\regression-v2-package\\codex\\memory\\codex-memory\\memory.sqlite3",
+  "database_count": 1,
+  "memory_id": "mem_b0d8fd6dbf84877c94b269eae6b404db",
+  "project_id": "prj_17ba49bb137c684f24b3258178c8c238",
+  "session_count": 4,
+  "checks": [
+    "installed_binary_sha256_matches",
+    "unchanged_package_mcp_configuration",
+    "relative_plugin_launcher_started",
+    "host_sandbox_cwd_scopes_workspace",
+    "one_persistent_database",
+    "four_fresh_threads",
+    "new_session_recalls_decision",
+    "other_project_isolated",
+    "plugin_cache_not_project",
+    "no_authentication_or_model_quota"
+  ]
+}

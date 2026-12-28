@@ -1,0 +1,166 @@
+{
+  "suite": "memory_phase5_validation",
+  "status": "complete_cli_windows_lexical",
+  "passed": true,
+  "package_version": "0.5.0",
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "scope": "Codex CLI 0.174.0 native Windows; lexical automatic retrieval and context injection",
+  "general_semantic_retrieval_accredited": false,
+  "rust": {
+    "suite": "memory_phase5_rust",
+    "passed": true,
+    "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+    "legacy_unit": 28,
+    "memory_unit": 138,
+    "legacy_integration": 6,
+    "total": 172,
+    "fmt": true,
+    "clippy": true,
+    "log": "target/memory-phase5/rust-tests-verified.log",
+    "commands": [
+      "cargo fmt --all --check",
+      "cargo clippy --locked --release --all-targets -- -D warnings",
+      "cargo test --release --locked -- --quiet"
+    ],
+    "targeted_certificate_tests": 4,
+    "certificate_log": "target/memory-phase5/certificate-tests-final.log"
+  },
+  "reports": {
+    "protocol": "docs/memory/phase5-protocol.json",
+    "package": "docs/memory/phase5-package.json",
+    "progressive": "docs/memory/phase5-progressive.json",
+    "worker": "docs/memory/phase5-worker.json",
+    "capture": "docs/memory/phase5-capture.json",
+    "schema-cost": "docs/memory/phase5-schema-cost.json",
+    "latency": "docs/memory/phase5-latency.json",
+    "abort": "docs/memory/phase5-abort.json",
+    "corpus": "docs/memory/phase5-corpus.json",
+    "context": "docs/memory/phase5-context.json",
+    "observer": "docs/memory/phase5-observer.json",
+    "rust": "docs/memory/phase5-rust.json",
+    "cli": "docs/memory/phase5-cli.json",
+    "contracts": "docs/memory/phase5-contracts.json",
+    "review": "docs/memory/phase5-review.json"
+  },
+  "baseline": {
+    "directory": "target/memory-baseline/phase4-20261226T174022Z",
+    "files": 186,
+    "inventory_sha256": "47b9c46146c4b4fbaa90169e0c397a159be79ac4d022177c42aa22ff950a3696",
+    "previous_binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf"
+  },
+  "corpus": {
+    "query_count": 30,
+    "positive_query_count": 26,
+    "macro_recall_at_5_positive": 0.9615384615384616,
+    "macro_recall_at_5_all_empty_is_correct_abstention": 0.9666666666666667,
+    "micro_recall_at_5": 0.9285714285714286,
+    "injected_precision_micro": 1.0,
+    "injected_correct": 26,
+    "injected_total": 26,
+    "empty_queries": 4,
+    "empty_queries_with_injection": 0,
+    "forbidden_retrievals": 0,
+    "forbidden_injections": 0
+  },
+  "development_paraphrases": {
+    "query_count": 8,
+    "positive_query_count": 8,
+    "macro_recall_at_5_positive": 0.25,
+    "macro_recall_at_5_all_empty_is_correct_abstention": 0.25,
+    "micro_recall_at_5": 0.25,
+    "injected_precision_micro": 1.0,
+    "injected_correct": 2,
+    "injected_total": 2,
+    "empty_queries": 0,
+    "empty_queries_with_injection": 0,
+    "forbidden_retrievals": 0,
+    "forbidden_injections": 0
+  },
+  "independent_paraphrases": {
+    "query_count": 14,
+    "positive_query_count": 10,
+    "macro_recall_at_5_positive": 0.0,
+    "macro_recall_at_5_all_empty_is_correct_abstention": 0.2857142857142857,
+    "micro_recall_at_5": 0.0,
+    "injected_precision_micro": null,
+    "injected_correct": 0,
+    "injected_total": 0,
+    "empty_queries": 4,
+    "empty_queries_with_injection": 0,
+    "forbidden_retrievals": 0,
+    "forbidden_injections": 0
+  },
+  "semantic_decision": {
+    "status": "not_promoted_to_product",
+    "product_dependencies_changed": false,
+    "product_model_downloads": false,
+    "experiment_directory": "target/memory-phase5/semantic-poc",
+    "model_manifest": "target/memory-phase5/semantic-poc/model-manifest.json",
+    "evidence": "target/memory-phase5/semantic-poc/evidence.json",
+    "external_inference_calls": 0,
+    "reason": "Vectors improve candidate recall, but tested thresholds did not establish reliable automatic selection across lexical and paraphrase evaluations; load and memory add costs.",
+    "limitation": "This does not prove semantic retrieval impossible; calibrated hybrid selection and a resident worker remain future evaluation work."
+  },
+  "semantic_poc_report": "docs/memory/phase5-semantic-poc.json",
+  "native": {
+    "provider": "scripted_local_responses_no_model",
+    "sessions": 10,
+    "unique_threads": 9,
+    "requests": 14,
+    "new_live_generative_inference": false,
+    "evidence": "target/memory-phase5/final-b797c38c/context",
+    "unicode_test_surface": "direct hook stdout; native no-spill handler verified separately"
+  },
+  "latency": {
+    "warm_p95_ms": 78.511,
+    "cold_p95_ms": 657.2,
+    "sample_targets_met": true,
+    "scope": "Capture components; not whole-session latency or stability guarantee"
+  },
+  "context_mode": {
+    "version": "2.2.25",
+    "node": "26.15.1",
+    "transport": "real_mcp_stdio",
+    "reports": [
+      "target/memory-phase0/phase5-hook-baseline.json",
+      "target/memory-phase0/phase5-retrieval.json",
+      "target/memory-phase0/phase5-context-final.json",
+      "target/memory-phase0/phase5-retrieval-final.json"
+    ]
+  },
+  "review": {
+    "status": "closed_no_material_findings",
+    "project_id": "6a8da6ae-7075-45e4-974b-fe5f66a7646d",
+    "thread_id": "01a2b1f6-ac7f-7933-94d8-112411c0397e",
+    "report": "docs/memory/phase5-review.json",
+    "final_message_id": "msg_0eaa56ce3e333d28016b300a0b149487d29de92bbfd81f3da1"
+  },
+  "fixed_findings": [
+    "index not promoted to detail",
+    "epoch invalidated during opt-out without admitting content",
+    "path filtering precedes candidate limit",
+    "sensitive existing memories excluded",
+    "nonblocking idle certificate preconnection"
+  ],
+  "preserved_failures": [
+    "target/memory-phase5/provisional-aa71d0be/corpus.log",
+    "target/memory-phase5/provisional-aa71d0be/corpus-v2/result.json",
+    "target/memory-phase5/final-2ccd0617/context",
+    "target/memory-phase5/final-2ccd0617/context-v2",
+    "target/memory-phase5/rust-tests-final.log"
+  ],
+  "limitations": [
+    "Independent semantic paraphrases: zero of ten positive queries recovered; four negatives abstained",
+    "No general semantic contradiction detection between independent memory chains",
+    "Previously delivered native history cannot be erased by memory_forget",
+    "No host delivery ACK or exact native generation identifier; bounded crash duplicates remain possible",
+    "Desktop, full package lifecycle and net quality/cost evaluation remain later phases"
+  ],
+  "pending_gates": [],
+  "cleanup": {
+    "owned_phase5_processes": 0,
+    "evidence": "target/memory-phase5/final-b797c38c/process-cleanup.json",
+    "native_context_processes": 0,
+    "observer_fixture_workers_stopped": 8
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "suite": "memory_hook_component_latency",
+  "provider": "none",
+  "passed": true,
+  "binary_sha256": "d764da1db45b84b30cb1c67257f57310bdced2ec0968cb856afe0f9b5cc277ad",
+  "powershell_executable": "C:\\Users\\Jairo\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.EXE",
+  "cold_powershell_command_windows": {
+    "samples": 8,
+    "p50_ms": 548.357,
+    "p95_ms": 569.631,
+    "values_ms": [
+      524.465,
+      522.858,
+      547.449,
+      569.631,
+      549.266,
+      559.877,
+      544.278,
+      549.376
+    ]
+  },
+  "warm_native_mcp_stdio": {
+    "samples": 20,
+    "p50_ms": 56.989,
+    "p95_ms": 69.647,
+    "values_ms": [
+      131.227,
+      56.632,
+      53.849,
+      54.481,
+      58.041,
+      65.557,
+      66.161,
+      69.647,
+      51.809,
+      52.206,
+      57.061,
+      47.039,
+      56.916,
+      58.079,
+      56.502,
+      56.119,
+      59.606,
+      58.307,
+      65.098,
+      50.955
+    ]
+  },
+  "first_mcp_capture_ms": 131.227,
+  "percentile_method": "p50 sample median; p95 nearest rank",
+  "durable_events_verified": 28,
+  "worker_disabled_for_isolation": true,
+  "limitations": [
+    "Warm samples measure native stdio RPC with fixture host metadata, not the complete Codex dispatcher.",
+    "Cold samples launch the exact commandWindows string via the reported PowerShell executable.",
+    "Worker startup, model processing and total session overhead are outside these component timings."
+  ]
+}

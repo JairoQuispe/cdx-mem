@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-26",
+  "codex_cli": "0.174.0",
+  "python": "3.15.2",
+  "python_sqlite": "3.53.4",
+  "initial_node_global": "24.11.1",
+  "updated_node_global": "26.15.1",
+  "npm": "11.21.3",
+  "context_mode": "2.2.25",
+  "context_mode_portable_node": "24.15.0",
+  "sources": {
+    "claude_mem_commit": "f84429dbf537040e98ea6d906b67a925ec8e444c",
+    "context_mode_commit": "8733ce4b1bdbecb422049979792a51c7014f6b23",
+    "context_mode_npm_integrity": "sha512-a8lO+69zUDNNSV9nBNj2MJxJFdOmORTiBVyTzNKt6LHf8C6/Y3ILuSo7eKNHZ4eNTryTCGcSUVR2/jczmpXmjA=="
+  },
+  "capabilities": [
+    {
+      "name": "hooks_feature",
+      "status": "verified_local_configuration",
+      "evidence": "codex features list: hooks stable true"
+    },
+    {
+      "name": "plugins_feature",
+      "status": "verified_local_configuration",
+      "evidence": "codex features list: plugins stable true"
+    },
+    {
+      "name": "mcp_stdio",
+      "status": "verified_final_phase2_evidence",
+      "evidence": [
+        "docs/memory/phase2-protocol.json",
+        "docs/memory/phase2-capture.json",
+        "target/memory-phase0/context-mode-node-updated-global.json"
+      ]
+    },
+    {
+      "name": "python_fts5",
+      "status": "verified_phase0_execution",
+      "evidence": "CREATE VIRTUAL TABLE USING fts5 and MATCH succeeded in Python; independent from the Rust backend"
+    },
+    {
+      "name": "rust_bundled_fts5",
+      "status": "verified_final_phase2_evidence",
+      "evidence": [
+        "src/memory/store.rs",
+        "docs/memory/phase2-protocol.json"
+      ]
+    },
+    {
+      "name": "project_identity_windows",
+      "status": "verified_final_phase2_evidence",
+      "evidence": "src/memory/scope.rs: canonical Git/worktree selection plus volume and FILE_ID_128; no lowercased-path identity fallback"
+    },
+    {
+      "name": "runtime_capture_policy",
+      "status": "implemented",
+      "evidence": [
+        "src/memory/capture_runtime.rs",
+        "src/memory/events.rs",
+        "docs/memory/capture.config.example.json"
+      ],
+      "default_enabled": true
+    },
+    {
+      "name": "command_and_mcp_capture_hooks",
+      "status": "verified_final_phase2_evidence",
+      "evidence": [
+        "docs/memory/phase2-capture.json",
+        "docs/memory/phase2-mock.json",
+        "docs/memory/phase2-package.json"
+      ],
+      "behavior": "Normalize visible inputs/results, preserve known failures, deduplicate, and fail open on capture errors"
+    },
+    {
+      "name": "worker_lifecycle",
+      "status": "verified_final_phase2_evidence",
+      "evidence": [
+        "docs/memory/phase2-worker.json",
+        "docs/memory/phase2-abort.json"
+      ],
+      "behavior": "OS lock, process creation identity, ownership token and heartbeat; durable manual stop; client/work-aware idle exit; no provider calls"
+    },
+    {
+      "name": "durable_preparation_and_recovery",
+      "status": "verified_final_phase2_evidence",
+      "evidence": [
+        "docs/memory/phase2-worker.json",
+        "docs/memory/phase2-abort.json",
+        "src/memory/capture_store.rs"
+      ],
+      "behavior": "Self-contained batches acknowledged atomically; abandoned visible events are sealed with incomplete/gaps metadata; prepared batches await a provider"
+    },
+    {
+      "name": "retention_and_expiry",
+      "status": "verified_final_phase2_evidence",
+      "evidence": [
+        "docs/memory/phase2-worker.json",
+        "docs/memory/phase2-protocol.json",
+        "docs/memory/phase2-validation.json"
+      ],
+      "validation_limit": "Expiry fixtures use explicit timestamps; they do not demonstrate a real 24-hour wall-clock wait"
+    },
+    {
+      "name": "session_start_capture",
+      "status": "verified_final_phase2_evidence",
+      "evidence": [
+        "docs/memory/phase2-capture.json",
+        "docs/memory/phase2-package.json"
+      ]
+    },
+    {
+      "name": "automatic_startup_and_compaction_memory_injection",
+      "status": "not_implemented_until_phase5",
+      "evidence": "Phase 2 captures lifecycle evidence and prepares data; it does not inject semantic memories automatically"
+    },
+    {
+      "name": "code_mode_capture",
+      "status": "not_verified_new_capture_plugin",
+      "evidence": "tests/memory_capture_e2e.py disables code_mode; generic normalization support is not proof of delivery through Code Mode"
+    },
+    {
+      "name": "subagent_attribution",
+      "status": "verified_final_phase2_evidence",
+      "evidence": [
+        "docs/memory/phase2-capture.json",
+        "docs/memory/phase2-mock.json"
+      ]
+    },
+    {
+      "name": "compaction_capture",
+      "status": "host_events_verified_and_normalizer_tested_not_package_reinjection",
+      "evidence": [
+        "docs/memory/phase2-compact.json",
+        "docs/memory/phase2-capture.json"
+      ],
+      "events": [
+        "PreCompact",
+        "PostCompact"
+      ],
+      "limit": "Context reinjection belongs to phase 5"
+    },
+    {
+      "name": "native_apply_patch_end_to_end",
+      "status": "not_verified_in_mock_catalog",
+      "evidence": [
+        "docs/memory/phase2-mock.json",
+        "docs/memory/phase2-capture.json"
+      ],
+      "limit": "Native apply_patch was not exposed by the simulated-provider catalog; normalizer fixtures do not prove the full host path"
+    },
+    {
+      "name": "desktop_delivery",
+      "status": "not_tested",
+      "evidence": "CLI and simulated-provider evidence do not establish desktop end-to-end delivery"
+    },
+    {
+      "name": "capture_latency",
+      "status": "verified_final_phase2_evidence",
+      "evidence": "docs/memory/phase2-latency.json",
+      "conditions": {
+        "worker": "stopped_disabled_for_component_benchmark",
+        "observer": "disabled",
+        "components": [
+          "cold_windows_powershell_command_with_native_hook",
+          "warm_native_mcp_stdio_roundtrip_with_capture"
+        ]
+      },
+      "limit": "Not whole-task latency, token savings or observer usage"
+    },
+    {
+      "name": "observer",
+      "status": "disabled_until_phase4",
+      "evidence": "The phase-2 worker prepares awaiting_provider batches without invoking a model",
+      "enabled": false
+    },
+    {
+      "name": "app_server_protocol",
+      "status": "verified_phase0_schema_presence_only",
+      "evidence": "target/memory-phase0/app-server-capabilities.json; schema presence does not prove effective runtime isolation"
+    },
+    {
+      "name": "app_server_runtime_isolation",
+      "status": "not_tested_not_enabled",
+      "evidence": "Reserved for phase 4 before enabling the observer"
+    },
+    {
+      "name": "context_mode_project_registration",
+      "status": "verified_project_configuration",
+      "evidence": ".codex/config.toml project-only MCP registration, without Context Mode hooks or global config edits"
+    },
+    {
+      "name": "context_mode_phase2_usage",
+      "status": "verified_real_stdio_index_and_search",
+      "evidence": [
+        "target/memory-phase0/phase2-storage-baseline.json",
+        "target/memory-phase0/phase2-worker-review.json",
+        "target/memory-phase0/phase2-retention-review.json"
+      ],
+      "server": "context-mode 2.2.25",
+      "node": "26.15.1",
+      "scope": "development_tool_not_bundled_with_cdx_mem"
+    },
+    {
+      "name": "mcp_progressive_access",
+      "status": "verified_final_phase3_execution",
+      "evidence": [
+        "docs/memory/phase3-progressive.json",
+        "docs/memory/phase3-cli.json"
+      ],
+      "tools": [
+        "memory_search",
+        "memory_timeline",
+        "memory_get"
+      ],
+      "limits": {
+        "search_limit": 20,
+        "range_limit": 20,
+        "neighbors_each_side": 9,
+        "get_ids": 5,
+        "payload_bytes": 65536,
+        "response_bytes": 262144
+      }
+    },
+    {
+      "name": "mcp_code_mode_access",
+      "status": "verified_discovery_and_real_memory_search_roundtrip",
+      "evidence": "docs/memory/phase3-schema-cost.json",
+      "limit": "This is not CodeMode automatic capture or contextual reinjection."
+    },
+    {
+      "name": "schema_representation_cost",
+      "status": "measured_with_structurally_isolated_controls",
+      "evidence": "docs/memory/phase3-schema-cost.json",
+      "billing_usage": "unknown_not_inferred"
+    },
+    {
+      "name": "write_ack_concurrency",
+      "status": "fixed_and_deterministically_tested",
+      "evidence": "docs/memory/phase3-validation.json",
+      "scenarios": 8
+    },
+    {
+      "name": "hybrid_memory_graph",
+      "status": "verified_native_cli_and_mcp_with_recorded_lifecycle_environment_limitations",
+      "package_version": "0.7.0",
+      "memory_schema": 4,
+      "automatic_concept_extraction": false,
+      "automatic_hook_graph_expansion": false,
+      "evidence": [
+        "docs/memory/graph-contract.md",
+        "docs/memory/graph-validation.md",
+        "tests/memory_graph.py",
+        "src/memory/graph.rs"
+      ]
+    }
+  ],
+  "implementation_phase": 5,
+  "package_version": "0.5.0",
+  "implementation_status": "phase5_complete_lexical_cli_windows",
+  "validation_status": "phase5_verified_lexical_cli_windows",
+  "runtime_configuration": {
+    "path": ".codex/memory.json",
+    "example": "docs/memory/observer.config.example.json",
+    "capture_default_enabled": true,
+    "capture_fields": [
+      "enabled",
+      "exclude_paths"
+    ],
+    "design_reference_not_loaded": "docs/memory/config.defaults.json",
+    "environment": {
+      "CDX_MEM_CAPTURE=0": "disable_capture",
+      "CDX_MEM_OBSERVER=1": "exclude_observer_process_not_enable_inference",
+      "CDX_MEM_CAPTURE_TRACE=1": "bounded_diagnostics_without_capture_content"
+    },
+    "observer_enabled": false,
+    "observer_activation_phase": 4
+  },
+  "previous_verified_binary_sha256": "24ec144c41c4661dc831975c841fda45fc6e4664b9c5ab497811f3d2a75966a4",
+  "previous_rust_tests_passed": 99,
+  "previous_review_report": "docs/memory/phase3-review.json",
+  "phase3": {
+    "status": "complete_cli_windows",
+    "report": "docs/fase3-memoria.md",
+    "protocol": "MCP 2025-11-25 with negotiated compatibility",
+    "public_tool_count": 7,
+    "progressive_order": [
+      "memory_search",
+      "memory_timeline",
+      "memory_get"
+    ],
+    "memory_dates": "Unix seconds, [since,until)",
+    "range_continuation": "cursor and optional limit only",
+    "context_mode_evidence": [
+      "target/memory-phase0/phase3-mcp-baseline.json",
+      "target/memory-phase0/phase3-access-review.json",
+      "target/memory-phase0/phase3-mcp-implementation.json",
+      "target/memory-phase0/phase3-ack-review.json"
+    ],
+    "report_paths": [
+      "docs/memory/phase3-validation.json",
+      "docs/memory/phase3-progressive.json",
+      "docs/memory/phase3-schema-cost.json",
+      "docs/memory/phase3-review.json"
+    ],
+    "verified_code_mode_tool": "memory_search",
+    "provider": "scripted_local_responses_no_model",
+    "review_project_id": "6a8da6ae-7075-45e4-974b-fe5f66a7646d",
+    "review_thread_id": "01a2b1f6-ac7f-7933-94d8-112411c0397e"
+  },
+  "binary_sha256": "b797c38c39bb485cd8ece60e87fbdfa19ebb33bbddf7abea865d79816c96e939",
+  "rust_tests_passed": 172,
+  "previous_final_reports": {
+    "status": "verified_files_present",
+    "paths": {
+      "worker": "docs/memory/phase2-worker.json",
+      "capture": "docs/memory/phase2-capture.json",
+      "latency": "docs/memory/phase2-latency.json",
+      "abort": "docs/memory/phase2-abort.json",
+      "protocol": "docs/memory/phase2-protocol.json",
+      "mock": "docs/memory/phase2-mock.json",
+      "package": "docs/memory/phase2-package.json",
+      "compact": "docs/memory/phase2-compact.json"
+    }
+  },
+  "final_reports": {
+    "status": "verified_files_present",
+    "paths": {
+      "protocol": "docs/memory/phase5-protocol.json",
+      "package": "docs/memory/phase5-package.json",
+      "progressive": "docs/memory/phase5-progressive.json",
+      "worker": "docs/memory/phase5-worker.json",
+      "capture": "docs/memory/phase5-capture.json",
+      "schema-cost": "docs/memory/phase5-schema-cost.json",
+      "latency": "docs/memory/phase5-latency.json",
+      "abort": "docs/memory/phase5-abort.json",
+      "corpus": "docs/memory/phase5-corpus.json",
+      "context": "docs/memory/phase5-context.json",
+      "observer": "docs/memory/phase5-observer.json",
+      "rust": "docs/memory/phase5-rust.json",
+      "cli": "docs/memory/phase5-cli.json",
+      "contracts": "docs/memory/phase5-contracts.json",
+      "review": "docs/memory/phase5-review.json"
+    }
+  },
+  "review_report": "docs/memory/phase5-review.json",
+  "phase4": {
+    "status": "complete_cli_windows",
+    "report": "docs/fase4-memoria.md",
+    "contract": "docs/memory/observer-contract.md",
+    "provider": "native_codex_app_server",
+    "opt_in_default": false,
+    "live_inference_verified": true,
+    "isolation_certificate_verified": true,
+    "context_mode_evidence": [
+      "target/memory-phase0/phase4-worker-baseline.json",
+      "target/memory-phase0/phase4-observer-runtime.json",
+      "target/memory-phase0/phase4-provider-isolation.json",
+      "target/memory-phase0/phase4-observer-store-review.json",
+      "target/memory-phase0/phase4-single-sample-provider.json",
+      "target/memory-phase0/phase4-final-validator.json",
+      "target/memory-phase0/phase4-final-consolidation.json"
+    ],
+    "observer_groups_passed": 8,
+    "profile_hash": "39a659747d5dff9df50293ad8666b0750a8f8a1726848a46bc5b2082c43c922d",
+    "review_report": "docs/memory/phase4-review.json",
+    "report_paths": [
+      "docs/memory/phase4-rust.json",
+      "docs/memory/phase4-protocol.json",
+      "docs/memory/phase4-progressive.json",
+      "docs/memory/phase4-package.json",
+      "docs/memory/phase4-capture.json",
+      "docs/memory/phase4-worker.json",
+      "docs/memory/phase4-schema-cost.json",
+      "docs/memory/phase4-mock.json",
+      "docs/memory/phase4-abort.json",
+      "docs/memory/phase4-latency.json",
+      "docs/memory/phase4-cli.json",
+      "docs/memory/phase4-observer-e2e.json",
+      "docs/memory/phase4-isolation.json",
+      "docs/memory/phase4-live.json",
+      "docs/memory/phase4-review.json"
+    ],
+    "rust_tests_passed": 147,
+    "binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf"
+  },
+  "phase3_final_reports": {
+    "status": "verified_files_present",
+    "paths": {
+      "progressive": "docs/memory/phase3-progressive.json",
+      "schema-cost": "docs/memory/phase3-schema-cost.json",
+      "protocol": "docs/memory/phase3-protocol.json",
+      "mock": "docs/memory/phase3-mock.json",
+      "package": "docs/memory/phase3-package.json",
+      "capture": "docs/memory/phase3-capture.json",
+      "worker": "docs/memory/phase3-worker.json",
+      "abort": "docs/memory/phase3-abort.json",
+      "latency": "docs/memory/phase3-latency.json",
+      "cli": "docs/memory/phase3-cli.json"
+    }
+  },
+  "phase4_verified_binary_sha256": "7654f0f78febe6fc9fae3b6a9619379f59217279abefa5aa4e0a33c8709880bf",
+  "phase5": {
+    "status": "complete_cli_windows_lexical",
+    "report": "docs/fase5-memoria.md",
+    "contract": "docs/memory/context-contract.md",
+    "automatic_context_default_enabled": true,
+    "context_mode_evidence": [
+      "target/memory-phase0/phase5-hook-baseline.json",
+      "target/memory-phase0/phase5-retrieval.json",
+      "target/memory-phase0/phase5-context-final.json",
+      "target/memory-phase0/phase5-retrieval-final.json"
+    ],
+    "native_delivery_verified": true,
+    "general_semantic_retrieval_accredited": false,
+    "corpus": {
+      "query_count": 30,
+      "positive_query_count": 26,
+      "macro_recall_at_5_positive": 0.9615384615384616,
+      "macro_recall_at_5_all_empty_is_correct_abstention": 0.9666666666666667,
+      "micro_recall_at_5": 0.9285714285714286,
+      "injected_precision_micro": 1.0,
+      "injected_correct": 26,
+      "injected_total": 26,
+      "empty_queries": 4,
+      "empty_queries_with_injection": 0,
+      "forbidden_retrievals": 0,
+      "forbidden_injections": 0
+    },
+    "independent_paraphrases": {
+      "query_count": 14,
+      "positive_query_count": 10,
+      "macro_recall_at_5_positive": 0.0,
+      "macro_recall_at_5_all_empty_is_correct_abstention": 0.2857142857142857,
+      "micro_recall_at_5": 0.0,
+      "injected_precision_micro": null,
+      "injected_correct": 0,
+      "injected_total": 0,
+      "empty_queries": 4,
+      "empty_queries_with_injection": 0,
+      "forbidden_retrievals": 0,
+      "forbidden_injections": 0
+    },
+    "semantic_decision": "docs/memory/phase5-semantic-decision.json",
+    "review_report": "docs/memory/phase5-review.json",
+    "report_paths": [
+      "docs/memory/phase5-protocol.json",
+      "docs/memory/phase5-package.json",
+      "docs/memory/phase5-progressive.json",
+      "docs/memory/phase5-worker.json",
+      "docs/memory/phase5-capture.json",
+      "docs/memory/phase5-schema-cost.json",
+      "docs/memory/phase5-latency.json",
+      "docs/memory/phase5-abort.json",
+      "docs/memory/phase5-corpus.json",
+      "docs/memory/phase5-context.json",
+      "docs/memory/phase5-observer.json",
+      "docs/memory/phase5-rust.json",
+      "docs/memory/phase5-cli.json",
+      "docs/memory/phase5-contracts.json",
+      "docs/memory/phase5-review.json"
+    ]
+  },
+  "phase4_final_reports": {
+    "status": "verified_files_present",
+    "paths": {
+      "rust": "docs/memory/phase4-rust.json",
+      "protocol": "docs/memory/phase4-protocol.json",
+      "progressive": "docs/memory/phase4-progressive.json",
+      "package": "docs/memory/phase4-package.json",
+      "capture": "docs/memory/phase4-capture.json",
+      "worker": "docs/memory/phase4-worker.json",
+      "schema-cost": "docs/memory/phase4-schema-cost.json",
+      "mock": "docs/memory/phase4-mock.json",
+      "abort": "docs/memory/phase4-abort.json",
+      "latency": "docs/memory/phase4-latency.json",
+      "cli": "docs/memory/phase4-cli.json",
+      "observer-e2e": "docs/memory/phase4-observer-e2e.json",
+      "isolation": "docs/memory/phase4-isolation.json",
+      "live": "docs/memory/phase4-live.json",
+      "review": "docs/memory/phase4-review.json"
+    }
+  }
+}

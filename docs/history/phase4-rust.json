@@ -1,0 +1,16 @@
+{
+  "suite": "memory_phase4_rust",
+  "passed": true,
+  "legacy_unit": 28,
+  "memory_unit": 113,
+  "legacy_integration": 6,
+  "total": 147,
+  "fmt": true,
+  "clippy": true,
+  "commands": [
+    "cargo fmt --all --check",
+    "cargo clippy --locked --release --all-targets -- -D warnings",
+    "cargo test --release --locked -- --quiet"
+  ],
+  "log": "target/memory-phase4/final-validation/rust-tests.log"
+}

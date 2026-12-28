@@ -1,0 +1,48 @@
+{
+  "suite": "memory_two_codex_sessions",
+  "passed": true,
+  "provider": "codex_cli_live",
+  "binary_sha256": "b208a572a90262d72b9ea54cb58d49da825b96cd6023d19450cd6456d616ecfa",
+  "memory_id": "mem_04f3800250fef530f1f85e555981452e",
+  "decision": "Decidimos conservar el respaldo del catálogo durante 17 días. Comprobante 86fe68f5f2f2407a9ca108512cde8f75.",
+  "decision_sha256": "517d4ca3437493f6743b3ad196d698ab39d5fab00473906d3078f22b9afbb465",
+  "source_session_id": "01a2b210-60c4-7110-b1e3-3a0119c55aba",
+  "provider_evidence": {
+    "selected_provider": "openai",
+    "selection_evidence": "per-process model_provider override with --ignore-user-config",
+    "model": null,
+    "model_evidence": "not exposed in the CLI JSON stream or a recognized stderr header",
+    "identity_headers": {
+      "empty": {},
+      "a": {},
+      "b": {}
+    },
+    "endpoint_environment_overrides": {},
+    "authentication_identity_verified": false,
+    "transport_endpoint_verified": false,
+    "limitations": [
+      "No authentication identity or TLS transport interception was performed.",
+      "The model is unknown unless reported by a recognized CLI identity header."
+    ]
+  },
+  "session_a": {
+    "thread_id": "01a2b210-60c4-7110-b1e3-3a0119c55aba",
+    "duration_seconds": 21.762
+  },
+  "session_b": {
+    "thread_id": "01a2b210-bb92-7740-a897-773ae7fd8d66",
+    "duration_seconds": 22.413
+  },
+  "empty_control": {
+    "thread_id": "01a2b210-0808-7d31-901c-5e959e6091b7",
+    "duration_seconds": 22.827
+  },
+  "writer_completed_before_reader": true,
+  "prompt_b_contains_answer": false,
+  "checks": [
+    "successful_mcp_get_payload_matches_exactly",
+    "exact_final_decision_text",
+    "host_session_overrides_forged_source"
+  ],
+  "artifacts": "C:\\PROGRAMACION\\plugin-alias-command\\target\\memory-phase1\\live-final"
+}

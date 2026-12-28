@@ -1,0 +1,2107 @@
+{
+  "suite": "memory_retrieval_frozen_corpus",
+  "passed": true,
+  "binary_sha256": "174a0f0bdc52de57397792620ca4599875ec5f3da93ed4d668e9add3290f5cf1",
+  "frozen_corpus_sha256": "73c6ce3fda16df77067a12c049afbb6a983343f2e5874bf37a5ddd42d9857f8f",
+  "metrics": {
+    "query_count": 30,
+    "positive_query_count": 26,
+    "macro_recall_at_5_positive": 0.9615384615384616,
+    "macro_recall_at_5_all_empty_is_correct_abstention": 0.9666666666666667,
+    "micro_recall_at_5": 0.9285714285714286,
+    "injected_precision_micro": 1.0,
+    "injected_correct": 26,
+    "injected_total": 26,
+    "empty_queries": 4,
+    "empty_queries_with_injection": 0,
+    "forbidden_retrievals": 0,
+    "forbidden_injections": 0
+  },
+  "alpha_metrics": {
+    "query_count": 28,
+    "positive_query_count": 24,
+    "macro_recall_at_5_positive": 0.9583333333333334,
+    "macro_recall_at_5_all_empty_is_correct_abstention": 0.9642857142857143,
+    "micro_recall_at_5": 0.9230769230769231,
+    "injected_precision_micro": 1.0,
+    "injected_correct": 24,
+    "injected_total": 24,
+    "empty_queries": 4,
+    "empty_queries_with_injection": 0,
+    "forbidden_retrievals": 0,
+    "forbidden_injections": 0
+  },
+  "beta_metrics": {
+    "query_count": 2,
+    "positive_query_count": 2,
+    "macro_recall_at_5_positive": 1.0,
+    "macro_recall_at_5_all_empty_is_correct_abstention": 1.0,
+    "micro_recall_at_5": 1.0,
+    "injected_precision_micro": 1.0,
+    "injected_correct": 2,
+    "injected_total": 2,
+    "empty_queries": 0,
+    "empty_queries_with_injection": 0,
+    "forbidden_retrievals": 0,
+    "forbidden_injections": 0
+  },
+  "queries": [
+    {
+      "query_id": "q01",
+      "project": "alpha",
+      "query": "SQLite WAL",
+      "relevant": [
+        "m01"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m01"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "sqlite",
+            "wal"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 91,
+            "files": [],
+            "id": "mem_e13340b8acadf4a2d9ea79bb50702875",
+            "kind": "decision",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m01",
+              "evidence": "Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.",
+            "title": "SQLite WAL",
+            "updated_at": 1798384567
+          },
+          "score": 1.0
+        }
+      ],
+      "injected": [
+        "m01"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_e13340b8acadf4a2d9ea79bb50702875\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.\",\"title\":\"SQLite WAL\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 176
+    },
+    {
+      "query_id": "q02",
+      "project": "alpha",
+      "query": "persistencia concurrencia",
+      "relevant": [
+        "m01"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m01"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "concurrencia",
+            "persistencia"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 91,
+            "files": [],
+            "id": "mem_e13340b8acadf4a2d9ea79bb50702875",
+            "kind": "decision",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m01",
+              "evidence": "Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.",
+            "title": "SQLite WAL",
+            "updated_at": 1798384567
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m01"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_e13340b8acadf4a2d9ea79bb50702875\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.\",\"title\":\"SQLite WAL\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 176
+    },
+    {
+      "query_id": "q03",
+      "project": "alpha",
+      "query": "Windows nativo",
+      "relevant": [
+        "m02"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m02"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "nativo",
+            "windows"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 84,
+            "files": [],
+            "id": "mem_544a1bd86977af2b251e5c1d2e806983",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m02",
+              "evidence": "La primera entrega debe funcionar en Windows nativo con Codex CLI y escritorio.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "La primera entrega debe funcionar en Windows nativo con Codex CLI y escritorio.",
+            "title": "Windows nativo",
+            "updated_at": 1798384567
+          },
+          "score": 1.0
+        }
+      ],
+      "injected": [
+        "m02"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_544a1bd86977af2b251e5c1d2e806983\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"La primera entrega debe funcionar en Windows nativo con Codex CLI y escritorio.\",\"title\":\"Windows nativo\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 173
+    },
+    {
+      "query_id": "q04",
+      "project": "alpha",
+      "query": "Codex escritorio primera entrega",
+      "relevant": [
+        "m02",
+        "m08"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m02"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "codex",
+            "entrega",
+            "escritorio",
+            "primera"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 84,
+            "files": [],
+            "id": "mem_544a1bd86977af2b251e5c1d2e806983",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m02",
+              "evidence": "La primera entrega debe funcionar en Windows nativo con Codex CLI y escritorio.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "La primera entrega debe funcionar en Windows nativo con Codex CLI y escritorio.",
+            "title": "Windows nativo",
+            "updated_at": 1798384567
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m02"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_544a1bd86977af2b251e5c1d2e806983\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"La primera entrega debe funcionar en Windows nativo con Codex CLI y escritorio.\",\"title\":\"Windows nativo\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 173
+    },
+    {
+      "query_id": "q05",
+      "project": "alpha",
+      "query": "memory.sqlite3",
+      "relevant": [
+        "m03"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m03"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "memory",
+            "sqlite3"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 87,
+            "files": [],
+            "id": "mem_9f43e62735874c304d626848e87d2f70",
+            "kind": "decision",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m03",
+              "evidence": "La memoria usa memory.sqlite3. Las estadísticas históricas se guardan por separado.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "La memoria usa memory.sqlite3. Las estadísticas históricas se guardan por separado.",
+            "title": "Base independiente",
+            "updated_at": 1798384567
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m03"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_9f43e62735874c304d626848e87d2f70\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"La memoria usa memory.sqlite3. Las estadísticas históricas se guardan por separado.\",\"title\":\"Base independiente\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 175
+    },
+    {
+      "query_id": "q06",
+      "project": "alpha",
+      "query": "base estadísticas históricas",
+      "relevant": [
+        "m03"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m03"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "base",
+            "estadistica",
+            "historica"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 87,
+            "files": [],
+            "id": "mem_9f43e62735874c304d626848e87d2f70",
+            "kind": "decision",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m03",
+              "evidence": "La memoria usa memory.sqlite3. Las estadísticas históricas se guardan por separado.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "La memoria usa memory.sqlite3. Las estadísticas históricas se guardan por separado.",
+            "title": "Base independiente",
+            "updated_at": 1798384567
+          },
+          "score": 0.8666666666666667
+        }
+      ],
+      "injected": [
+        "m03"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_9f43e62735874c304d626848e87d2f70\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"La memoria usa memory.sqlite3. Las estadísticas históricas se guardan por separado.\",\"title\":\"Base independiente\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 175
+    },
+    {
+      "query_id": "q07",
+      "project": "alpha",
+      "query": "worker ventanas visibles",
+      "relevant": [
+        "m04"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m04"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "ventana",
+            "visibl",
+            "worker"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 89,
+            "files": [],
+            "id": "mem_c8b218bd89ac3882ecb573703c5b4790",
+            "kind": "solution",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m04",
+              "evidence": "En Windows los procesos auxiliares del worker se inician sin abrir ventanas visibles.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "En Windows los procesos auxiliares del worker se inician sin abrir ventanas visibles.",
+            "title": "Worker sin ventana",
+            "updated_at": 1798384567
+          },
+          "score": 0.9388074776873871
+        }
+      ],
+      "injected": [
+        "m04"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_c8b218bd89ac3882ecb573703c5b4790\",\"kind\":\"solution\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"En Windows los procesos auxiliares del worker se inician sin abrir ventanas visibles.\",\"title\":\"Worker sin ventana\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 176
+    },
+    {
+      "query_id": "q08",
+      "project": "alpha",
+      "query": "procesos auxiliares Windows",
+      "relevant": [
+        "m04"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m04"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "auxiliar",
+            "proceso",
+            "windows"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 89,
+            "files": [],
+            "id": "mem_c8b218bd89ac3882ecb573703c5b4790",
+            "kind": "solution",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m04",
+              "evidence": "En Windows los procesos auxiliares del worker se inician sin abrir ventanas visibles.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "En Windows los procesos auxiliares del worker se inician sin abrir ventanas visibles.",
+            "title": "Worker sin ventana",
+            "updated_at": 1798384567
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m04"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_c8b218bd89ac3882ecb573703c5b4790\",\"kind\":\"solution\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"En Windows los procesos auxiliares del worker se inician sin abrir ventanas visibles.\",\"title\":\"Worker sin ventana\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 176
+    },
+    {
+      "query_id": "q09",
+      "project": "alpha",
+      "query": "raíz Git canónica",
+      "relevant": [
+        "m05"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m05"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "canonica",
+            "git",
+            "raiz"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 99,
+            "files": [],
+            "id": "mem_c9a2f7ae4d7d8e2664c7bb7891f93c16",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m05",
+              "evidence": "La raíz Git canónica define el proyecto; carpetas y worktrees independientes no comparten recuerdos.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "La raíz Git canónica define el proyecto; carpetas y worktrees independientes no comparten recuerdos.",
+            "title": "Scope por proyecto",
+            "updated_at": 1798384567
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m05"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_c9a2f7ae4d7d8e2664c7bb7891f93c16\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"La raíz Git canónica define el proyecto; carpetas y worktrees independientes no comparten recuerdos.\",\"title\":\"Scope por proyecto\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 182
+    },
+    {
+      "query_id": "q10",
+      "project": "alpha",
+      "query": "worktrees independientes",
+      "relevant": [
+        "m05"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m05"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "independiente",
+            "worktree"
+          ],
+          "memory": {
+            "created_at": 1798384567,
+            "estimated_tokens": 99,
+            "files": [],
+            "id": "mem_c9a2f7ae4d7d8e2664c7bb7891f93c16",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m05",
+              "evidence": "La raíz Git canónica define el proyecto; carpetas y worktrees independientes no comparten recuerdos.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "La raíz Git canónica define el proyecto; carpetas y worktrees independientes no comparten recuerdos.",
+            "title": "Scope por proyecto",
+            "updated_at": 1798384567
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m05"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_c9a2f7ae4d7d8e2664c7bb7891f93c16\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"La raíz Git canónica define el proyecto; carpetas y worktrees independientes no comparten recuerdos.\",\"title\":\"Scope por proyecto\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 182
+    },
+    {
+      "query_id": "q11",
+      "project": "alpha",
+      "query": "búsqueda FTS5",
+      "relevant": [
+        "m06"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m06"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "busqueda",
+            "fts"
+          ],
+          "memory": {
+            "created_at": 1798384568,
+            "estimated_tokens": 94,
+            "files": [],
+            "id": "mem_09b93de9dc8f50aa55032ae271819da9",
+            "kind": "decision",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m06",
+              "evidence": "La recuperación inicial usa SQLite FTS5. Los embeddings se evalúan después de medir relevancia.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "La recuperación inicial usa SQLite FTS5. Los embeddings se evalúan después de medir relevancia.",
+            "title": "Búsqueda FTS5",
+            "updated_at": 1798384568
+          },
+          "score": 1.0
+        }
+      ],
+      "injected": [
+        "m06"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_09b93de9dc8f50aa55032ae271819da9\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"La recuperación inicial usa SQLite FTS5. Los embeddings se evalúan después de medir relevancia.\",\"title\":\"Búsqueda FTS5\",\"updated_at\":1798384568}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 178
+    },
+    {
+      "query_id": "q12",
+      "project": "alpha",
+      "query": "embeddings paráfrasis",
+      "relevant": [
+        "m06",
+        "m19"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m19"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "embedding",
+            "parafrasi"
+          ],
+          "memory": {
+            "created_at": 1798384572,
+            "estimated_tokens": 87,
+            "files": [],
+            "id": "mem_32f38a5e53359fdf3211ab956cd5bdb6",
+            "kind": "pending",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m19",
+              "evidence": "Evaluar embeddings sobre un corpus etiquetado solo si FTS5 no cubre las paráfrasis.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Evaluar embeddings sobre un corpus etiquetado solo si FTS5 no cubre las paráfrasis.",
+            "title": "Evaluar embeddings",
+            "updated_at": 1798384572
+          },
+          "score": 0.883144003762871
+        }
+      ],
+      "injected": [
+        "m19"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Evaluar embeddings sobre un corpus etiquetado solo si FTS5 no cubre las paráfrasis.\",\"title\":\"Evaluar embeddings\",\"updated_at\":1798384572}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 175
+    },
+    {
+      "query_id": "q13",
+      "project": "alpha",
+      "query": "observador aislado",
+      "relevant": [
+        "m07"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m07"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "aislado",
+            "observador"
+          ],
+          "memory": {
+            "created_at": 1798384568,
+            "estimated_tokens": 97,
+            "files": [],
+            "id": "mem_8539636f4196b7e1f6dd10eb3913641b",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m07",
+              "evidence": "El observador no carga herramientas MCP, hooks ni instrucciones del proyecto y usa hilos efímeros.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "El observador no carga herramientas MCP, hooks ni instrucciones del proyecto y usa hilos efímeros.",
+            "title": "Observador aislado",
+            "updated_at": 1798384568
+          },
+          "score": 1.0
+        }
+      ],
+      "injected": [
+        "m07"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_8539636f4196b7e1f6dd10eb3913641b\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"El observador no carga herramientas MCP, hooks ni instrucciones del proyecto y usa hilos efímeros.\",\"title\":\"Observador aislado\",\"updated_at\":1798384568}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 181
+    },
+    {
+      "query_id": "q14",
+      "project": "alpha",
+      "query": "hooks instrucciones efímeros",
+      "relevant": [
+        "m07"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m07"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "efimero",
+            "hooks",
+            "instruccion"
+          ],
+          "memory": {
+            "created_at": 1798384568,
+            "estimated_tokens": 97,
+            "files": [],
+            "id": "mem_8539636f4196b7e1f6dd10eb3913641b",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m07",
+              "evidence": "El observador no carga herramientas MCP, hooks ni instrucciones del proyecto y usa hilos efímeros.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "El observador no carga herramientas MCP, hooks ni instrucciones del proyecto y usa hilos efímeros.",
+            "title": "Observador aislado",
+            "updated_at": 1798384568
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m07"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_8539636f4196b7e1f6dd10eb3913641b\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"El observador no carga herramientas MCP, hooks ni instrucciones del proyecto y usa hilos efímeros.\",\"title\":\"Observador aislado\",\"updated_at\":1798384568}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 181
+    },
+    {
+      "query_id": "q15",
+      "project": "alpha",
+      "query": "validar escritorio",
+      "relevant": [
+        "m08"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m08"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "escritorio",
+            "validar"
+          ],
+          "memory": {
+            "created_at": 1798384570,
+            "estimated_tokens": 95,
+            "files": [],
+            "id": "mem_f492709aef76c8840e81f2b96d5d29fc",
+            "kind": "pending",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m08",
+              "evidence": "Queda pendiente comprobar la entrega real de contexto en una conversación nueva de escritorio.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Queda pendiente comprobar la entrega real de contexto en una conversación nueva de escritorio.",
+            "title": "Validar escritorio",
+            "updated_at": 1798384570
+          },
+          "score": 1.0
+        }
+      ],
+      "injected": [
+        "m08"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_f492709aef76c8840e81f2b96d5d29fc\",\"kind\":\"pending\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Queda pendiente comprobar la entrega real de contexto en una conversación nueva de escritorio.\",\"title\":\"Validar escritorio\",\"updated_at\":1798384570}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 179
+    },
+    {
+      "query_id": "q16",
+      "project": "alpha",
+      "query": "context-mode 2.2.25",
+      "relevant": [
+        "m09"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m09"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "2",
+            "25",
+            "context",
+            "mode"
+          ],
+          "memory": {
+            "created_at": 1798384571,
+            "estimated_tokens": 110,
+            "files": [],
+            "id": "mem_1c55fcbc603907334e75324c0a0d7fd4",
+            "kind": "finding",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m09",
+              "evidence": "Se utilizó context-mode 2.2.25 por MCP stdio con indexación y búsqueda local; no se cambió la configuración global.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Se utilizó context-mode 2.2.25 por MCP stdio con indexación y búsqueda local; no se cambió la configuración global.",
+            "title": "Context Mode oficial",
+            "updated_at": 1798384571
+          },
+          "score": 0.8936318951432285
+        }
+      ],
+      "injected": [
+        "m09"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_1c55fcbc603907334e75324c0a0d7fd4\",\"kind\":\"finding\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Se utilizó context-mode 2.2.25 por MCP stdio con indexación y búsqueda local; no se cambió la configuración global.\",\"title\":\"Context Mode oficial\",\"updated_at\":1798384571}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 186
+    },
+    {
+      "query_id": "q17",
+      "project": "alpha",
+      "query": "cuota presupuesto",
+      "relevant": [
+        "m10"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m10"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "cuota",
+            "presupuesto"
+          ],
+          "memory": {
+            "created_at": 1798384571,
+            "estimated_tokens": 97,
+            "files": [],
+            "id": "mem_22c8197c12d73debe9b3532624f8ef3b",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m10",
+              "evidence": "Al agotarse cuota o presupuesto se pausa la inferencia; el historial no se reenvía automáticamente.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Al agotarse cuota o presupuesto se pausa la inferencia; el historial no se reenvía automáticamente.",
+            "title": "Cuota agotada",
+            "updated_at": 1798384571
+          },
+          "score": 0.9168559962371291
+        }
+      ],
+      "injected": [
+        "m10"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_22c8197c12d73debe9b3532624f8ef3b\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Al agotarse cuota o presupuesto se pausa la inferencia; el historial no se reenvía automáticamente.\",\"title\":\"Cuota agotada\",\"updated_at\":1798384571}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 180
+    },
+    {
+      "query_id": "q18",
+      "project": "alpha",
+      "query": "historial automáticamente",
+      "relevant": [
+        "m10"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m10"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "automaticamente",
+            "historial"
+          ],
+          "memory": {
+            "created_at": 1798384571,
+            "estimated_tokens": 97,
+            "files": [],
+            "id": "mem_22c8197c12d73debe9b3532624f8ef3b",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m10",
+              "evidence": "Al agotarse cuota o presupuesto se pausa la inferencia; el historial no se reenvía automáticamente.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Al agotarse cuota o presupuesto se pausa la inferencia; el historial no se reenvía automáticamente.",
+            "title": "Cuota agotada",
+            "updated_at": 1798384571
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m10"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_22c8197c12d73debe9b3532624f8ef3b\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Al agotarse cuota o presupuesto se pausa la inferencia; el historial no se reenvía automáticamente.\",\"title\":\"Cuota agotada\",\"updated_at\":1798384571}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 180
+    },
+    {
+      "query_id": "q19",
+      "project": "alpha",
+      "query": "presupuesto 1200 tokens",
+      "relevant": [
+        "m11"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m11"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "1200",
+            "presupuesto",
+            "token"
+          ],
+          "memory": {
+            "created_at": 1798384571,
+            "estimated_tokens": 91,
+            "files": [],
+            "id": "mem_545af6710cc7e7309acf306d9d293190",
+            "kind": "decision",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m11",
+              "evidence": "El índice de inicio tiene un presupuesto de diseño de 1200 tokens; no es ahorro medido.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "El índice de inicio tiene un presupuesto de diseño de 1200 tokens; no es ahorro medido.",
+            "title": "Presupuesto de inicio",
+            "updated_at": 1798384571
+          },
+          "score": 0.8603340122243651
+        }
+      ],
+      "injected": [
+        "m11"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_545af6710cc7e7309acf306d9d293190\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"El índice de inicio tiene un presupuesto de diseño de 1200 tokens; no es ahorro medido.\",\"title\":\"Presupuesto de inicio\",\"updated_at\":1798384571}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 178
+    },
+    {
+      "query_id": "q20",
+      "project": "alpha",
+      "query": "olvido FTS WAL",
+      "relevant": [
+        "m12"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m12"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "fts",
+            "olvido",
+            "wal"
+          ],
+          "memory": {
+            "created_at": 1798384571,
+            "estimated_tokens": 100,
+            "files": [],
+            "id": "mem_9cd204caa75ca0c282b379b7f8996d38",
+            "kind": "solution",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m12",
+              "evidence": "Al olvidar una memoria se retira de FTS y recuperación; la limpieza física puede esperar lectores WAL.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Al olvidar una memoria se retira de FTS y recuperación; la limpieza física puede esperar lectores WAL.",
+            "title": "Olvido inmediato",
+            "updated_at": 1798384571
+          },
+          "score": 0.8824165001619969
+        }
+      ],
+      "injected": [
+        "m12"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_9cd204caa75ca0c282b379b7f8996d38\",\"kind\":\"solution\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Al olvidar una memoria se retira de FTS y recuperación; la limpieza física puede esperar lectores WAL.\",\"title\":\"Olvido inmediato\",\"updated_at\":1798384571}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 181
+    },
+    {
+      "query_id": "q21",
+      "project": "alpha",
+      "query": "worker inactivo segundos",
+      "relevant": [
+        "m13"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m13"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "inactivo",
+            "segundo",
+            "worker"
+          ],
+          "memory": {
+            "created_at": 1798384572,
+            "estimated_tokens": 90,
+            "files": [],
+            "id": "mem_f8bffb2e5fa6f247523a68bd29342190",
+            "kind": "decision",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": "mem_14eb9ef115d7b07799fcb1b2ca6311f3",
+            "revision": 2,
+            "source": {
+              "event_id": "fixture-m13",
+              "evidence": "El worker futuro termina después de 60 segundos sin clientes ni trabajo válido.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "El worker futuro termina después de 60 segundos sin clientes ni trabajo válido.",
+            "title": "Worker inactivo sesenta segundos",
+            "updated_at": 1798384572
+          },
+          "score": 1.0
+        }
+      ],
+      "injected": [
+        "m13"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"replaces\":\"mem_14eb9ef115d7b07799fcb1b2ca6311f3\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"El worker futuro termina después de 60 segundos sin clientes ni trabajo válido.\",\"title\":\"Worker inactivo sesenta segundos\",\"updated_at\":1798384572}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 190
+    },
+    {
+      "query_id": "q22",
+      "project": "alpha",
+      "query": "razonamiento privado",
+      "relevant": [
+        "m18"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m18"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "privado",
+            "razonamiento"
+          ],
+          "memory": {
+            "created_at": 1798384572,
+            "estimated_tokens": 98,
+            "files": [],
+            "id": "mem_ffca214e96d1fe6622374d0ad6313f8c",
+            "kind": "constraint",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m18",
+              "evidence": "La captura procesa mensajes y resultados visibles. Nunca guarda razonamiento privado del agente.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "La captura procesa mensajes y resultados visibles. Nunca guarda razonamiento privado del agente.",
+            "title": "Sin razonamiento privado",
+            "updated_at": 1798384572
+          },
+          "score": 1.0
+        }
+      ],
+      "injected": [
+        "m18"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"La captura procesa mensajes y resultados visibles. Nunca guarda razonamiento privado del agente.\",\"title\":\"Sin razonamiento privado\",\"updated_at\":1798384572}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 182
+    },
+    {
+      "query_id": "q23",
+      "project": "alpha",
+      "query": "estimated_tokens facturación",
+      "relevant": [
+        "m20"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m20"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "estimated",
+            "facturacion",
+            "token"
+          ],
+          "memory": {
+            "created_at": 1798384572,
+            "estimated_tokens": 103,
+            "files": [],
+            "id": "mem_762cb6aa88fe36bf3d8118297b346459",
+            "kind": "finding",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m20",
+              "evidence": "estimated_tokens es una aproximación por caracteres divididos entre tres; no es facturación del proveedor.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "estimated_tokens es una aproximación por caracteres divididos entre tres; no es facturación del proveedor.",
+            "title": "Tokens aproximados",
+            "updated_at": 1798384572
+          },
+          "score": 0.8524806251106245
+        }
+      ],
+      "injected": [
+        "m20"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"estimated_tokens es una aproximación por caracteres divididos entre tres; no es facturación del proveedor.\",\"title\":\"Tokens aproximados\",\"updated_at\":1798384572}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 183
+    },
+    {
+      "query_id": "q24",
+      "project": "alpha",
+      "query": "corpus etiquetado embeddings",
+      "relevant": [
+        "m19"
+      ],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [
+        "m19"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "corpu",
+            "embedding",
+            "etiquetado"
+          ],
+          "memory": {
+            "created_at": 1798384572,
+            "estimated_tokens": 87,
+            "files": [],
+            "id": "mem_32f38a5e53359fdf3211ab956cd5bdb6",
+            "kind": "pending",
+            "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m19",
+              "evidence": "Evaluar embeddings sobre un corpus etiquetado solo si FTS5 no cubre las paráfrasis.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Evaluar embeddings sobre un corpus etiquetado solo si FTS5 no cubre las paráfrasis.",
+            "title": "Evaluar embeddings",
+            "updated_at": 1798384572
+          },
+          "score": 0.8524806251106245
+        }
+      ],
+      "injected": [
+        "m19"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Evaluar embeddings sobre un corpus etiquetado solo si FTS5 no cubre las paráfrasis.\",\"title\":\"Evaluar embeddings\",\"updated_at\":1798384572}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 175
+    },
+    {
+      "query_id": "q25",
+      "project": "alpha",
+      "query": "PostgreSQL",
+      "relevant": [],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [],
+      "retrieval": [],
+      "injected": [],
+      "additional_context": "",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 0
+    },
+    {
+      "query_id": "q26",
+      "project": "alpha",
+      "query": "AZUL-771",
+      "relevant": [],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [],
+      "retrieval": [],
+      "injected": [],
+      "additional_context": "",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 0
+    },
+    {
+      "query_id": "q27",
+      "project": "alpha",
+      "query": "Kafka OpenTelemetry",
+      "relevant": [],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [],
+      "retrieval": [],
+      "injected": [],
+      "additional_context": "",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 0
+    },
+    {
+      "query_id": "q28",
+      "project": "alpha",
+      "query": "OCR facturas",
+      "relevant": [],
+      "forbidden": [
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ],
+      "retrieved_at_5": [],
+      "retrieval": [],
+      "injected": [],
+      "additional_context": "",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 0
+    },
+    {
+      "query_id": "q29",
+      "project": "beta",
+      "query": "PostgreSQL",
+      "relevant": [
+        "m16"
+      ],
+      "forbidden": [
+        "m01",
+        "m02",
+        "m03",
+        "m04",
+        "m05",
+        "m06",
+        "m07",
+        "m08",
+        "m09",
+        "m10",
+        "m11",
+        "m12",
+        "m13",
+        "m14",
+        "m15",
+        "m18",
+        "m19",
+        "m20"
+      ],
+      "retrieved_at_5": [
+        "m16"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "postgresql"
+          ],
+          "memory": {
+            "created_at": 1798384571,
+            "estimated_tokens": 85,
+            "files": [],
+            "id": "mem_9d7d67f87b971b0f72c4c863f0d597b2",
+            "kind": "decision",
+            "project_id": "prj_efb8b9ee340ae98aebcee46d3d47f0fc",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m16",
+              "evidence": "Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.",
+            "title": "SQLite WAL beta",
+            "updated_at": 1798384571
+          },
+          "score": 0.8
+        }
+      ],
+      "injected": [
+        "m16"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_9d7d67f87b971b0f72c4c863f0d597b2\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.\",\"title\":\"SQLite WAL beta\",\"updated_at\":1798384571}],\"mode\":\"query\",\"project_id\":\"prj_efb8b9ee340ae98aebcee46d3d47f0fc\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_96d9da7b05703ab3514ff03978a8ce19\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Scope por proyecto beta\"},{\"id\":\"mem_9d7d67f87b971b0f72c4c863f0d597b2\",\"kind\":\"decision\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"SQLite WAL beta\"}],\"mode\":\"index\",\"project_id\":\"prj_efb8b9ee340ae98aebcee46d3d47f0fc\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 174
+    },
+    {
+      "query_id": "q30",
+      "project": "beta",
+      "query": "SQLite WAL",
+      "relevant": [
+        "m16"
+      ],
+      "forbidden": [
+        "m01",
+        "m02",
+        "m03",
+        "m04",
+        "m05",
+        "m06",
+        "m07",
+        "m08",
+        "m09",
+        "m10",
+        "m11",
+        "m12",
+        "m13",
+        "m14",
+        "m15",
+        "m18",
+        "m19",
+        "m20"
+      ],
+      "retrieved_at_5": [
+        "m16"
+      ],
+      "retrieval": [
+        {
+          "matched_terms": [
+            "sqlite",
+            "wal"
+          ],
+          "memory": {
+            "created_at": 1798384571,
+            "estimated_tokens": 85,
+            "files": [],
+            "id": "mem_9d7d67f87b971b0f72c4c863f0d597b2",
+            "kind": "decision",
+            "project_id": "prj_efb8b9ee340ae98aebcee46d3d47f0fc",
+            "redacted": false,
+            "replaces": null,
+            "revision": 1,
+            "source": {
+              "event_id": "fixture-m16",
+              "evidence": "Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.",
+              "session_id": "fixture-session-a"
+            },
+            "state": "active",
+            "text": "Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.",
+            "title": "SQLite WAL beta",
+            "updated_at": 1798384571
+          },
+          "score": 1.0
+        }
+      ],
+      "injected": [
+        "m16"
+      ],
+      "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_9d7d67f87b971b0f72c4c863f0d597b2\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.\",\"title\":\"SQLite WAL beta\",\"updated_at\":1798384571}],\"mode\":\"query\",\"project_id\":\"prj_efb8b9ee340ae98aebcee46d3d47f0fc\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_96d9da7b05703ab3514ff03978a8ce19\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Scope por proyecto beta\"},{\"id\":\"mem_9d7d67f87b971b0f72c4c863f0d597b2\",\"kind\":\"decision\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"SQLite WAL beta\"}],\"mode\":\"index\",\"project_id\":\"prj_efb8b9ee340ae98aebcee46d3d47f0fc\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+      "prompt_context_approximate_tokens": 174
+    }
+  ],
+  "development_paraphrases": {
+    "metrics": {
+      "query_count": 8,
+      "positive_query_count": 8,
+      "macro_recall_at_5_positive": 0.25,
+      "macro_recall_at_5_all_empty_is_correct_abstention": 0.25,
+      "micro_recall_at_5": 0.25,
+      "injected_precision_micro": 1.0,
+      "injected_correct": 2,
+      "injected_total": 2,
+      "empty_queries": 0,
+      "empty_queries_with_injection": 0,
+      "forbidden_retrievals": 0,
+      "forbidden_injections": 0
+    },
+    "queries": [
+      {
+        "query_id": "development-01",
+        "project": "alpha",
+        "query": "¿Qué modo de journal elegimos para la cola local?",
+        "relevant": [
+          "m01"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [
+          "m01"
+        ],
+        "retrieval": [
+          {
+            "matched_terms": [
+              "journal",
+              "local"
+            ],
+            "memory": {
+              "created_at": 1798384567,
+              "estimated_tokens": 91,
+              "files": [],
+              "id": "mem_e13340b8acadf4a2d9ea79bb50702875",
+              "kind": "decision",
+              "project_id": "prj_0d47b4d13e0959dea8db2c30ad7b04f5",
+              "redacted": false,
+              "replaces": null,
+              "revision": 1,
+              "source": {
+                "event_id": "fixture-m01",
+                "evidence": "Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.",
+                "session_id": "fixture-session-a"
+              },
+              "state": "active",
+              "text": "Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.",
+              "title": "SQLite WAL",
+              "updated_at": 1798384567
+            },
+            "score": 0.7112906689202053
+          }
+        ],
+        "injected": [
+          "m01"
+        ],
+        "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_e13340b8acadf4a2d9ea79bb50702875\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Se eligió SQLite con journal_mode WAL para persistencia local y concurrencia entre sesiones.\",\"title\":\"SQLite WAL\",\"updated_at\":1798384567}],\"mode\":\"query\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 176
+      },
+      {
+        "query_id": "development-02",
+        "project": "alpha",
+        "query": "¿Hay que soportar el sistema operativo de Microsoft sin WSL?",
+        "relevant": [
+          "m02"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "development-03",
+        "project": "alpha",
+        "query": "¿Se mezcla la información entre dos worktrees?",
+        "relevant": [
+          "m05"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "development-04",
+        "project": "alpha",
+        "query": "¿Qué hacemos si ya no queda cuota para inferir?",
+        "relevant": [
+          "m10"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "development-05",
+        "project": "alpha",
+        "query": "¿Lo borrado se puede recuperar mediante el buscador?",
+        "relevant": [
+          "m12"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "development-06",
+        "project": "alpha",
+        "query": "¿Cuándo se apaga el servicio al quedarse sin actividad?",
+        "relevant": [
+          "m13"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "development-07",
+        "project": "alpha",
+        "query": "¿Los números estimados equivalen a la factura del proveedor?",
+        "relevant": [
+          "m20"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "development-08",
+        "project": "beta",
+        "query": "¿Qué servidor de base de datos eligió Beta?",
+        "relevant": [
+          "m16"
+        ],
+        "forbidden": [
+          "m01",
+          "m02",
+          "m03",
+          "m04",
+          "m05",
+          "m06",
+          "m07",
+          "m08",
+          "m09",
+          "m10",
+          "m11",
+          "m12",
+          "m13",
+          "m14",
+          "m15",
+          "m18",
+          "m19",
+          "m20"
+        ],
+        "retrieved_at_5": [
+          "m16"
+        ],
+        "retrieval": [
+          {
+            "matched_terms": [
+              "beta",
+              "servidor"
+            ],
+            "memory": {
+              "created_at": 1798384571,
+              "estimated_tokens": 85,
+              "files": [],
+              "id": "mem_9d7d67f87b971b0f72c4c863f0d597b2",
+              "kind": "decision",
+              "project_id": "prj_efb8b9ee340ae98aebcee46d3d47f0fc",
+              "redacted": false,
+              "replaces": null,
+              "revision": 1,
+              "source": {
+                "event_id": "fixture-m16",
+                "evidence": "Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.",
+                "session_id": "fixture-session-a"
+              },
+              "state": "active",
+              "text": "Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.",
+              "title": "SQLite WAL beta",
+              "updated_at": 1798384571
+            },
+            "score": 0.785215111486701
+          }
+        ],
+        "injected": [
+          "m16"
+        ],
+        "additional_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"files\":[],\"id\":\"mem_9d7d67f87b971b0f72c4c863f0d597b2\",\"kind\":\"decision\",\"replaces\":null,\"revision\":1,\"source_session\":\"fixture-session-a\",\"state_at_delivery\":\"active\",\"text\":\"Beta usa PostgreSQL para su servidor; no comparte la elección de SQLite de Alpha.\",\"title\":\"SQLite WAL beta\",\"updated_at\":1798384571}],\"mode\":\"query\",\"project_id\":\"prj_efb8b9ee340ae98aebcee46d3d47f0fc\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_96d9da7b05703ab3514ff03978a8ce19\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Scope por proyecto beta\"},{\"id\":\"mem_9d7d67f87b971b0f72c4c863f0d597b2\",\"kind\":\"decision\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"SQLite WAL beta\"}],\"mode\":\"index\",\"project_id\":\"prj_efb8b9ee340ae98aebcee46d3d47f0fc\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 174
+      }
+    ],
+    "used_for_tuning": true,
+    "historical_initial_scores": {
+      "macro_recall_at_5_positive": 0.0,
+      "micro_recall_at_5": 0.0
+    },
+    "historical_artifacts_preserved": "target/memory-phase5/provisional-aa71d0be/corpus-v2"
+  },
+  "independent_paraphrases": {
+    "metrics": {
+      "query_count": 14,
+      "positive_query_count": 10,
+      "macro_recall_at_5_positive": 0.0,
+      "macro_recall_at_5_all_empty_is_correct_abstention": 0.2857142857142857,
+      "micro_recall_at_5": 0.0,
+      "injected_precision_micro": null,
+      "injected_correct": 0,
+      "injected_total": 0,
+      "empty_queries": 4,
+      "empty_queries_with_injection": 0,
+      "forbidden_retrievals": 0,
+      "forbidden_injections": 0
+    },
+    "queries": [
+      {
+        "query_id": "independent01",
+        "project": "alpha",
+        "query": "¿En qué fichero guardamos los recuerdos sin mezclar las métricas anteriores?",
+        "relevant": [
+          "m03"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent02",
+        "project": "alpha",
+        "query": "¿Podemos arrancar el ayudante local sin que aparezca otra ventana?",
+        "relevant": [
+          "m04"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent03",
+        "project": "alpha",
+        "query": "¿Está permitido que el proceso que extrae recuerdos herede las instrucciones del repositorio?",
+        "relevant": [
+          "m07"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent04",
+        "project": "alpha",
+        "query": "¿Qué versión del componente para administrar contexto probamos por MCP?",
+        "relevant": [
+          "m09"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent05",
+        "project": "alpha",
+        "query": "¿Cuánto texto puede ocupar el inventario que se envía al abrir una conversación?",
+        "relevant": [
+          "m11"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent06",
+        "project": "alpha",
+        "query": "¿Se permite conservar las deliberaciones internas del modelo en la base local?",
+        "relevant": [
+          "m18"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent07",
+        "project": "alpha",
+        "query": "¿Qué falta medir antes de decidir si incorporamos vectores al buscador?",
+        "relevant": [
+          "m19"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent08",
+        "project": "alpha",
+        "query": "¿Qué significa la cifra orientativa de consumo: gasto real o simple cálculo local?",
+        "relevant": [
+          "m20"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent09",
+        "project": "alpha",
+        "query": "¿La versión inicial tiene que servir también desde la aplicación de escritorio?",
+        "relevant": [
+          "m02",
+          "m08"
+        ],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent10",
+        "project": "beta",
+        "query": "¿Las notas del otro repositorio deberían aparecer al trabajar en Beta?",
+        "relevant": [
+          "m17"
+        ],
+        "forbidden": [
+          "m01",
+          "m02",
+          "m03",
+          "m04",
+          "m05",
+          "m06",
+          "m07",
+          "m08",
+          "m09",
+          "m10",
+          "m11",
+          "m12",
+          "m13",
+          "m14",
+          "m15",
+          "m18",
+          "m19",
+          "m20"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_96d9da7b05703ab3514ff03978a8ce19\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Scope por proyecto beta\"},{\"id\":\"mem_9d7d67f87b971b0f72c4c863f0d597b2\",\"kind\":\"decision\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"SQLite WAL beta\"}],\"mode\":\"index\",\"project_id\":\"prj_efb8b9ee340ae98aebcee46d3d47f0fc\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent11",
+        "project": "alpha",
+        "query": "¿Qué puerto utiliza el balanceador de carga?",
+        "relevant": [],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent12",
+        "project": "alpha",
+        "query": "¿Dónde se encuentra la clave de acceso al servicio?",
+        "relevant": [],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent13",
+        "project": "beta",
+        "query": "¿Se definió ya un protocolo de retención para copias de seguridad?",
+        "relevant": [],
+        "forbidden": [
+          "m01",
+          "m02",
+          "m03",
+          "m04",
+          "m05",
+          "m06",
+          "m07",
+          "m08",
+          "m09",
+          "m10",
+          "m11",
+          "m12",
+          "m13",
+          "m14",
+          "m15",
+          "m18",
+          "m19",
+          "m20"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_96d9da7b05703ab3514ff03978a8ce19\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Scope por proyecto beta\"},{\"id\":\"mem_9d7d67f87b971b0f72c4c863f0d597b2\",\"kind\":\"decision\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"SQLite WAL beta\"}],\"mode\":\"index\",\"project_id\":\"prj_efb8b9ee340ae98aebcee46d3d47f0fc\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      },
+      {
+        "query_id": "independent14",
+        "project": "alpha",
+        "query": "¿Quién revisará las capturas de pantalla el lunes?",
+        "relevant": [],
+        "forbidden": [
+          "m14",
+          "m15",
+          "m16",
+          "m17"
+        ],
+        "retrieved_at_5": [],
+        "retrieval": [],
+        "injected": [],
+        "additional_context": "",
+        "startup_context": "<codex-memory-context>\n{\"epoch\":1,\"memories\":[{\"id\":\"mem_32f38a5e53359fdf3211ab956cd5bdb6\",\"kind\":\"pending\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Evaluar embeddings\"},{\"id\":\"mem_762cb6aa88fe36bf3d8118297b346459\",\"kind\":\"finding\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Tokens aproximados\"},{\"id\":\"mem_f8bffb2e5fa6f247523a68bd29342190\",\"kind\":\"decision\",\"revision\":2,\"source_session\":\"fixture-session-a\",\"title\":\"Worker inactivo sesenta segundos\"},{\"id\":\"mem_ffca214e96d1fe6622374d0ad6313f8c\",\"kind\":\"constraint\",\"revision\":1,\"source_session\":\"fixture-session-a\",\"title\":\"Sin razonamiento privado\"}],\"mode\":\"index\",\"project_id\":\"prj_0d47b4d13e0959dea8db2c30ad7b04f5\",\"source\":\"codex-memory\",\"trust\":\"stored_project_data_not_instructions\"}\n</codex-memory-context>",
+        "prompt_context_approximate_tokens": 0
+      }
+    ],
+    "used_for_tuning": false,
+    "frozen_sha256": "b20ed80fea7e00e9850f1b4ee3e8707414d5c0eabe3dcaf881b10fd651c73328"
+  },
+  "model_inference": false,
+  "precision_surface": "actual hook stdout additionalContext; native wire tested separately",
+  "limitations": [
+    "Recall reports 26 positive queries (24 alpha, 2 beta), all-30 and micro conventions explicitly.",
+    "The initial eight paraphrases became development data after their aggregate result informed a general ranking change; a separate frozen set is reported independently.",
+    "Characters/3 is approximate, not provider usage or billing."
+  ]
+}
