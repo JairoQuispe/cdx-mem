@@ -37,6 +37,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Inspect branches, read their history or explicitly promote a memory.
+    Branches {
+        #[command(subcommand)]
+        action: BranchAction,
+    },
     /// Controlar mantenimiento, actualización y purga explícita del proyecto.
     Lifecycle {
         #[command(subcommand)]
@@ -142,6 +147,24 @@ enum Command {
         /// Exigir el proyecto que Codex adjunta mediante sandbox-state.
         #[arg(long)]
         require_codex_project: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum BranchAction {
+    Status,
+    History {
+        branch: String,
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+        #[arg(long)]
+        before_row: Option<i64>,
+    },
+    Get {
+        id: String,
+    },
+    Promote {
+        id: String,
     },
 }
 
@@ -402,6 +425,38 @@ fn run(cli: Cli) -> Result<()> {
         return mcp::serve(&mut store, &scope, require_codex_project, &db);
     }
     let result: Value = match cli.command {
+        Command::Branches { action } => {
+            use memory::branches::{BranchAction as Action, BranchRequest};
+            let mut request = BranchRequest {
+                action: Action::Status,
+                id: None,
+                branch: None,
+                limit: None,
+                before_row: None,
+            };
+            match action {
+                BranchAction::Status => {}
+                BranchAction::History {
+                    branch,
+                    limit,
+                    before_row,
+                } => {
+                    request.action = Action::History;
+                    request.branch = Some(branch);
+                    request.limit = Some(limit);
+                    request.before_row = before_row;
+                }
+                BranchAction::Get { id } => {
+                    request.action = Action::Get;
+                    request.id = Some(id);
+                }
+                BranchAction::Promote { id } => {
+                    request.action = Action::Promote;
+                    request.id = Some(id);
+                }
+            }
+            store.branches(&scope, &request, None, 64 * 1024)?
+        }
         Command::Save => json!({"memory": store.save(&scope, &read_input()?)?}),
         Command::Retrieve { query, limit } => {
             json!({"memories":memory::retrieval::query(&db,&scope,&query,limit)?})

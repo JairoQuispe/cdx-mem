@@ -298,6 +298,7 @@ fn candidate_input(
     }
     Ok((
         SaveInput {
+            scope: None,
             kind: candidate.kind,
             title: candidate.title.clone(),
             text: candidate.text.clone(),
@@ -674,15 +675,30 @@ impl ObserverStore {
             return Ok(None);
         }
         let payload: BatchPayload = parse(&body)?;
+        let git = super::branches::bind(&tx, scope)?;
+        if payload.context.branch != git.current
+            || payload.context.branch_generation
+                != super::branches::generation(&tx, scope.id(), git.current.as_deref())?
+            || payload.events.iter().any(|event| {
+                event.event.branch != payload.context.branch
+                    || event.event.branch_generation != payload.context.branch_generation
+            })
+        {
+            tx.execute("UPDATE observer_jobs SET state='expired',targets='[]',reason='branch_changed' WHERE id=?", [&id])?;
+            tx.commit()?;
+            return Ok(None);
+        }
         let mut consolidation_candidates = Vec::new();
         let mut characters = body.chars().count();
         let expression = literal_batch_query(&payload);
         let ids = if expression.is_empty() {
             Vec::new()
         } else {
-            let mut s=tx.prepare("SELECT m.id FROM memory_fts JOIN memories m ON m.id=memory_fts.memory_id WHERE memory_fts MATCH ? AND m.project_id=? AND m.state='active' ORDER BY bm25(memory_fts,0.0,0.0,4.0,1.0),m.created_at DESC,m.id LIMIT 10")?;
-            s.query_map(params![expression, scope.id()], |r| r.get::<_, String>(0))?
-                .collect::<std::result::Result<Vec<_>, _>>()?
+            let mut s=tx.prepare("SELECT m.id FROM memory_fts JOIN visible_memories m ON m.id=memory_fts.memory_id WHERE memory_fts MATCH ? AND m.project_id=? AND m.state='active' AND m.branch IS ? ORDER BY bm25(memory_fts,0.0,0.0,4.0,1.0),m.created_at DESC,m.id LIMIT 10")?;
+            s.query_map(params![expression, scope.id(), git.current], |r| {
+                r.get::<_, String>(0)
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?
         };
         for target in ids {
             if let Some(memory) = read_active_memory(&tx, scope, &target)? {
@@ -767,6 +783,23 @@ impl ObserverStore {
         let row:Option<(String,String)>=tx.query_row("SELECT batch_id,attempt_id FROM observer_jobs WHERE project_id=? AND id=? AND state='running' AND claim_token=? AND lease_until_ms>? AND expires_at_ms>? AND epoch=?",
     params![scope.id(),id,token,now,now,sql_i64(policy.epoch)?],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
         let (batch, attempt) = row.ok_or(MemoryError::Conflict)?;
+        let git = super::branches::bind(&tx, scope)?;
+        let body: String = tx.query_row(
+            "SELECT payload FROM capture_batches WHERE id=?",
+            [&batch],
+            |r| r.get(0),
+        )?;
+        let source: BatchPayload = parse(&body)?;
+        if source.context.branch != git.current
+            || source.context.branch_generation
+                != super::branches::generation(&tx, scope.id(), git.current.as_deref())?
+            || source.events.iter().any(|e| {
+                e.event.branch != source.context.branch
+                    || e.event.branch_generation != source.context.branch_generation
+            })
+        {
+            return Err(MemoryError::Conflict);
+        }
         let worker_allowed: bool = tx.query_row(
             "SELECT enabled=1 AND stop_requested=0 FROM capture_worker_control WHERE id=1",
             [],
@@ -858,6 +891,23 @@ impl ObserverStore {
         {
             return Err(MemoryError::Conflict);
         }
+        let git = super::branches::bind(&tx, scope)?;
+        let body: String = tx.query_row(
+            "SELECT payload FROM capture_batches WHERE id=?",
+            [&batch],
+            |r| r.get(0),
+        )?;
+        let source: BatchPayload = parse(&body)?;
+        if source.context.branch != git.current
+            || source.context.branch_generation
+                != super::branches::generation(&tx, scope.id(), git.current.as_deref())?
+            || source.events.iter().any(|e| {
+                e.event.branch != source.context.branch
+                    || e.event.branch_generation != source.context.branch_generation
+            })
+        {
+            return Err(MemoryError::Conflict);
+        }
         let targets: Vec<Memory> = parse(&targets)?;
         let mut result = ObservationCommit {
             job_id: id.to_owned(),
@@ -869,7 +919,12 @@ impl ObserverStore {
         };
         for candidate in &output.memories {
             let (input, blocked) = candidate_input(&tx, scope, &batch, candidate, now)?;
-            let content = super::store::observed_content_hash(&input)?;
+            let content = super::branches::content_key(
+                &tx,
+                scope.id(),
+                super::store::observed_content_hash(&input)?,
+                git.current.as_deref(),
+            )?;
             if blocked {
                 result.suppressed += 1;
                 continue;
@@ -1375,7 +1430,17 @@ pub(super) fn index_memory_content(
     text: &str,
     files: &[String],
 ) -> Result<()> {
-    let hash = content_hash(kind, title, text, files)?;
+    let branch: Option<String> = if conn.prepare("SELECT branch FROM memories LIMIT 0").is_ok() {
+        conn.query_row("SELECT branch FROM memories WHERE id=?", [id], |r| r.get(0))?
+    } else {
+        None
+    };
+    let hash = super::branches::content_key(
+        conn,
+        project,
+        content_hash(kind, title, text, files)?,
+        branch.as_deref(),
+    )?;
     conn.execute("INSERT INTO observer_content_keys(project_id,content_hash,memory_id) VALUES(?,?,?) ON CONFLICT(project_id,content_hash) DO UPDATE SET memory_id=CASE WHEN blocked=0 THEN excluded.memory_id ELSE memory_id END",params![project,hash,id])?;
     Ok(())
 }
@@ -1427,27 +1492,7 @@ pub(super) fn invalidate_memory_chain(
     root: &str,
     except_job: Option<&str>,
 ) -> Result<()> {
-    let rows = {
-        let mut s=conn.prepare("SELECT kind,title,text,files FROM memories WHERE project_id=? AND root_id=? AND state!='forgotten'")?;
-        s.query_map(params![project, root], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, String>(3)?,
-            ))
-        })?
-        .collect::<std::result::Result<Vec<_>, _>>()?
-    };
-    for (kind, title, text, files) in rows {
-        conn.execute(
-            "UPDATE observer_content_keys SET blocked=1 WHERE project_id=? AND content_hash=?",
-            params![
-                project,
-                content_hash(&kind, &title, &text, &parse::<Vec<String>>(&files)?)?
-            ],
-        )?;
-    }
+    conn.execute("UPDATE observer_content_keys SET blocked=1 WHERE project_id=?1 AND memory_id IN (SELECT id FROM memories WHERE project_id=?1 AND root_id=?2)", params![project,root])?;
     conn.execute("INSERT OR IGNORE INTO observer_evidence_blocks(project_id,event_id) SELECT ?1,e.event_id FROM observer_memory_evidence e JOIN memories m ON m.id=e.memory_id WHERE m.project_id=?1 AND m.root_id=?2",params![project,root])?;
     let affected = {
         let mut s=conn.prepare("SELECT o.id,o.attempt_id FROM observer_jobs o WHERE o.project_id=?1 AND o.state!='completed' AND (?3 IS NULL OR o.id!=?3) AND
@@ -1564,6 +1609,183 @@ mod tests {
         store
             .mark_dispatched(scope, &job.id, &job.claim_token)
             .unwrap();
+    }
+
+    fn git_branches(root: &Path) {
+        for args in [
+            vec!["init", "-b", "main"],
+            vec![
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "--allow-empty",
+                "-m",
+                "fixture",
+            ],
+            vec!["branch", "feature"],
+        ] {
+            let result = std::process::Command::new("git")
+                .arg("-C")
+                .arg(root)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "Git fixture failed");
+        }
+    }
+    fn switch(root: &Path, branch: &str) {
+        std::fs::write(
+            root.join(".git/HEAD"),
+            format!("ref: refs/heads/{branch}\n"),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn observation_keeps_branch_evidence_and_deduplicates_only_within_its_branch() {
+        let tmp = tempdir().unwrap();
+        git_branches(tmp.path());
+        let scope = Scope::resolve(tmp.path()).unwrap();
+        let db = tmp.path().join("memory.sqlite3");
+        let mut store = ObserverStore::open(&db).unwrap();
+        activate(&mut store, &scope);
+        let mut saved = Vec::new();
+        for branch in ["main", "feature"] {
+            switch(tmp.path(), branch);
+            batch(&db, &scope, branch, "Use SQLite WAL for durable storage.");
+            let job = ready(&mut store, &scope);
+            assert_eq!(job.payload.context.branch.as_deref(), Some(branch));
+            dispatch(&mut store, &scope, &job);
+            let result = store
+                .complete(
+                    &scope,
+                    &job.id,
+                    &job.claim_token,
+                    &output(&job, "Use SQLite WAL for durable storage."),
+                    &known_usage(),
+                )
+                .unwrap();
+            assert_eq!(result.created_ids.len(), 1);
+            let memory = MemoryStore::open(&db)
+                .unwrap()
+                .get(&scope, &result.created_ids[0])
+                .unwrap()
+                .unwrap();
+            assert_eq!(memory.branch.as_deref(), Some(branch));
+            saved.push(memory.id);
+        }
+        assert_ne!(saved[0], saved[1]);
+        assert!(
+            MemoryStore::open(&db)
+                .unwrap()
+                .get(&scope, &saved[0])
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn branch_changes_reject_queued_dispatch_and_late_observer_writes() {
+        let tmp = tempdir().unwrap();
+        git_branches(tmp.path());
+        let scope = Scope::resolve(tmp.path()).unwrap();
+        let db = tmp.path().join("memory.sqlite3");
+        let mut store = ObserverStore::open(&db).unwrap();
+        activate(&mut store, &scope);
+        batch(&db, &scope, "queued", "Use SQLite WAL for durable storage.");
+        store.enqueue(&scope, 20).unwrap();
+        switch(tmp.path(), "feature");
+        assert!(store.claim(&scope, 30).unwrap().is_none());
+        assert_eq!(
+            store.jobs(&scope, 20).unwrap()[0].reason,
+            Some(ObserverFailure::BranchChanged)
+        );
+        batch(&db, &scope, "late", "Use SQLite WAL for durable storage.");
+        let job = ready(&mut store, &scope);
+        dispatch(&mut store, &scope, &job);
+        switch(tmp.path(), "main");
+        assert!(matches!(
+            store.mark_dispatched(&scope, &job.id, &job.claim_token),
+            Err(MemoryError::Conflict)
+        ));
+        assert!(matches!(
+            store.complete(
+                &scope,
+                &job.id,
+                &job.claim_token,
+                &output(&job, "Use SQLite WAL for durable storage."),
+                &known_usage()
+            ),
+            Err(MemoryError::Conflict)
+        ));
+        assert_eq!(
+            MemoryStore::open(&db)
+                .unwrap()
+                .status(&scope)
+                .unwrap()
+                .active,
+            0
+        );
+    }
+
+    #[test]
+    fn recreating_a_branch_does_not_replay_its_old_capture_batch() {
+        let tmp = tempdir().unwrap();
+        git_branches(tmp.path());
+        switch(tmp.path(), "feature");
+        let scope = Scope::resolve(tmp.path()).unwrap();
+        let db = tmp.path().join("memory.sqlite3");
+        let mut store = ObserverStore::open(&db).unwrap();
+        activate(&mut store, &scope);
+        let memories = MemoryStore::open(&db).unwrap();
+        batch(
+            &db,
+            &scope,
+            "old-feature",
+            "Use SQLite WAL for durable storage.",
+        );
+        store.enqueue(&scope, 20).unwrap();
+        switch(tmp.path(), "main");
+        let removed = std::process::Command::new("git")
+            .arg("-C")
+            .arg(tmp.path())
+            .args(["branch", "-D", "feature"])
+            .output()
+            .unwrap();
+        assert!(removed.status.success());
+        memories.status(&scope).unwrap();
+        let created = std::process::Command::new("git")
+            .arg("-C")
+            .arg(tmp.path())
+            .args(["branch", "feature"])
+            .output()
+            .unwrap();
+        assert!(created.status.success());
+        switch(tmp.path(), "feature");
+        assert!(store.claim(&scope, 30).unwrap().is_none());
+        batch(
+            &db,
+            &scope,
+            "new-feature",
+            "Use SQLite WAL for durable storage.",
+        );
+        let job = ready(&mut store, &scope);
+        assert!(job.payload.context.branch_generation > 0);
+        dispatch(&mut store, &scope, &job);
+        let saved = store
+            .complete(
+                &scope,
+                &job.id,
+                &job.claim_token,
+                &output(&job, "Use SQLite WAL for durable storage."),
+                &known_usage(),
+            )
+            .unwrap();
+        assert_eq!(saved.created_ids.len(), 1);
     }
 
     #[test]

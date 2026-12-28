@@ -90,9 +90,19 @@ pub struct SourceInput {
     pub evidence: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MemoryScope {
+    Branch,
+    Project,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SaveInput {
+    /// Omit for the active branch. Existing memories keep their scope on update.
+    #[serde(default)]
+    pub scope: Option<MemoryScope>,
     #[serde(default)]
     pub kind: MemoryKind,
     pub title: String,
@@ -120,6 +130,9 @@ pub struct MemoryEvidence {
 pub struct Memory {
     pub id: String,
     pub project_id: String,
+    pub branch: Option<String>,
+    #[serde(default)]
+    pub archived: bool,
     pub kind: MemoryKind,
     pub title: String,
     pub text: String,
@@ -144,6 +157,7 @@ pub struct Memory {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MemoryHit {
     pub id: String,
+    pub branch: Option<String>,
     pub kind: MemoryKind,
     pub title: String,
     pub excerpt: String,
@@ -167,6 +181,7 @@ pub struct MemoryStatus {
     pub project_id: String,
     pub root: String,
     pub scope_policy: String,
+    pub branch: Option<String>,
     pub active: u64,
     pub superseded: u64,
     pub forgotten: u64,

@@ -51,7 +51,7 @@ def installed_package(home, *, env=None, project=None):
         metadata = json.loads(metadata_path.read_bytes())
         require(metadata == json.loads((PACKAGE / "bin/runtime.json").read_bytes()) and metadata["schema_version"] == 2 and
                 metadata["version"] == manifest["version"] and metadata["worker_protocol"] == 2 and
-                metadata["memory_schema"] == 4 and metadata["context_schema"] == 1 and metadata["relay_abi"] == 1,
+                metadata["memory_schema"] == 5 and metadata["context_schema"] == 2 and metadata["relay_abi"] == 1,
                 "Installed runtime metadata mismatch")
         require(all(isinstance(metadata.get(key), str) and len(metadata[key]) == 64 and
                     all(c in "0123456789abcdef" for c in metadata[key]) for key in ("relay_sha256", "relay_source_sha256")) and

@@ -33,6 +33,7 @@ pub struct ScoredMemory {
 #[derive(Debug, Clone, Serialize)]
 pub struct IndexMemory {
     pub id: String,
+    pub branch: Option<String>,
     pub kind: MemoryKind,
     pub title: String,
     pub revision: u32,
@@ -332,7 +333,7 @@ fn file_candidates(conn: &Connection, scope: &Scope, query: &str) -> Result<Vec<
     }
     let paths = serde_json::to_string(&paths).map_err(|_| MemoryError::Storage)?;
     let mut statement = conn.prepare(
-        "SELECT m.id FROM memories m WHERE m.project_id=?1 AND m.state='active' AND
+        "SELECT m.id FROM visible_memories m WHERE m.project_id=?1 AND m.state='active' AND
          EXISTS (SELECT 1 FROM json_each(m.files) f,json_each(?2) p
                      WHERE instr(lower(replace(f.value,'\\','/')),p.value)>0)
          ORDER BY m.updated_at DESC,m.id LIMIT 32",
@@ -360,13 +361,14 @@ pub fn select(
     query: &str,
     limit: usize,
 ) -> Result<Vec<ScoredMemory>> {
+    super::branches::bind(conn, scope)?;
     check_limit(limit)?;
     let terms = query_terms(query);
     if terms.is_empty() {
         return Ok(Vec::new());
     }
     let mut statement = conn.prepare(
-        "SELECT m.id FROM memory_fts JOIN memories m ON m.id=memory_fts.memory_id
+        "SELECT m.id FROM memory_fts JOIN visible_memories m ON m.id=memory_fts.memory_id
          WHERE memory_fts MATCH ?1 AND m.project_id=?2 AND memory_fts.project_id=?2 AND m.state='active'
          ORDER BY bm25(memory_fts,0.0,0.0,4.0,1.0),m.updated_at DESC,m.id LIMIT ?3")?;
     let fts_ids = statement
@@ -468,8 +470,9 @@ pub(super) fn latest_pending(
     scope: &Scope,
     eligible: impl Fn(&Memory) -> bool,
 ) -> Result<Option<Memory>> {
+    super::branches::bind(conn, scope)?;
     let mut statement = conn.prepare(
-        "SELECT id FROM memories WHERE project_id=?1 AND state='active' AND kind='pending'
+        "SELECT id FROM visible_memories WHERE project_id=?1 AND state='active' AND kind='pending'
          ORDER BY updated_at DESC,rowid DESC LIMIT ?2",
     )?;
     let ids = statement.query_map(params![scope.id(), MAX_CANDIDATES as i64], |row| {
@@ -487,8 +490,9 @@ pub(super) fn latest_pending(
 
 /// Small recent-title index, separate from query-triggered detail retrieval.
 pub fn index(conn: &Connection, scope: &Scope, limit: usize) -> Result<Vec<IndexMemory>> {
+    super::branches::bind(conn, scope)?;
     check_limit(limit)?;
-    let mut statement = conn.prepare("SELECT id FROM memories WHERE project_id=?1 AND state='active' ORDER BY updated_at DESC,id LIMIT ?2")?;
+    let mut statement = conn.prepare("SELECT id FROM visible_memories WHERE project_id=?1 AND state='active' ORDER BY updated_at DESC,id LIMIT ?2")?;
     let ids = statement
         .query_map(params![scope.id(), limit as i64], |row| {
             row.get::<_, String>(0)
@@ -499,6 +503,7 @@ pub fn index(conn: &Connection, scope: &Scope, limit: usize) -> Result<Vec<Index
         if let Some(memory) = read_active_memory(conn, scope, &id)? {
             memories.push(IndexMemory {
                 id: memory.id,
+                branch: memory.branch,
                 kind: memory.kind,
                 title: memory.title,
                 revision: memory.revision,

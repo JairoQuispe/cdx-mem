@@ -22,7 +22,7 @@ from memory_protocol import (DEFAULT_BINARY, ROOT, McpClient, decode_result,
                              initialize_project, memory_record, require)
 
 PUBLIC = {"memory_save", "memory_search", "memory_timeline", "memory_get",
-          "memory_update", "memory_forget", "memory_status", "memory_related"}
+          "memory_update", "memory_forget", "memory_status", "memory_related", "memory_branches"}
 INTERNAL = {"capture_event", "hook_event"}
 
 
@@ -232,7 +232,7 @@ def protocol(binary, base):
         expect_error(connection, "memory_get", {"id": old["id"]})
         require(records(connection.call("memory_search", {"query": "Update race"})) == [], "Forgotten update resurfaced")
     return {"passed": True, "public_tools": sorted(PUBLIC), "concurrent_writer_ids": simultaneous,
-            "checks": ["initialization_state", "eight_public_tools", "hidden_capture", "typed_errors", "normalized_file_filter",
+            "checks": ["initialization_state", "nine_public_tools", "hidden_capture", "typed_errors", "normalized_file_filter",
                        "unix_second_bounds", "bounded_index", "anchor_timeline", "atomic_ordered_batch_get", "cross_project_denial",
                        "cursor_scope_and_filter_binding", "cursor_insertion_fence", "updates_and_forget_visible", "concurrent_idempotency", "reopen",
                        "same_connection_host_scope_switch", "invalid_metadata_and_argument_denial", "atomic_foreign_id_rejection",
@@ -261,7 +261,7 @@ class ProgressiveTrial(SessionTrial):
                     exposed.update(child["name"] for child in tool.get("tools", []))
                 elif tool.get("type") == "function" and tool.get("name", "").split("__")[-1] in PUBLIC:
                     exposed.add(tool["name"].split("__")[-1])
-            require(exposed == PUBLIC, "Actual provider catalog does not expose exactly eight public memory tools")
+            require(exposed == PUBLIC, "Actual provider catalog does not expose exactly nine public memory tools")
             if self.name != "writer":
                 require(not any(marker in json.dumps(request) for marker in self.private_markers), "Fresh reader contains the expected detail before retrieval")
         output = None
@@ -352,7 +352,7 @@ def mock_sessions(binary, base):
             "thread_ids": {name: row["thread_id"] for name, row in sessions.items()}, "selected_ids": trials["reader"].selected_ids,
             "checks": ["installed_package_unmodified", "new_reader_thread", "no_answer_in_reader_prompt", "actual_search_timeline_get_outputs",
                        "index_before_detail", "only_selected_details", "exact_final_from_mcp", "real_writer_provenance", "empty_and_other_project_controls",
-                       "eight_public_tools_in_real_request", "hidden_capture_not_in_real_request", "no_quota"]}
+                       "nine_public_tools_in_real_request", "hidden_capture_not_in_real_request", "no_quota"]}
 
 
 def main():

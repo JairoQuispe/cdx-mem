@@ -1,5 +1,6 @@
 //! Local, project-scoped memory. This module only accepts visible material
 //! explicitly supplied by its caller; it never reads conversation transcripts.
+pub mod branches;
 pub mod capture_model;
 pub mod capture_runtime;
 pub mod capture_store;

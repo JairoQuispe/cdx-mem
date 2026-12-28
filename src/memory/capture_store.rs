@@ -384,10 +384,7 @@ impl CaptureStore {
         ticket: Option<&super::lifecycle::ClientTicket>,
     ) -> Result<IngestReceipt> {
         self.conn.busy_timeout(Duration::from_millis(25))?;
-        let event = admitted(event)?;
-        let body = serde_json::to_string(&event).map_err(|_| MemoryError::Storage)?;
-        let fingerprint = blake3::hash(body.as_bytes());
-        let agent = event.agent_id.as_deref().unwrap_or("");
+        let mut event = admitted(event)?;
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -402,6 +399,13 @@ impl CaptureStore {
             event.agent_id.as_deref(),
             true,
         )?;
+        let git = super::branches::bind(&tx, scope)?;
+        event.branch = git.current;
+        event.branch_generation =
+            super::branches::generation(&tx, scope.id(), event.branch.as_deref())?;
+        let body = serde_json::to_string(&event).map_err(|_| MemoryError::Storage)?;
+        let fingerprint = blake3::hash(body.as_bytes());
+        let agent = event.agent_id.as_deref().unwrap_or("");
         let turn_identity =
             if ["UserPromptSubmit", "Stop", "SubagentStop"].contains(&event.kind.as_str()) {
                 event.turn_id.as_deref()
@@ -426,6 +430,17 @@ impl CaptureStore {
                 source.unwrap_or(&nonce).as_bytes(),
             ],
         );
+        if let Some(branch) = &event.branch {
+            id = opaque(
+                "evt",
+                &[
+                    id.as_bytes(),
+                    b"branch/v1",
+                    branch.as_bytes(),
+                    &event.branch_generation.to_le_bytes(),
+                ],
+            );
+        }
         let lookup = |id: &str| {
             tx.query_row(
                 "SELECT seq,fingerprint,redacted,job_id FROM capture_events WHERE id=?",
@@ -634,10 +649,14 @@ impl CaptureStore {
                 .collect::<std::result::Result<Vec<_>, _>>()?;
             let mut segment = Vec::new();
             for event in events {
-                if event.event.kind == "UserPromptSubmit"
-                    && segment
-                        .iter()
-                        .any(|event: &StoredEvent| event.event.kind == "UserPromptSubmit")
+                if !segment.is_empty()
+                    && (segment.first().is_some_and(|first: &StoredEvent| {
+                        first.event.branch != event.event.branch
+                            || first.event.branch_generation != event.event.branch_generation
+                    }) || (event.event.kind == "UserPromptSubmit"
+                        && segment
+                            .iter()
+                            .any(|e: &StoredEvent| e.event.kind == "UserPromptSubmit")))
                     && let Some(id) = Self::seal_segment(
                         conn,
                         project,
@@ -686,6 +705,17 @@ impl CaptureStore {
                 AND kind='UserPromptSubmit' AND seq<=? AND content_cleared=0 AND expires_at_ms>? AND turn_id IS ? ORDER BY seq DESC LIMIT 1",
                 params![project,closing.session_id,agent,cutoff,now,closing.turn_id],|row|Ok((row.get(0)?,row.get(1)?))).optional()?;
         }
+        let branch = events.first().and_then(|event| event.event.branch.clone());
+        let branch_generation = events
+            .first()
+            .map_or(0, |event| event.event.branch_generation);
+        if let Some((_, body)) = &prompt {
+            let source: CapturedEvent =
+                serde_json::from_str(body).map_err(|_| MemoryError::Storage)?;
+            if source.branch != branch || source.branch_generation != branch_generation {
+                prompt = None;
+            }
+        }
         let context_prompt = prompt
             .as_ref()
             .map(|(_, body)| {
@@ -719,6 +749,8 @@ impl CaptureStore {
             gaps.push("prior_events_in_another_batch".to_owned());
         }
         let mut context = BatchContext {
+            branch,
+            branch_generation,
             project_root: root.to_owned(),
             session_id: closing.session_id.clone(),
             agent_id: closing.agent_id.clone(),
@@ -979,6 +1011,8 @@ impl CaptureStore {
             // These fields select a trusted stored group. This boundary is never
             // inserted as an event and cannot impersonate an observed Stop.
             let boundary = CapturedEvent {
+                branch: None,
+                branch_generation: 0,
                 schema_version: 1,
                 kind: "Stop".to_owned(),
                 session_id: group.session,
@@ -1218,6 +1252,8 @@ impl CaptureStore {
             clean_id(agent)?;
         }
         let closing = CapturedEvent {
+            branch: None,
+            branch_generation: 0,
             schema_version: 1,
             kind: "SessionEnd".to_owned(),
             session_id: session_id.to_owned(),
@@ -1314,6 +1350,8 @@ mod tests {
 
     fn event(kind: &str, session: &str, turn: Option<&str>) -> CapturedEvent {
         CapturedEvent {
+            branch: None,
+            branch_generation: 0,
             schema_version: 1,
             kind: kind.to_owned(),
             session_id: session.to_owned(),

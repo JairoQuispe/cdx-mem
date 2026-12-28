@@ -33,7 +33,7 @@ function main() {
   const hex = /^[a-f0-9]{64}$/;
   if (meta.schema_version !== 2 || !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(meta.version) ||
       !hex.test(meta.sha256) || !hex.test(meta.relay_sha256) || !hex.test(meta.relay_source_sha256) ||
-      meta.worker_protocol !== 2 || ![3,4].includes(meta.memory_schema) || meta.context_schema !== 1 || meta.relay_abi !== 1 ||
+      meta.worker_protocol !== 2 || ![3,4,5].includes(meta.memory_schema) || ![1,2].includes(meta.context_schema) || meta.relay_abi !== 1 ||
       meta.relay_file !== 'relay-' + meta.relay_sha256.slice(0, 16) + '.dll' ||
       RUNTIME_BINDING !== meta.version + ':' + meta.sha256 + ':' + meta.relay_sha256) throw new Error('invalid_runtime_metadata');
   const home = path.resolve(process.env.CODEX_HOME || path.join(process.env.USERPROFILE || '', '.codex'));

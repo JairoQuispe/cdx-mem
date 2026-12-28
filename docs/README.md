@@ -16,9 +16,13 @@ El nombre actual es `cdx-mem`. Los informes JSON, las rutas de artefactos congel
 
 La regresión de compatibilidad se ejecuta con `py -3.13 -B tests/memory_rename.py --previous-binary RUTA_AL_EJECUTABLE_ANTERIOR --artifacts CARPETA_NUEVA`. Usa un perfil temporal para comprobar los IDs, la idempotencia, los enlaces existentes, las variables antiguas, las exclusiones de captura y el bloqueo de clientes previos durante el mantenimiento.
 
+## Memory Branches en 0.9.0
+
+[Contrato vigente](reference/branches-contract.md). La memoria combina la rama activa con el ámbito compartido. La promoción conserva versiones y el archivado de ramas eliminadas conserva el historial. Memoria schema 5, contexto 2 y nueve herramientas públicas.
+
 ## Memory Checkpoint en 0.8.0
 
-La [guía de uso](../README.md#retomar-el-trabajo-con-memory-checkpoint) describe la consolidación explícita por MCP. [El contrato de contexto](reference/context-contract.md#continuidad-entre-sesiones-en-080) cubre la invocación corta y la prioridad de pendientes. Se mantienen el esquema de memoria 4, el contexto 1 y las ocho herramientas públicas. Vuelve a compilar si cambias el `SKILL.md` de `memory-checkpoint` porque el hook usa la misma guía integrada en el ejecutable.
+La [guía de uso](../README.md#retomar-el-trabajo-con-memory-checkpoint) describe la consolidación explícita por MCP. [El contrato de contexto](reference/context-contract.md#continuidad-entre-sesiones-en-080) cubre la invocación corta y la prioridad de pendientes. Ese hito mantuvo memoria 4 y contexto 1. La versión 0.9 añade los ámbitos de rama descritos arriba. Vuelve a compilar si cambias el `SKILL.md` de `memory-checkpoint` porque el hook usa la misma guía integrada en el ejecutable.
 
 ## Antecedentes
 
@@ -26,13 +30,13 @@ cdx-mem 0.7.0 añade búsqueda híbrida FTS5 y grafo sobre el paquete 0.6, que i
 
 ## Grafo de memoria de 0.7
 
-[Contrato actual](reference/graph-contract.md): conceptos y dependencias explícitas, archivos indexados automáticamente, búsqueda híbrida y `memory_related` con caminos acotados. Memoria SQLite schema 4; las evidencias de fases anteriores se conservan como históricas. El contexto automático sigue siendo léxico.
+[Contrato actual](reference/graph-contract.md): conceptos y dependencias explícitas, archivos indexados automáticamente, búsqueda híbrida y `memory_related` con caminos acotados. Memoria SQLite schema 5 en 0.9.0; las evidencias de fases anteriores se conservan como históricas. El contexto automático sigue siendo léxico.
 
 ## Paquete y gestión de fase 6
 
 La [validación de fase 7](history/fase7-memoria.md) añade 206 pruebas Rust, nueve grupos lifecycle por CLI/backend y comprobación real del detalle automático desde el compositor de escritorio sobre el core `da26269e`. Sus métricas distinguen handlers de hooks, arranque completo, recuperación léxica y costes desconocidos; no se acredita ahorro ni recuperación semántica general.
 
-`build.ps1` compila memoria. `build.ps1 -BinaryPath RUTA` permite empaquetar un ejecutable 0.8 ya revisado sin ejecutar Cargo. `bin/runtime.json` schema 2 vincula versión, SHA256 completo del ejecutable, DLL del relay y fuente. El launcher estable `bin/cdx-mem.ps1` verifica esa identidad y ejecuta una copia inmutable fuera de la caché, bajo `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/cdx-mem.exe`, con `relay-<sha16>.dll` en el mismo directorio. La DLL .NET Framework se compila durante el build con Windows PowerShell 5.1 y el arranque solo la carga. La compatibilidad declarada es worker 2, memoria 4, contexto 1 y lifecycle 1.
+`build.ps1` compila memoria. `build.ps1 -BinaryPath RUTA` permite empaquetar un ejecutable 0.8 ya revisado sin ejecutar Cargo. `bin/runtime.json` schema 2 vincula versión, SHA256 completo del ejecutable, DLL del relay y fuente. El launcher estable `bin/cdx-mem.ps1` verifica esa identidad y ejecuta una copia inmutable fuera de la caché, bajo `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/cdx-mem.exe`, con `relay-<sha16>.dll` en el mismo directorio. La DLL .NET Framework se compila durante el build con Windows PowerShell 5.1 y el arranque solo la carga. La compatibilidad declarada es worker 2, memoria 5, contexto 2 y lifecycle 1.
 
 `build.ps1 -Test` compila el auxiliar `examples/memory-token-counts.rs` para medir los catálogos con `o200k_base`. Para ejecutar `tests/memory_schema_cost.py` por separado, compílalo antes con `cargo build --release --locked --example memory-token-counts`. El auxiliar no se distribuye con el plugin.
 
@@ -64,7 +68,7 @@ Los límites predeterminados son cuatro despachos por hora/proyecto, 18.000 cara
 
 ## Acceso progresivo y evidencia de fase 3
 
-Las ocho herramientas públicas son `memory_related`, `memory_search`, `memory_timeline`, `memory_get`, `memory_save`, `memory_update`, `memory_forget` y `memory_status`. `capture_event` está reservada a hooks y no aparece en los catálogos recibidos por el proveedor, tampoco en el ensayo Code Mode. Las fechas de recuerdos usan segundos Unix `[since,until)`; las de captura mantienen milisegundos. Los intervalos continúan con `cursor` y `limit`, sin repetir filtros. El detalle conjunto acepta de uno a cinco IDs únicos y devuelve todos o un error sin cuerpos parciales.
+Las nueve herramientas públicas son `memory_branches`, `memory_related`, `memory_search`, `memory_timeline`, `memory_get`, `memory_save`, `memory_update`, `memory_forget` y `memory_status`. `capture_event` está reservada a hooks y no aparece en los catálogos recibidos por el proveedor, tampoco en el ensayo Code Mode. Las fechas de recuerdos usan segundos Unix `[since,until)`; las de captura mantienen milisegundos. Los intervalos continúan con `cursor` y `limit`, sin repetir filtros. El detalle conjunto acepta de uno a cinco IDs únicos y devuelve todos o un error sin cuerpos parciales.
 
 [Contratos](reference/contracts.schema.json) documenta también el máximo combinado de 7.500 caracteres visibles de un recuerdo y las claves de idempotencia no vacías. Las restricciones se validan en Rust aunque Codex transforme el schema que expone al proveedor. `memory_status` distingue cola preparada, observador deshabilitado y consumo no medido.
 

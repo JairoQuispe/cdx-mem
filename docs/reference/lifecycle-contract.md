@@ -1,6 +1,6 @@
-# Ciclo de vida de cdx-mem 0.7.0
+# Ciclo de vida de cdx-mem 0.9.0
 
-Contrato de la versión 0.7 con memoria schema 4. El [contrato del grafo](graph-contract.md) documenta la migración y sus pruebas. Las evidencias de fase 6 corresponden al ciclo de vida anterior 0.6. La validación integrada se registra por
+Contrato de la versión 0.9 con memoria schema 5 y contexto 2. El [contrato de ramas](branches-contract.md) cubre los nuevos ámbitos. El [contrato del grafo](graph-contract.md) documenta la migración y sus pruebas. Las evidencias de fase 6 corresponden al ciclo de vida anterior 0.6. La validación integrada se registra por
 separado en el informe de fase 6; este documento no la acredita por sí mismo.
 Las pruebas propias del relay de Windows PowerShell 5.1 y del bootstrap Node verificaron 900.000 bytes
 UTF-8, stderr, argumentos, código de salida, proyecto original y eliminación de
@@ -9,21 +9,21 @@ la caché mientras el proceso seguía abierto.
 ## Paquete y ejecución
 
 `build.ps1` prepara memoria.
-`build.ps1 -BinaryPath RUTA` empaqueta un ejecutable 0.7.0 ya compilado,
+`build.ps1 -BinaryPath RUTA` empaqueta un ejecutable 0.9.0 ya compilado,
 sin ejecutar Cargo. Sin esa opción lo compila. `-Test` ejecuta comprobaciones
 adicionales; no acredita por adelantado sus resultados.
 
 El paquete contiene `bin/cdx-mem.ps1`, `bin/cdx-mem.cjs`, metadatos en `bin/runtime.json` y
-el ejecutable y el relay en `bin/runtime/0.7.0-<primeros16SHA256>/`:
+el ejecutable y el relay en `bin/runtime/0.9.0-<primeros16SHA256>/`:
 
 ```json
 {
   "schema_version": 2,
-  "version": "0.7.0",
+  "version": "0.9.0",
   "sha256": "SHA256_COMPLETO_DE_64_HEXADECIMALES",
   "worker_protocol": 2,
-  "memory_schema": 4,
-  "context_schema": 1,
+  "memory_schema": 5,
+  "context_schema": 2,
   "relay_abi": 1,
   "relay_file": "relay-<primeros16SHA256_DLL>.dll",
   "relay_sha256": "SHA256_COMPLETO_DE_LA_DLL",
@@ -114,7 +114,7 @@ bloquea todas las mutaciones de MCP y hooks.
 
 ## Generaciones, migración y purga
 
-Compatibilidad declarada: worker 2, memoria 3, contexto 1 y lifecycle 1.
+La compatibilidad declarada es worker 2, memoria 5, contexto 2 y lifecycle 1.
 Mantenimiento y activación cambian generaciones. Una conexión MCP vieja debe
 reconectarse; no sigue vigente por tener un proceso vivo. Antes de actualizar
 desde 0.5 hay que cerrar sus conversaciones/MCP: esa versión no conoce el gate
@@ -170,3 +170,7 @@ Fuentes: [CLI 0.174](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs
 [caché y reemplazo nativo](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/core-plugins/src/store.rs),
 [paquetes](https://developers.openai.com/plugins/build/plugins) y
 [confianza de hooks](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks).
+
+## Compatibilidad de 0.9.0
+
+Memory Branches eleva memoria a schema 5 y contexto a 2. La actualización asistida conserva los recuerdos previos como compartidos y mantiene IDs, FTS y grafo. Los clientes anteriores deben cerrarse antes de migrar. La compatibilidad con memoria 3/4 y contexto 1 en los launchers permite gestionar paquetes anteriores durante la actualización.

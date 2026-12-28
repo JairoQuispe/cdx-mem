@@ -76,6 +76,7 @@ pub enum ObserverFailure {
     Budget,
     InvalidOutput,
     InvalidEvidence,
+    BranchChanged,
     Provider,
     Unknown,
 }
@@ -89,6 +90,7 @@ impl ObserverFailure {
             Self::Budget => "budget",
             Self::InvalidOutput => "invalid_output",
             Self::InvalidEvidence => "invalid_evidence",
+            Self::BranchChanged => "branch_changed",
             Self::Provider => "provider",
             Self::Unknown => "unknown",
         }

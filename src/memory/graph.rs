@@ -172,8 +172,8 @@ pub(super) fn index_memory(
     for relation in relations {
         let target: Option<String> = conn
             .query_row(
-                "SELECT root_id FROM memories WHERE project_id=? AND id=? AND state='active'",
-                params![project, relation.memory_id],
+                "SELECT root_id FROM visible_memories WHERE project_id=? AND id=? AND state='active' AND (branch IS NULL OR branch=(SELECT branch FROM memories WHERE id=?))",
+                params![project, relation.memory_id, id],
                 |r| r.get(0),
             )
             .optional()?;
@@ -269,7 +269,7 @@ impl<'a> Walk<'a> {
             return Ok(());
         }
         let active: bool = self.conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM memories WHERE project_id=? AND id=? AND state='active')",
+            "SELECT EXISTS(SELECT 1 FROM visible_memories WHERE project_id=? AND id=? AND state='active')",
             params![self.scope.id(), id],
             |r| r.get(0),
         )?;
@@ -300,7 +300,7 @@ impl<'a> Walk<'a> {
             self.result.truncated = true;
             return Ok(());
         }
-        let mut statement = self.conn.prepare("SELECT memory_id FROM graph_memberships WHERE project_id=? AND kind=? AND name=? ORDER BY memory_id LIMIT ?")?;
+        let mut statement = self.conn.prepare("SELECT g.memory_id FROM graph_memberships g JOIN visible_memories m ON m.id=g.memory_id WHERE g.project_id=? AND g.kind=? AND g.name=? AND m.state='active' ORDER BY g.memory_id LIMIT ?")?;
         let ids = statement
             .query_map(
                 params![self.scope.id(), kind, name, self.remaining() as i64],
@@ -329,11 +329,11 @@ impl<'a> Walk<'a> {
     fn neighbors(&mut self, id: &str, path: &[GraphStep]) -> Result<()> {
         for (sql, direction) in [
             (
-                "SELECT t.id,l.kind FROM graph_relations l JOIN memories t ON t.project_id=l.project_id AND t.root_id=l.target_root_id AND t.state='active' WHERE l.project_id=?1 AND l.memory_id=?2 ORDER BY l.target_root_id,l.kind LIMIT ?3",
+                "SELECT t.id,l.kind FROM graph_relations l JOIN visible_memories t ON t.project_id=l.project_id AND t.root_id=l.target_root_id AND t.state='active' WHERE l.project_id=?1 AND l.memory_id=?2 ORDER BY l.target_root_id,l.kind LIMIT ?3",
                 "outgoing",
             ),
             (
-                "SELECT l.memory_id,l.kind FROM graph_relations l WHERE l.project_id=?1 AND l.target_root_id=(SELECT root_id FROM memories WHERE project_id=?1 AND id=?2 AND state='active') ORDER BY l.memory_id,l.kind LIMIT ?3",
+                "SELECT l.memory_id,l.kind FROM graph_relations l JOIN visible_memories m ON m.id=l.memory_id AND m.state='active' WHERE l.project_id=?1 AND l.target_root_id=(SELECT root_id FROM visible_memories WHERE project_id=?1 AND id=?2 AND state='active') ORDER BY l.memory_id,l.kind LIMIT ?3",
                 "incoming",
             ),
         ] {
@@ -434,6 +434,7 @@ impl MemoryStore {
         if !self.ticket.in_connection(&tx, scope, false)? {
             return Ok(RelatedResult::default());
         }
+        crate::memory::branches::bind(&tx, scope)?;
         let filter = MemoryFilter::default();
         let mut walk = Walk::new(&tx, scope, &filter, depth, limit);
         if let Some(id) = &request.id {

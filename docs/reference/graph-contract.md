@@ -1,5 +1,7 @@
 # Memoria híbrida de cdx-mem 0.7.0
 
+En 0.9.0 rige además el [contrato de ramas](branches-contract.md), con memoria schema 5. Los recorridos filtran las ramas antes de sus límites de trabajo. Los recuerdos compartidos solo pueden declarar relaciones hacia otros compartidos.
+
 La búsqueda pública conserva FTS5 y su orden de relevancia. Añade un índice
 separado de recuerdos relacionados por archivos, conceptos o relaciones explícitas,
 con un camino que explica cada conexión. La CLI y MCP comparten la implementación.
@@ -139,9 +141,9 @@ actuales. La expansión del grafo ocurre en la búsqueda explícita y en
 
 ## Construcción y comprobación
 
-El paquete es 0.7.0, memoria schema 4, worker 2 y contexto 1. Los launchers y el
-gestor siguen reconociendo metadata de memoria 3 para la gestión de paquetes 0.6,
-y la nueva construcción publica schema 4. La actualización de la instalación
+El paquete es 0.9.0, memoria schema 5, worker 2 y contexto 2. Los launchers y el
+gestor siguen reconociendo metadata de memoria 3/4 para gestionar paquetes anteriores,
+y la nueva construcción publica schema 5. La actualización de la instalación
 activa se hace con `manage-memory.ps1 -Action Update` después de cerrar las
 conversaciones que deban reconectarse; compilar no actualiza la caché instalada.
 

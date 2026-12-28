@@ -24,7 +24,7 @@ from memory_worker import worker_state
 CANARIES = ("NATIVE_USER_CONFIG_CANARY", "NATIVE_PLUGIN_CONTEXT_CANARY", "NATIVE_MEMORY_CANARY", "NATIVE_INLINE_HOOK_CANARY")
 TRANSPORT_HEADER = "X-Evaluation-Transport-Canary"
 TRANSPORT_VALUE = "NATIVE_PROVIDER_HEADER_PRESERVED"
-PUBLIC_MEMORY = {"memory_search", "memory_timeline", "memory_get", "memory_save", "memory_update", "memory_forget", "memory_status"}
+PUBLIC_MEMORY = {"memory_search", "memory_timeline", "memory_get", "memory_save", "memory_update", "memory_forget", "memory_status", "memory_branches", "memory_related"}
 NATIVE_RESOURCE_BROKERS = {"list_mcp_resources", "list_mcp_resource_templates", "read_mcp_resource"}
 
 

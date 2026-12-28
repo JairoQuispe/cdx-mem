@@ -9,6 +9,7 @@ cargo fmt --check
 cargo test --release --locked --all-targets
 py -3 -B tests/memory_protocol.py
 py -3 -B tests/memory_graph.py
+py -3 -B tests/memory_branches.py
 py -3 -B tests/memory_retrieval_corpus.py --artifacts target/retrieval-check
 py -3 -B tests/memory_package.py
 ```
@@ -22,3 +23,5 @@ Las pruebas unitarias Rust usan un inventario de procesos propio de cada hilo, v
 La CLI y el paquete siguen enumerando los procesos reales del sistema. Las pruebas integradas de actualización y purga conservan el rechazo de clientes antiguos o no atribuibles; ejecútalas sin otras instancias de memoria incompatibles abiertas. El aislamiento de las pruebas unitarias no desactiva esa protección en el ejecutable distribuido.
 
 La [validación de lifecycle y GUI](../docs/testing/lifecycle-and-gui.md) registra los 18 grupos nativos aprobados de la versión 0.8.0, las pruebas manuales de escritorio y la limpieza de las fixtures. Distingue la resolución de skills de la GUI de la ruta literal del hook, comprobada por la suite nativa de contexto.
+
+Memory Branches se comprueba con Git real, MCP vivo, CLI y hooks en proyectos desechables. La suite cubre cambio de rama, ámbito compartido, grafo, cursores, promoción, archivos históricos, olvido, refs empaquetadas, HEAD separado y worktrees. Las pruebas Rust cubren la migración desde schema 4, su rollback y los cambios de rama durante la extracción del observador. No consume cuota de modelos.

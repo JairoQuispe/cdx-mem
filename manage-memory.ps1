@@ -78,8 +78,8 @@ function Get-PackageRuntime {
     $taskManifest = Get-Content -LiteralPath (Join-Path $Package '.codex-plugin/plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskMeta = Get-Content -LiteralPath (Join-Path $Package 'bin/runtime.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($taskManifest.name -ne 'cdx-mem' -or $taskManifest.version -ne $taskMeta.version -or
-        $taskMeta.schema_version -notin @(1,2) -or $taskMeta.worker_protocol -ne 2 -or $taskMeta.memory_schema -notin @(3,4) -or
-        $taskMeta.context_schema -ne 1 -or $taskMeta.version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$' -or
+        $taskMeta.schema_version -notin @(1,2) -or $taskMeta.worker_protocol -ne 2 -or $taskMeta.memory_schema -notin @(3,4,5) -or
+        $taskMeta.context_schema -notin @(1,2) -or $taskMeta.version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$' -or
         $taskMeta.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'invalid_package_metadata' }
     $taskDigest = ([string]$taskMeta.sha256).ToLowerInvariant()
     $taskId = [string]$taskMeta.version + '-' + $taskDigest.Substring(0,16)

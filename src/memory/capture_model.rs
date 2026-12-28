@@ -13,11 +13,19 @@ fn legacy_gaps() -> Vec<String> {
     vec!["legacy_snapshot_completeness_unknown".to_owned()]
 }
 
+fn zero(value: &i64) -> bool {
+    *value == 0
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapturedEvent {
     #[serde(default = "version")]
     pub schema_version: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(default, skip_serializing_if = "zero")]
+    pub branch_generation: i64,
     pub kind: String,
     pub session_id: String,
     #[serde(default)]
@@ -75,6 +83,10 @@ pub struct BatchBudget {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BatchContext {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(default, skip_serializing_if = "zero")]
+    pub branch_generation: i64,
     pub project_root: String,
     pub session_id: String,
     pub agent_id: Option<String>,

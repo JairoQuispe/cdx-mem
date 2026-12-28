@@ -1,5 +1,9 @@
 # Recuperación y contexto automático
 
+## Ámbitos de rama en 0.9.0
+
+[Memory Branches](branches-contract.md) se aplica a todas las selecciones siguientes. Solo entran recuerdos compartidos o de la rama actual, sin archivar. El estado de contexto pasa a versión 2. Al cambiar de rama se abre una época y se retiran las selecciones anteriores del actor para impedir su reinyección. El contexto ya recibido por el modelo permanece en el historial del hilo.
+
 ## Continuidad entre sesiones en 0.8.0
 
 El agente principal ejecuta [Memory Checkpoint](../../plugins/cdx-mem/skills/memory-checkpoint/SKILL.md) bajo petición explícita. El nombre completo de la skill es `$cdx-mem:memory-checkpoint`. Cuando la primera palabra del mensaje original es exactamente `$memory-checkpoint`, `UserPromptSubmit` entrega la guía estática compilada desde esa misma skill. Ese turno omite la selección léxica automática. No se interpola texto del usuario en la guía ni se registran entregas de recuerdos por cargarla. Si la guía supera el presupuesto, el hook indica cómo invocarla por su nombre completo. Se mantienen las exclusiones, la deduplicación y los controles de activación.

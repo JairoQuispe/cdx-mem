@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS context_meta(id INTEGER PRIMARY KEY CHECK(id=1),versi
 CREATE TABLE IF NOT EXISTS context_sessions(
  project_id TEXT NOT NULL REFERENCES projects(id),session_id TEXT NOT NULL,agent_id TEXT NOT NULL,
  epoch INTEGER NOT NULL CHECK(epoch>0),compact_phase TEXT NOT NULL,compact_turn TEXT,
- last_start_source TEXT,last_query_hash BLOB,last_seen_ms INTEGER NOT NULL,closed_at_ms INTEGER,
+ last_start_source TEXT,last_query_hash BLOB,memory_branch TEXT,branch_generation INTEGER NOT NULL DEFAULT 0,last_seen_ms INTEGER NOT NULL,closed_at_ms INTEGER,
  PRIMARY KEY(project_id,session_id,agent_id)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS context_events(
  project_id TEXT NOT NULL,session_id TEXT NOT NULL,agent_id TEXT NOT NULL,epoch INTEGER NOT NULL,
@@ -141,17 +141,21 @@ fn initialize_connection(mut conn: Connection) -> Result<Connection> {
             })
             .optional()
             .map_err(|_| MemoryError::UnsupportedSchema)?;
-        if version != Some(1) {
+        if !matches!(version, Some(1 | 2)) {
             return Err(MemoryError::UnsupportedSchema);
+        }
+        if version == Some(1) {
+            tx.execute_batch("ALTER TABLE context_sessions ADD COLUMN memory_branch TEXT; ALTER TABLE context_sessions ADD COLUMN branch_generation INTEGER NOT NULL DEFAULT 0")?;
+            tx.execute("UPDATE context_meta SET version=2 WHERE id=1", [])?;
         }
     }
     tx.execute_batch(SCHEMA)
         .map_err(|_| MemoryError::UnsupportedSchema)?;
     tx.execute(
-        "INSERT OR IGNORE INTO context_meta(id,version) VALUES(1,1)",
+        "INSERT OR IGNORE INTO context_meta(id,version) VALUES(1,2)",
         [],
     )?;
-    tx.prepare("SELECT epoch,compact_phase,compact_turn,last_start_source,last_query_hash,last_seen_ms,closed_at_ms FROM context_sessions LIMIT 0").map_err(|_|MemoryError::UnsupportedSchema)?;
+    tx.prepare("SELECT epoch,compact_phase,compact_turn,last_start_source,last_query_hash,memory_branch,branch_generation,last_seen_ms,closed_at_ms FROM context_sessions LIMIT 0").map_err(|_|MemoryError::UnsupportedSchema)?;
     tx.prepare("SELECT epoch,event_key,kind,at_ms FROM context_events LIMIT 0")
         .map_err(|_| MemoryError::UnsupportedSchema)?;
     tx.prepare(
@@ -167,6 +171,8 @@ struct Session {
     epoch: i64,
     phase: String,
     compact_turn: Option<String>,
+    branch: Option<String>,
+    branch_generation: i64,
 }
 fn hash_event(parts: &[&str]) -> Vec<u8> {
     let mut hash = blake3::Hasher::new();
@@ -186,7 +192,7 @@ fn block(scope: &Scope, epoch: i64, mode: &str, memories: &[Value]) -> String {
 }
 fn metadata(memory: &Memory) -> Value {
     json!({"id":memory.id,"revision":memory.revision,"kind":memory.kind,"title":memory.title,
-        "source_session":memory.source.as_ref().and_then(|source|source.session_id.as_deref())})
+        "branch":memory.branch,"source_session":memory.source.as_ref().and_then(|source|source.session_id.as_deref())})
 }
 fn fits(block: &str, budget: usize) -> bool {
     block.len() <= 16 * 1024 && approximate_tokens(block) <= budget
@@ -228,7 +234,7 @@ pub fn status(db: &Path, scope: &Scope) -> Result<Value> {
         |r| r.get(0),
     )?;
     Ok(
-        json!({"schema_version":1,"project_id":scope.id(),"policy":policy,"enabled":reason.is_none(),"effective_enabled":reason.is_none(),"reason":reason,
+        json!({"schema_version":2,"project_id":scope.id(),"policy":policy,"enabled":reason.is_none(),"effective_enabled":reason.is_none(),"reason":reason,
         "sessions":sessions,"events":events,"deliveries":deliveries,"last_epoch":last_epoch,"token_estimation":"characters_div_3",
         "query_text_persisted":false,"delivery_semantics":"flush_before_commit_no_host_ack","event_retention_hours":24,"session_retention_days":30}),
     )
@@ -254,7 +260,7 @@ fn previous(
             continue;
         }
         let mut current = conn.prepare(
-            "SELECT id FROM memories WHERE project_id=? AND root_id=? AND state='active' LIMIT 2",
+            "SELECT id FROM visible_memories WHERE project_id=? AND root_id=? AND state='active' LIMIT 2",
         )?;
         let ids = current
             .query_map(params![scope.id(), root], |row| row.get::<_, String>(0))?
@@ -349,7 +355,7 @@ fn suspend_existing(db: &Path, scope: &Scope, bytes: &[u8]) -> Result<()> {
             r.get(0)
         })
         .optional()?;
-    if version != Some(1) {
+    if !matches!(version, Some(1 | 2)) {
         return Err(MemoryError::UnsupportedSchema);
     }
     tx.execute("UPDATE context_sessions SET epoch=epoch+1,compact_phase='disabled',compact_turn=NULL,last_seen_ms=? WHERE project_id=? AND session_id=? AND agent_id=? AND compact_phase!='disabled' AND epoch<9223372036854775807",params![now_ms(),scope.id(),identity.session_id,identity.agent_id.as_deref().unwrap_or("")])?;
@@ -498,11 +504,27 @@ fn handle_with_switches(
         tx.commit()?;
         return Ok(());
     }
+    let git = super::branches::bind(&tx, scope)?;
     let now = now_ms();
     prune(&tx, scope, session_id, agent, now)?;
     tx.execute("INSERT INTO projects(id,root,scope_policy,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING",params![scope.id(),scope.root().to_string_lossy(),scope.policy(),now/1000])?;
     tx.execute("INSERT INTO context_sessions(project_id,session_id,agent_id,epoch,compact_phase,last_seen_ms) VALUES(?,?,?,1,'idle',?) ON CONFLICT(project_id,session_id,agent_id) DO NOTHING",params![scope.id(),session_id,agent,now])?;
-    let mut session = tx.query_row("SELECT epoch,compact_phase,compact_turn FROM context_sessions WHERE project_id=? AND session_id=? AND agent_id=?",params![scope.id(),session_id,agent],|row|Ok(Session{epoch:row.get(0)?,phase:row.get(1)?,compact_turn:row.get(2)?}))?;
+    let mut session = tx.query_row("SELECT epoch,compact_phase,compact_turn,memory_branch,branch_generation FROM context_sessions WHERE project_id=? AND session_id=? AND agent_id=?",params![scope.id(),session_id,agent],|row|Ok(Session{epoch:row.get(0)?,phase:row.get(1)?,compact_turn:row.get(2)?,branch:row.get(3)?,branch_generation:row.get(4)?}))?;
+    let branch_generation = super::branches::generation(&tx, scope.id(), git.current.as_deref())?;
+    if session.branch != git.current || session.branch_generation != branch_generation {
+        session.epoch = session.epoch.checked_add(1).ok_or(MemoryError::Conflict)?;
+        session.phase = "idle".into();
+        session.compact_turn = None;
+        tx.execute(
+            "DELETE FROM context_deliveries WHERE project_id=? AND session_id=? AND agent_id=?",
+            params![scope.id(), session_id, agent],
+        )?;
+        tx.execute(
+            "DELETE FROM context_events WHERE project_id=? AND session_id=? AND agent_id=?",
+            params![scope.id(), session_id, agent],
+        )?;
+        tx.execute("UPDATE context_sessions SET memory_branch=?,branch_generation=? WHERE project_id=? AND session_id=? AND agent_id=?",params![git.current,branch_generation,scope.id(),session_id,agent])?;
+    }
     if let Some(key) = &key {
         let epoch_specific = event.kind == "UserPromptSubmit" || event.kind == "PostToolUse";
         let seen: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM context_events WHERE project_id=? AND session_id=? AND agent_id=? AND event_key=? AND (?=0 OR epoch=?))",params![scope.id(),session_id,agent,key,epoch_specific,session.epoch],|r|r.get(0))?;
@@ -789,6 +811,53 @@ mod tests {
         f.config(json!({"context":{"enabled":false}}));
         assert!(f.deliver(f.prompt(prompt, "disabled")).is_none());
     }
+    #[test]
+    fn context_v1_migrates_without_losing_existing_deliveries() {
+        let f = Fixture::new();
+        let memory = f.save("Legacy title", "Legacy visible evidence.");
+        let conn = Connection::open(&f.db).unwrap();
+        let legacy = SCHEMA.replace(
+            "memory_branch TEXT,branch_generation INTEGER NOT NULL DEFAULT 0,",
+            "",
+        );
+        conn.execute_batch(&legacy).unwrap();
+        conn.execute("INSERT INTO context_meta VALUES(1,1)", [])
+            .unwrap();
+        conn.execute("INSERT INTO context_sessions(project_id,session_id,agent_id,epoch,compact_phase,last_seen_ms) VALUES(?,'legacy-session','',7,'idle',?)",params![f.scope.id(),now_ms()]).unwrap();
+        conn.execute("INSERT INTO context_deliveries(project_id,session_id,agent_id,epoch,memory_id,revision,root_id,detail,at_ms) VALUES(?1,'legacy-session','',7,?2,1,?2,1,?3)",params![f.scope.id(),memory.id,now_ms()]).unwrap();
+        drop(conn);
+        assert!(
+            f.deliver(f.event("SessionStart"))
+                .unwrap()
+                .contains("Legacy title")
+        );
+        let conn = Connection::open(&f.db).unwrap();
+        assert_eq!(
+            conn.query_row("SELECT version FROM context_meta WHERE id=1", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            2
+        );
+        assert_eq!(
+            conn.query_row(
+                "SELECT epoch FROM context_sessions WHERE session_id='legacy-session'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            7
+        );
+        assert_eq!(
+            conn.query_row(
+                "SELECT COUNT(*) FROM context_deliveries WHERE session_id='legacy-session'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            1
+        );
+    }
+
     #[test]
     fn startup_reserves_one_title_for_the_latest_visible_pending() {
         let f = Fixture::new();
@@ -1231,7 +1300,7 @@ mod tests {
                 .iter()
                 .any(|column| column == "query" || column == "text" || column == "body")
         );
-        conn.execute("UPDATE context_meta SET version=2", [])
+        conn.execute("UPDATE context_meta SET version=3", [])
             .unwrap();
         assert!(matches!(
             status(&f.db, &f.scope),

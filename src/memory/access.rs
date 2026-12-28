@@ -28,7 +28,7 @@ const FILTER:&str="m.state='active' AND m.project_id=:scope
  ) SELECT 1 FROM refs WHERE path=:file))";
 
 const HIT_COLUMNS: &str =
-    "m.id,m.kind,m.title,substr(m.text,1,321),m.created_at,m.revision,s.session_id";
+    "m.id,m.kind,m.title,substr(m.text,1,321),m.created_at,m.revision,s.session_id,m.branch";
 
 pub(super) fn normalize_filter(filter: &MemoryFilter) -> Result<MemoryFilter> {
     if filter.since.is_some_and(|v| v < 0)
@@ -87,6 +87,7 @@ fn hit_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<MemoryHit> {
     let excerpt = truncate_chars(&excerpt, 320);
     Ok(MemoryHit {
         id: row.get(0)?,
+        branch: row.get(7)?,
         kind,
         title: title.clone(),
         excerpt: excerpt.clone(),
@@ -104,7 +105,7 @@ pub(super) fn filtered_hit(
     filter: &MemoryFilter,
 ) -> Result<Option<MemoryHit>> {
     let sql = format!(
-        "SELECT {HIT_COLUMNS} FROM memories m LEFT JOIN memory_sources s ON s.memory_id=m.id WHERE m.id=:id AND {FILTER}"
+        "SELECT {HIT_COLUMNS} FROM visible_memories m LEFT JOIN memory_sources s ON s.memory_id=m.id WHERE m.id=:id AND {FILTER}"
     );
     Ok(conn
         .query_row(
@@ -140,8 +141,8 @@ fn search_rows(
         return Ok(Vec::new());
     }
     let expression = words.join(" OR ");
-    let sql=format!("SELECT m.id,m.kind,m.title,snippet(memory_fts,3,'','',' … ',24),m.created_at,m.revision,s.session_id
-        FROM memory_fts JOIN memories m ON m.id=memory_fts.memory_id LEFT JOIN memory_sources s ON s.memory_id=m.id
+    let sql=format!("SELECT m.id,m.kind,m.title,snippet(memory_fts,3,'','',' … ',24),m.created_at,m.revision,s.session_id,m.branch
+        FROM memory_fts JOIN visible_memories m ON m.id=memory_fts.memory_id LEFT JOIN memory_sources s ON s.memory_id=m.id
         WHERE memory_fts MATCH :query AND {FILTER} ORDER BY bm25(memory_fts,0.0,0.0,4.0,1.0),m.created_at DESC,m.id LIMIT :limit");
     let mut statement = conn.prepare(&sql)?;
     Ok(statement.query_map(named_params!{":query":expression,":scope":scope.id(),":kind":filter.kind.map(MemoryKind::as_str),
@@ -154,6 +155,8 @@ fn search_rows(
 struct PageCursor {
     version: u8,
     project: String,
+    #[serde(default)]
+    branch: Option<String>,
     filter: MemoryFilter,
     fence: i64,
     last_at: i64,
@@ -181,6 +184,7 @@ fn decode_cursor(value: &str, scope: &Scope) -> Result<PageCursor> {
     let cursor: PageCursor = serde_json::from_slice(&bytes).map_err(|_| cursor_error())?;
     if cursor.version != 1
         || cursor.project != scope.id()
+        || cursor.branch != crate::memory::branches::current(scope)?.current
         || cursor.fence < 0
         || cursor.last_at < 0
         || !valid_identifier(&cursor.last_id)
@@ -236,7 +240,7 @@ fn timeline_around(
         ));
     }
     let sql = format!(
-        "SELECT {HIT_COLUMNS} FROM memories m LEFT JOIN memory_sources s ON s.memory_id=m.id WHERE {FILTER} AND m.id=:anchor"
+        "SELECT {HIT_COLUMNS} FROM visible_memories m LEFT JOIN memory_sources s ON s.memory_id=m.id WHERE {FILTER} AND m.id=:anchor"
     );
     let anchor=conn.query_row(&sql,named_params!{":scope":scope.id(),":kind":filter.kind.map(MemoryKind::as_str),":file":filter.file,
         ":since":filter.since,":until":filter.until,":anchor":anchor_id},hit_row).optional()?.ok_or(MemoryError::NotFound)?;
@@ -274,7 +278,7 @@ fn neighbors(
     } else {
         ("<", "DESC")
     };
-    let sql=format!("SELECT {HIT_COLUMNS} FROM memories m LEFT JOIN memory_sources s ON s.memory_id=m.id WHERE {FILTER}
+    let sql=format!("SELECT {HIT_COLUMNS} FROM visible_memories m LEFT JOIN memory_sources s ON s.memory_id=m.id WHERE {FILTER}
         AND (m.created_at{operator}:at OR (m.created_at=:at AND m.id{operator}:id)) ORDER BY m.created_at {direction},m.id {direction} LIMIT :limit");
     let mut statement = conn.prepare(&sql)?;
     Ok(statement.query_map(named_params!{":scope":scope.id(),":kind":filter.kind.map(MemoryKind::as_str),":file":filter.file,
@@ -312,7 +316,7 @@ fn timeline_range(
         }
         (filter, maximum, None, None)
     };
-    let sql=format!("SELECT {HIT_COLUMNS} FROM memories m LEFT JOIN memory_sources s ON s.memory_id=m.id WHERE {FILTER} AND m.rowid<=:fence
+    let sql=format!("SELECT {HIT_COLUMNS} FROM visible_memories m LEFT JOIN memory_sources s ON s.memory_id=m.id WHERE {FILTER} AND m.rowid<=:fence
         AND (:last_at IS NULL OR m.created_at>:last_at OR (m.created_at=:last_at AND m.id>:last_id))
         ORDER BY m.created_at ASC,m.id ASC LIMIT :limit");
     let mut statement = conn.prepare(&sql)?;
@@ -344,6 +348,7 @@ fn timeline_range(
         Some(encode_cursor(&PageCursor {
             version: 1,
             project: scope.id().to_owned(),
+            branch: crate::memory::branches::selected(conn, scope.id())?,
             filter,
             fence,
             last_at: last.created_at,
@@ -395,6 +400,7 @@ impl MemoryStore {
                 next_cursor: None,
             });
         }
+        crate::memory::branches::bind(&tx, scope)?;
         let page = if request.anchor_id.is_some() {
             timeline_around(
                 &tx,
@@ -421,7 +427,10 @@ impl MemoryStore {
         if !self.ticket.in_connection(&tx, scope, false)? {
             return Ok(Vec::new());
         }
-        search_rows(&tx, scope, query, count, &normalize_filter(filter)?)
+        crate::memory::branches::bind(&tx, scope)?;
+        let memories = search_rows(&tx, scope, query, count, &normalize_filter(filter)?)?;
+        tx.commit()?;
+        Ok(memories)
     }
 
     pub fn search_hybrid_filtered(
@@ -439,6 +448,7 @@ impl MemoryStore {
                 graph_truncated: false,
             });
         }
+        crate::memory::branches::bind(&tx, scope)?;
         let filter = normalize_filter(filter)?;
         let memories = search_rows(&tx, scope, query, count, &filter)?;
         let graph = super::graph::search_related(&tx, scope, query, &memories, count, &filter)?;
@@ -455,6 +465,7 @@ impl MemoryStore {
         if !self.ticket.in_connection(&tx, scope, false)? {
             return Ok(Vec::new());
         }
+        crate::memory::branches::bind(&tx, scope)?;
         if !(1..=5).contains(&ids.len()) {
             return Err(MemoryError::InvalidInput(
                 "Select between one and five memory identifiers.",
@@ -480,9 +491,11 @@ impl MemoryStore {
         let memories = statement
             .query_map(params![requested, scope.id()], decode_memory)?
             .collect::<std::result::Result<Vec<_>, _>>()?;
+        drop(statement);
         if memories.len() != ids.len() {
             return Err(MemoryError::NotFound);
         }
+        tx.commit()?;
         Ok(memories)
     }
 }

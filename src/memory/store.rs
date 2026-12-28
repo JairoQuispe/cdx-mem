@@ -1,9 +1,9 @@
 #[cfg(test)]
-use super::model::MemoryHit;
+use super::model::{MemoryHit, MemoryState};
 use super::{
     model::{
-        ForgetResult, Memory, MemoryError, MemoryKind, MemoryState, MemoryStatus, Result,
-        SaveInput, SourceInput, approximate_tokens,
+        ForgetResult, Memory, MemoryError, MemoryKind, MemoryStatus, Result, SaveInput,
+        SourceInput, approximate_tokens,
     },
     scope::Scope,
 };
@@ -16,11 +16,13 @@ use std::{
 
 #[path = "access.rs"]
 mod access;
+#[path = "branch_store.rs"]
+mod branch_store;
 #[path = "graph.rs"]
 pub(super) mod graph;
 
 pub(super) const APPLICATION_ID: i32 = 0x434d454d;
-pub(super) const SCHEMA_VERSION: u32 = 4;
+pub(super) const SCHEMA_VERSION: u32 = 5;
 const MAX_QUERY_BYTES: usize = 1024;
 const MAX_RESULTS: usize = 20;
 const MAX_VISIBLE_CHARACTERS: usize = 7500;
@@ -32,9 +34,9 @@ const SELECT_MEMORY: &str = "SELECT m.id,m.project_id,m.kind,m.title,m.text,m.fi
     (SELECT COALESCE(json_group_array(g.name),'[]') FROM graph_memberships g
      WHERE g.project_id=m.project_id AND g.memory_id=m.id AND g.kind='concept'),
     (SELECT COALESCE(json_group_array(json_object('memory_id',t.id,'kind',l.kind)),'[]')
-     FROM graph_relations l JOIN memories t ON t.project_id=l.project_id AND t.root_id=l.target_root_id AND t.state='active'
-     WHERE l.project_id=m.project_id AND l.memory_id=m.id)
-    FROM memories m LEFT JOIN memory_sources s ON s.memory_id=m.id";
+     FROM graph_relations l JOIN visible_memories t ON t.project_id=l.project_id AND t.root_id=l.target_root_id AND t.state='active'
+     WHERE l.project_id=m.project_id AND l.memory_id=m.id),m.branch,m.archived,m.state
+    FROM visible_memories m LEFT JOIN memory_sources s ON s.memory_id=m.id";
 
 pub(super) const SCHEMA: &str = "
 CREATE TABLE projects (
@@ -94,6 +96,8 @@ pub struct MemoryStore {
 
 #[derive(serde::Serialize)]
 struct Admitted {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    branch: Option<String>,
     kind: MemoryKind,
     title: String,
     text: String,
@@ -356,6 +360,7 @@ fn admit(input: &SaveInput) -> Result<Admitted> {
         ));
     }
     Ok(Admitted {
+        branch: None,
         kind: input.kind,
         title,
         text,
@@ -414,6 +419,8 @@ fn decode_memory(row: &rusqlite::Row<'_>) -> rusqlite::Result<Memory> {
     Ok(Memory {
         id: row.get(0)?,
         project_id: row.get(1)?,
+        branch: row.get(18)?,
+        archived: row.get(19)?,
         kind,
         title,
         text,
@@ -427,7 +434,8 @@ fn decode_memory(row: &rusqlite::Row<'_>) -> rusqlite::Result<Memory> {
         revision: row.get(8)?,
         replaces: row.get(9)?,
         redacted: row.get(10)?,
-        state: MemoryState::Active,
+        state: serde_json::from_value(serde_json::Value::String(row.get(20)?))
+            .map_err(|_| rusqlite::Error::InvalidQuery)?,
         estimated_tokens,
     })
 }
@@ -460,9 +468,9 @@ fn insert_memory(
     let files = serde_json::to_string(&admitted.files).map_err(|_| MemoryError::Storage)?;
     conn.execute(
         "INSERT INTO memories(id,project_id,kind,title,text,files,created_at,updated_at,revision,
-            replaces,root_id,state,request_hash,redacted) VALUES (?,?,?,?,?,?,?,?,?,?,?,'active',?,?)",
+            replaces,root_id,state,request_hash,redacted,branch) VALUES (?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?)",
         params![id,scope.id(),admitted.kind.as_str(),admitted.title,admitted.text,files,
-            timestamp,timestamp,revision,replaces,root,fingerprint,admitted.redacted],
+            timestamp,timestamp,revision,replaces,root,fingerprint,admitted.redacted,admitted.branch],
     )?;
     if let Some(source) = &admitted.source {
         conn.execute(
@@ -529,7 +537,14 @@ pub(super) fn write_observed_memory(
     job: &str,
 ) -> Result<Memory> {
     super::lifecycle::guard_current(conn, scope, true)?;
-    let admitted = admit(input)?;
+    let mut admitted = admit(input)?;
+    admitted.branch = if let Some(old) = supersedes {
+        read_active_memory(conn, scope, old)?
+            .ok_or(MemoryError::NotFound)?
+            .branch
+    } else {
+        super::branches::selected(conn, scope.id())?
+    };
     let fingerprint =
         blake3::hash(&serde_json::to_vec(&admitted).map_err(|_| MemoryError::Storage)?);
     let (revision, root) = if let Some(old) = supersedes {
@@ -709,10 +724,17 @@ impl MemoryStore {
                 graph::migrate(&tx)?;
                 tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
+            (APPLICATION_ID, 4) => {
+                tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+            }
             (APPLICATION_ID, SCHEMA_VERSION) => (),
             _ => return Err(MemoryError::UnsupportedSchema),
         }
+        if version < SCHEMA_VERSION {
+            super::branches::migrate(&tx)?;
+        }
         tx.commit()?;
+        super::branches::initialize(&conn)?;
         let _metadata_guard = if !super::lifecycle::has_meta(&conn)? && _migration_guard.is_none() {
             Some(
                 super::worker::WorkerLock::acquire(path)
@@ -743,18 +765,35 @@ impl MemoryStore {
         input: &SaveInput,
         after_commit: impl FnOnce(&Memory),
     ) -> Result<Memory> {
-        let admitted = admit(input)?;
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        self.ticket.in_connection(&tx, scope, true)?;
+        let git = super::branches::bind(&tx, scope)?;
+        let mut admitted = admit(input)?;
+        admitted.branch = if input.scope == Some(super::model::MemoryScope::Project) {
+            None
+        } else {
+            git.current
+        };
+        if input.scope == Some(super::model::MemoryScope::Branch) && admitted.branch.is_none() {
+            return Err(MemoryError::InvalidInput(
+                "An explicit branch scope requires a Git branch or detached commit.",
+            ));
+        }
         let bytes = serde_json::to_vec(&admitted).map_err(|_| MemoryError::Storage)?;
         let fingerprint = blake3::hash(&bytes);
         let request = input
             .idempotency_key
             .as_ref()
             .map_or(fingerprint.as_bytes().as_slice(), |key| key.as_bytes());
-        let id = identifier(b"codex-memory/save/v1", &[scope.id().as_bytes(), request]);
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        self.ticket.in_connection(&tx, scope, true)?;
+        let request = super::branches::content_key(
+            &tx,
+            scope.id(),
+            request.to_vec(),
+            admitted.branch.as_deref(),
+        )?;
+        let id = identifier(b"codex-memory/save/v1", &[scope.id().as_bytes(), &request]);
         guard_source_actor(&tx, scope, admitted.source.as_ref())?;
         if !replay(&tx, scope, &id, fingerprint.as_bytes())? {
             insert_memory(
@@ -783,7 +822,10 @@ impl MemoryStore {
         if !self.ticket.in_connection(&tx, scope, false)? {
             return Ok(None);
         }
-        read_active_memory(&tx, scope, id)
+        super::branches::bind(&tx, scope)?;
+        let memory = read_active_memory(&tx, scope, id)?;
+        tx.commit()?;
+        Ok(memory)
     }
 
     #[cfg(test)]
@@ -807,7 +849,29 @@ impl MemoryStore {
                 "The memory identifier is invalid.",
             ));
         }
-        let admitted = admit(input)?;
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        self.ticket.in_connection(&tx, scope, true)?;
+        super::branches::bind(&tx, scope)?;
+        let branch: Option<String> = tx
+            .query_row(
+                "SELECT branch FROM visible_memories WHERE project_id=? AND id=?",
+                params![scope.id(), old_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .ok_or(MemoryError::NotFound)?;
+        if input
+            .scope
+            .is_some_and(|value| (value == super::model::MemoryScope::Project) != branch.is_none())
+        {
+            return Err(MemoryError::InvalidInput(
+                "Updates keep the memory scope. Use memory_branches promote to share it.",
+            ));
+        }
+        let mut admitted = admit(input)?;
+        admitted.branch = branch;
         let bytes = serde_json::to_vec(&admitted).map_err(|_| MemoryError::Storage)?;
         let fingerprint = blake3::hash(&bytes);
         let request = input
@@ -818,10 +882,6 @@ impl MemoryStore {
             b"codex-memory/update/v1",
             &[scope.id().as_bytes(), old_id.as_bytes(), request],
         );
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        self.ticket.in_connection(&tx, scope, true)?;
         guard_source_actor(&tx, scope, admitted.source.as_ref())?;
         if !replay(&tx, scope, &id, fingerprint.as_bytes())? {
             let old: Option<(u32,String)> = tx.query_row(
@@ -924,9 +984,13 @@ impl MemoryStore {
     }
 
     pub fn status(&self, scope: &Scope) -> Result<MemoryStatus> {
+        if !self.ticket.in_connection(&self.conn, scope, false)? {
+            return Err(MemoryError::NotFound);
+        }
+        let git = super::branches::bind(&self.conn, scope)?;
         let count = |state: &str| -> Result<u64> {
             let value: i64 = self.conn.query_row(
-                "SELECT COUNT(*) FROM memories WHERE project_id=? AND state=?",
+                "SELECT COUNT(*) FROM visible_memories WHERE project_id=? AND state=?",
                 params![scope.id(), state],
                 |row| row.get(0),
             )?;
@@ -937,6 +1001,7 @@ impl MemoryStore {
             project_id: scope.id().to_owned(),
             root: scope.root().to_string_lossy().into_owned(),
             scope_policy: scope.policy().to_owned(),
+            branch: git.current,
             active: count("active")?,
             superseded: count("superseded")?,
             forgotten: count("forgotten")?,

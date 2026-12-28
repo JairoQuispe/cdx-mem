@@ -376,6 +376,8 @@ pub fn normalize(bytes: &[u8], policy: &CapturePolicy) -> Result<Admission> {
         cwd,
         checkpoint_requested,
         event: CapturedEvent {
+            branch: None,
+            branch_generation: 0,
             schema_version: 1,
             kind: kind.to_owned(),
             session_id,

@@ -1,4 +1,4 @@
-# cdx-mem 0.8.0 para Codex en Windows
+# cdx-mem 0.9.0 para Codex en Windows
 
 El paquete y el ejecutable se llaman `cdx-mem`. El identificador de instalación es `cdx-mem@alias-local`, el servidor MCP es `cdx_mem` y las variables propias usan el prefijo `CDX_MEM_`. La skill se invoca como `$cdx-mem:memory-checkpoint` o con la forma corta `$memory-checkpoint`.
 
@@ -20,6 +20,25 @@ Memoria local persistente por proyecto con SQLite, FTS5, corrección y olvido. E
 | `target/` | Compilación, runtimes de desarrollo y evidencias locales. |
 
 `build.ps1` es la entrada única de compilación y empaquetado; `manage-memory.ps1` gestiona la instalación. El build genera `plugins/cdx-mem/bin/` y copia el gestor y el relay a `plugins/cdx-mem/scripts/`; esas salidas están excluidas de Git. Edita sus fuentes en la raíz y en `scripts/memory/`. `.codex/config.toml` contiene rutas de esta máquina y también queda fuera de Git; se regenera con `scripts/dev/setup-context-mode.ps1`.
+
+## Memory Branches en 0.9.0
+
+Los recuerdos nuevos pertenecen a la rama Git activa. Las búsquedas, el grafo, el índice inicial y la reinyección combinan esa rama con los recuerdos compartidos del proyecto. El cambio de rama se detecta también en una conexión MCP abierta. Los recuerdos anteriores a 0.9 se conservan como compartidos, con sus IDs y relaciones.
+
+Usa `memory_save` con `"scope":"project"` para guardar convenciones globales. Omitir `scope` guarda en la rama actual. `memory_update` conserva el ámbito del recuerdo. Los resultados muestran `branch`, con `null` para el ámbito compartido.
+
+Después de verificar que una funcionalidad está integrada, comparte los recuerdos elegidos con `memory_branches`, `{"action":"promote","id":"mem_ID"}`. La promoción es explícita, crea una revisión y conserva procedencia e historial. Promueve primero las dependencias que también sean específicas de la rama.
+
+Al volver a consultar, guardar o recibir contexto, se detectan las ramas locales eliminadas y se archivan sus recuerdos. El historial sigue disponible con `memory_branches`, `{"action":"history","branch":"feature/postgresql"}`. Usa `{"action":"get","id":"mem_ID"}` para leer una versión archivada. Recrear el mismo nombre empieza con recuerdos nuevos. El olvido sigue eliminando el contenido de toda la cadena.
+
+```powershell
+& .\target\release\cdx-mem.exe --project . branches status
+& .\target\release\cdx-mem.exe --project . branches promote mem_ID
+& .\target\release\cdx-mem.exe --project . branches history feature/postgresql
+& .\target\release\cdx-mem.exe --project . branches get mem_ID
+```
+
+Git debe estar disponible en PATH. Un HEAD separado usa un ámbito por commit. Los directorios sin Git usan memoria compartida y los worktrees conservan su aislamiento por proyecto. La migración transaccional pasa a memoria schema 5 y contexto 2. Cierra los clientes anteriores antes de actualizar. [Contrato y límites de Memory Branches](docs/reference/branches-contract.md).
 
 ## Retomar el trabajo con Memory Checkpoint
 
@@ -65,7 +84,7 @@ codex plugin list --json
 
 El gestor mantiene el identificador `cdx-mem@alias-local`. `Update` rechaza un plugin nativamente deshabilitado; `Install` es una activación explícita. Para actualizar usa el mismo comando con `-Action Update`; para retirar conservando datos, `-Action Uninstall`. `-CodexExe` selecciona un ejecutable nativo concreto y `-DatabasePath` una base personalizada. Abre una conversación nueva para reconectar MCP después de cambiar generaciones.
 
-La caché contiene un launcher estable y el payload versionado. `bin/runtime.json` schema 2 vincula los SHA256 completos del ejecutable, el relay y su fuente. El build compila la DLL .NET Framework; el arranque la carga sin compilar. El ejecutable activo y `relay-<sha16>.dll` se copian, con SHA256 verificado, fuera de la caché a `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/`. No se sobrescribe un runtime existente distinto. Las versiones declaradas son worker 2, memoria 4, contexto 1 y lifecycle 1. Un rollback incompleto permanece en mantenimiento y devuelve sus rutas y token, sin reanudar a ciegas.
+La caché contiene un launcher estable y el payload versionado. `bin/runtime.json` schema 2 vincula los SHA256 completos del ejecutable, el relay y su fuente. El build compila la DLL .NET Framework; el arranque la carga sin compilar. El ejecutable activo y `relay-<sha16>.dll` se copian, con SHA256 verificado, fuera de la caché a `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/`. No se sobrescribe un runtime existente distinto. Las versiones declaradas son worker 2, memoria 5, contexto 2 y lifecycle 1. Un rollback incompleto permanece en mantenimiento y devuelve sus rutas y token, sin reanudar a ciegas.
 
 Pide a Codex guardar una decisión con `memory_save`; en otra conversación del mismo proyecto, recuperarla con `memory_search`. `memory_timeline` aporta contexto y `memory_get` lee los identificadores elegidos. También existen `memory_update`, `memory_forget` y `memory_status`.
 

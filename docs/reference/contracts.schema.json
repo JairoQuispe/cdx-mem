@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:cdx-mem:contracts:v1",
   "title": "cdx-mem hybrid graph, manual, capture and progressive-access contracts",
-  "$comment": "Aligned with src/memory/model.rs, capture_model.rs and events.rs. x-maxUtf8Bytes is enforced by Rust; maxLength alone counts characters. Public tool arguments do not accept project_id. Envelope schema_version is documentation, not a SaveInput field. Event and batch schema_version=1 is independent from SQLite user_version=4.",
+  "$comment": "Aligned with src/memory/model.rs, capture_model.rs and events.rs. x-maxUtf8Bytes is enforced by Rust; maxLength alone counts characters. Public tool arguments do not accept project_id. Envelope schema_version is documentation, not a SaveInput field. Event and batch schema_version=1 is independent from SQLite user_version=5. Memory Branches uses context schema 2.",
   "$defs": {
     "SourceInput": {
       "type": "object",
@@ -126,6 +126,13 @@
           "items": {
             "$ref": "#/$defs/MemoryRelation"
           }
+        },
+        "scope": {
+          "enum": [
+            "branch",
+            "project"
+          ],
+          "description": "Omit to save in the current Git branch. Project is shared. Updates preserve scope."
         }
       },
       "x-maxVisibleCharacters": 7500,
@@ -148,7 +155,9 @@
         "replaces",
         "state",
         "redacted",
-        "estimated_tokens"
+        "estimated_tokens",
+        "branch",
+        "archived"
       ],
       "properties": {
         "kind": {
@@ -261,6 +270,16 @@
           "items": {
             "$ref": "#/$defs/MemoryRelation"
           }
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256
+        },
+        "archived": {
+          "type": "boolean"
         }
       },
       "x-maxVisibleCharacters": 7500,
@@ -463,6 +482,18 @@
           ],
           "maxLength": 256,
           "x-maxUtf8Bytes": 256
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256
+        },
+        "branch_generation": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
         }
       },
       "x-maxUtf8Bytes": 12288,
@@ -621,6 +652,18 @@
           "default": [
             "legacy_snapshot_completeness_unknown"
           ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256
+        },
+        "branch_generation": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
         }
       }
     },
@@ -1220,6 +1263,41 @@
         },
         "graph_truncated": {
           "type": "boolean"
+        }
+      }
+    },
+    "BranchRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "status",
+            "history",
+            "get",
+            "promote"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-fA-F]{32}$"
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "before_row": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     }

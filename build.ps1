@@ -63,7 +63,7 @@ try {
     $taskManifest = Get-Content -LiteralPath (Join-Path $taskPackage '.codex-plugin/plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskVersion = [string]$taskManifest.version
     $taskActualVersion = (Invoke-CheckedNative $taskBinary @('--version')).Trim()
-    if ($taskVersion -ne '0.8.0' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.8.0.' }
+    if ($taskVersion -ne '0.9.0' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.9.0.' }
     $taskHash = (Get-FileHash -LiteralPath $taskBinary -Algorithm SHA256).Hash.ToLowerInvariant()
     $taskRuntimeId = $taskVersion + '-' + $taskHash.Substring(0,16)
     $taskOutput = Join-Path $PSScriptRoot 'plugins/cdx-mem/bin'
@@ -101,7 +101,7 @@ try {
     if (-not $taskNodeBinding.Success) { throw 'Falta la vinculación del bootstrap Node.' }
     $taskNodeBindingLine = 'const RUNTIME_BINDING = ''' + $taskVersion + ':' + $taskHash + ':' + $taskRelay.sha256 + '''; // RUNTIME_BINDING'
     [IO.File]::WriteAllText($taskNodePath,$taskNode.Replace($taskNodeBinding.Value,$taskNodeBindingLine),[Text.UTF8Encoding]::new($false))
-    $taskMetadata = @{schema_version=2;version=$taskVersion;sha256=$taskHash;worker_protocol=2;memory_schema=4;context_schema=1;
+    $taskMetadata = @{schema_version=2;version=$taskVersion;sha256=$taskHash;worker_protocol=2;memory_schema=5;context_schema=2;
         relay_abi=1;relay_file=$taskRelayName;relay_sha256=$taskRelay.sha256;relay_source_sha256=$taskRelay.source_sha256}
     $taskMetadataPath = Join-Path $taskOutput 'runtime.json'
     $taskMetadataTemporary = $taskMetadataPath + '.tmp-' + [guid]::NewGuid().ToString('N')
@@ -126,7 +126,7 @@ try {
         Invoke-CheckedNative 'cargo' @('clippy', '--locked', '--release', '--all-targets', '--', '-D', 'warnings')
         Invoke-CheckedNative 'cargo' @('test', '--release', '--locked', '--all-targets')
         Invoke-CheckedNative 'cargo' @('build', '--release', '--locked', '--example', 'memory-token-counts')
-        foreach ($taskSuite in @('memory_protocol.py', 'memory_graph.py', 'memory_e2e.py', 'memory_package.py', 'memory_worker.py', 'memory_capture_e2e.py')) {
+        foreach ($taskSuite in @('memory_protocol.py', 'memory_graph.py', 'memory_branches.py', 'memory_e2e.py', 'memory_package.py', 'memory_worker.py', 'memory_capture_e2e.py')) {
             Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot "tests/$taskSuite"))
         }
         Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_worker.py'), '--measure-hooks')
