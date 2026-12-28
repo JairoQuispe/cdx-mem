@@ -5,6 +5,7 @@
 | [Referencia](reference/context-contract.md) | Contratos, esquemas y ejemplos de configuración vigentes en `reference/`. |
 | [Historial](history/README.md) | Plan, fases, informes congelados y diseños anteriores en `history/`. |
 | [Pruebas](../tests/README.md) | Comandos de verificación y dependencias de los fixtures. |
+| [Lifecycle y GUI de 0.8.0](testing/lifecycle-and-gui.md) | Matrices CLI/backend ejecutadas y pasos de GUI pendientes. |
 | [Desarrollo](../scripts/dev/setup-context-mode.ps1) | Instalador y cliente de Context Mode en `scripts/dev/`. |
 
 Los datos de recuperación compartidos por Rust y Python están en [tests/fixtures/retrieval-corpus.json](../tests/fixtures/retrieval-corpus.json).

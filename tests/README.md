@@ -20,3 +20,5 @@ Las suites usan bases y perfiles temporales. `memory_e2e.py --live` y `memory_ev
 Las pruebas unitarias Rust usan un inventario de procesos propio de cada hilo, vacío por defecto. Los casos de lifecycle declaran clientes incompatibles, registros válidos, PIDs reutilizados e identidades no verificables; también comprueban que el rechazo conserva los datos y no cambia el esquema. Así la suite puede ejecutarse con Codex abierto.
 
 La CLI y el paquete siguen enumerando los procesos reales del sistema. Las pruebas integradas de actualización y purga conservan el rechazo de clientes antiguos o no atribuibles; ejecútalas sin otras instancias de memoria incompatibles abiertas. El aislamiento de las pruebas unitarias no desactiva esa protección en el ejecutable distribuido.
+
+La [validación de lifecycle y GUI](../docs/testing/lifecycle-and-gui.md) registra la matriz de la versión 0.8.0 y los requisitos de evidencia del escritorio. Mantiene separados los resultados nativos y los pasos manuales pendientes.

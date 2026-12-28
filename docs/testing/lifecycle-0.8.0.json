@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "validated_at_utc": "2026-12-28T08:46:41.169017+00:00",
+  "source_commit": "6c1177fcf09db84980f034d018c58a368b7e22afd6af9866895d1761fc27a780",
+  "binary_sha256": "6453b4a9a6a770c20351023d4fb3cee977a7a4b71de47485644d941f0e1f3229",
+  "lifecycle": {
+    "cli": {
+      "passed": true,
+      "groups": {
+        "legacy_upgrade": true,
+        "launcher_bytes": true,
+        "concurrent_launchers": true,
+        "disabled_update": true,
+        "rollback_controls": true,
+        "modern_refresh": true,
+        "assisted_uninstall": true,
+        "native_remove_idle": true,
+        "project_purge": true
+      },
+      "cleanup_passed": true,
+      "native_cli": "codex-cli 0.174.0",
+      "native_cli_sha256": "943ad74573ce3d54e8d052600ce1a43e2aeeba8b9622743915ec4505c94409c4",
+      "binary_sha256": "6453b4a9a6a770c20351023d4fb3cee977a7a4b71de47485644d941f0e1f3229",
+      "manager_sha256": "2b0dde127f379f3e3759aec9dd09653b9b87160f24ed794da979613b7603d8ff",
+      "launcher_sha256": "1370b1388fed9ca42e8a29eb7a2d7701e21ba43f9733d67c0c601be671cf1d48",
+      "mcp_bootstrap_sha256": "02aa17b2189cf39fe8949e6c1d0dde73d41c63e346ac00594d4384967e28980c",
+      "relay_sha256": "07aa4bbaa4508da4234717804ebabfd645ccc951d9ea4570cb7e6f875c74ea81",
+      "model_inferences": 0,
+      "auth_copied": false,
+      "local_artifact": "target/gui-lifecycle/cli/result.json",
+      "artifact_sha256": "09320cd70640ec4446f329e71712d89981aede429eb19223b68fe661273cc4e1"
+    },
+    "backend": {
+      "passed": true,
+      "groups": {
+        "legacy_upgrade": true,
+        "launcher_bytes": true,
+        "concurrent_launchers": true,
+        "disabled_update": true,
+        "rollback_controls": true,
+        "modern_refresh": true,
+        "assisted_uninstall": true,
+        "native_remove_idle": true,
+        "project_purge": true
+      },
+      "cleanup_passed": true,
+      "native_cli": "codex-cli 0.180.0-alpha.5.1",
+      "native_cli_sha256": "354298e06c4272b6e5413bfd0554bc8f35e7862bc0dabe432909948964751beb",
+      "binary_sha256": "6453b4a9a6a770c20351023d4fb3cee977a7a4b71de47485644d941f0e1f3229",
+      "manager_sha256": "2b0dde127f379f3e3759aec9dd09653b9b87160f24ed794da979613b7603d8ff",
+      "launcher_sha256": "1370b1388fed9ca42e8a29eb7a2d7701e21ba43f9733d67c0c601be671cf1d48",
+      "mcp_bootstrap_sha256": "02aa17b2189cf39fe8949e6c1d0dde73d41c63e346ac00594d4384967e28980c",
+      "relay_sha256": "07aa4bbaa4508da4234717804ebabfd645ccc951d9ea4570cb7e6f875c74ea81",
+      "model_inferences": 0,
+      "auth_copied": false,
+      "local_artifact": "target/gui-lifecycle/backend/result.json",
+      "artifact_sha256": "93de053e896b06a285c5477e883193b8f70d26191c165fe8636e32198bb3a68b"
+    }
+  },
+  "gui": {
+    "status": "blocked_pending_manual_execution",
+    "reason": "Computer Use: product policy blocks this app",
+    "cases": {
+      "fresh_session": "pending",
+      "second_session": "pending",
+      "checkpoint_alias": "pending",
+      "correction": "pending",
+      "compaction": "pending",
+      "forget": "pending",
+      "reopen": "pending"
+    },
+    "automatic_gui_inputs_performed": false,
+    "captured_fixture_events": 0,
+    "installed_candidate_verified": true,
+    "normal_worker_enabled_restored": true
+  }
+}
