@@ -17,4 +17,6 @@ Compila primero con `build.ps1` para usar un ejecutable y un paquete actualizado
 
 Las suites usan bases y perfiles temporales. `memory_e2e.py --live` y `memory_evaluation.py --live` consumen cuota de modelos y se ejecutan aparte. Las pruebas de lifecycle, latencia y diagnósticos de fase 7 dependen de paquetes, ejecutables o inventarios históricos bajo `target/`; sus parámetros permiten seleccionar artefactos cuando la suite los admite.
 
-La validación inicial de la reorganización encontró 174 pruebas Rust correctas y diez fallidas al detectar clientes antiguos sin verificar. Esos fallos ya estaban presentes antes de mover archivos; las protecciones de migración y purga requieren cerrar esos clientes para completar la suite en ese entorno.
+Las pruebas unitarias Rust usan un inventario de procesos propio de cada hilo, vacío por defecto. Los casos de lifecycle declaran clientes incompatibles, registros válidos, PIDs reutilizados e identidades no verificables; también comprueban que el rechazo conserva los datos y no cambia el esquema. Así la suite puede ejecutarse con Codex abierto.
+
+La CLI y el paquete siguen enumerando los procesos reales del sistema. Las pruebas integradas de actualización y purga conservan el rechazo de clientes antiguos o no atribuibles; ejecútalas sin otras instancias de memoria incompatibles abiertas. El aislamiento de las pruebas unitarias no desactiva esa protección en el ejecutable distribuido.

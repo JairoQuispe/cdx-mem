@@ -853,7 +853,19 @@ pub(super) fn verified_stop(db: &Path) -> Result<()> {
     Ok(())
 }
 
-#[cfg(windows)]
+// Unit-test databases must not inherit clients from other host sessions.
+#[cfg(test)]
+thread_local! {
+    static TEST_PROCESS_IMAGES: std::cell::RefCell<Vec<(u32, PathBuf)>> = const {
+        std::cell::RefCell::new(Vec::new())
+    };
+}
+#[cfg(test)]
+fn process_images() -> Result<Vec<(u32, PathBuf)>> {
+    Ok(TEST_PROCESS_IMAGES.with(|images| images.borrow().clone()))
+}
+
+#[cfg(all(windows, not(test)))]
 fn process_images() -> Result<Vec<(u32, PathBuf)>> {
     use std::{ffi::OsString, mem::size_of, os::windows::ffi::OsStringExt};
     use windows_sys::Win32::{
@@ -911,7 +923,7 @@ fn process_images() -> Result<Vec<(u32, PathBuf)>> {
     unsafe { CloseHandle(snapshot) };
     Ok(found)
 }
-#[cfg(not(windows))]
+#[cfg(all(not(windows), not(test)))]
 fn process_images() -> Result<Vec<(u32, PathBuf)>> {
     let mut result = Vec::new();
     for entry in fs::read_dir("/proc").map_err(|_| MemoryError::Storage)? {
@@ -963,6 +975,126 @@ mod tests {
             text: text.into(),
             ..Default::default()
         }
+    }
+    #[test]
+    fn legacy_inventory_requires_verified_image_birth_and_protocol() {
+        let (temp, db, _, _) = fixture();
+        let conn = raw(&db).unwrap();
+        let pid = std::process::id();
+        let birth = worker::process_birth(pid).unwrap();
+        TEST_PROCESS_IMAGES.with(|images| {
+            *images.borrow_mut() = vec![(pid, std::env::current_exe().unwrap())];
+        });
+        assert!(legacy_clients(&conn).unwrap().is_empty());
+
+        let previous = temp.path().join("previous-runtime.exe");
+        let bytes = b"incompatible runtime fixture";
+        fs::write(&previous, bytes).unwrap();
+        TEST_PROCESS_IMAGES.with(|images| {
+            *images.borrow_mut() = vec![(pid, previous.clone())];
+        });
+        let legacy = legacy_clients(&conn).unwrap();
+        assert_eq!(legacy.len(), 1);
+        assert_eq!(legacy[0]["reason"], "unattributed_or_incompatible_runtime");
+
+        let hash = blake3::hash(bytes).to_hex().to_string();
+        conn.execute(
+            "INSERT INTO lifecycle_clients VALUES('previous-runtime',?,?,1,?,?)",
+            params![
+                pid,
+                birth.to_string(),
+                worker::WORKER_PROTOCOL_VERSION,
+                hash
+            ],
+        )
+        .unwrap();
+        for (saved_birth, protocol, image, accepted) in [
+            (birth, worker::WORKER_PROTOCOL_VERSION, hash.as_str(), true),
+            (
+                birth + 1,
+                worker::WORKER_PROTOCOL_VERSION,
+                hash.as_str(),
+                false,
+            ),
+            (
+                birth,
+                worker::WORKER_PROTOCOL_VERSION + 1,
+                hash.as_str(),
+                false,
+            ),
+            (
+                birth,
+                worker::WORKER_PROTOCOL_VERSION,
+                "different-image",
+                false,
+            ),
+        ] {
+            conn.execute(
+                "UPDATE lifecycle_clients SET birth=?,protocol=?,image_hash=?",
+                params![saved_birth.to_string(), protocol, image],
+            )
+            .unwrap();
+            assert_eq!(legacy_clients(&conn).unwrap().is_empty(), accepted);
+        }
+
+        conn.execute("UPDATE lifecycle_clients SET image_hash=?", [&hash])
+            .unwrap();
+        assert!(legacy_clients(&conn).unwrap().is_empty());
+        assert!(current_clients_clear(&conn).is_err());
+        fs::remove_file(previous).unwrap();
+        assert_eq!(legacy_clients(&conn).unwrap().len(), 1);
+
+        TEST_PROCESS_IMAGES.with(|images| {
+            *images.borrow_mut() = vec![(u32::MAX, PathBuf::new())];
+        });
+        assert_eq!(
+            legacy_clients(&conn).unwrap()[0]["reason"],
+            "identity_unavailable"
+        );
+    }
+    #[test]
+    fn legacy_inventory_is_thread_local_and_refusal_preserves_data() {
+        let (temp, db, scope, _) = fixture();
+        let mut store = MemoryStore::open(&db).unwrap();
+        let memory = store
+            .save(&scope, &input("Preserve on legacy refusal."))
+            .unwrap();
+        let previous = temp.path().join("previous-runtime.exe");
+        fs::write(&previous, b"incompatible runtime fixture").unwrap();
+        TEST_PROCESS_IMAGES.with(|images| {
+            *images.borrow_mut() = vec![(std::process::id(), previous)];
+        });
+        assert!(
+            thread::spawn(process_images)
+                .join()
+                .unwrap()
+                .unwrap()
+                .is_empty()
+        );
+        let conn = raw(&db).unwrap();
+        let before = control(&conn).unwrap();
+        assert!(!compatibility(&db).unwrap().compatible);
+        assert!(migration_clients_clear(&conn).is_err());
+        assert!(prepare_update(&db).is_err());
+        assert!(purge_project(&db, &scope, scope.id()).is_err());
+        assert_eq!(control(&conn).unwrap(), before);
+        assert!(store.get(&scope, &memory.id).unwrap().is_some());
+
+        conn.pragma_update(None, "user_version", 3).unwrap();
+        assert!(MemoryStore::open_for_capture(&db).is_err());
+        assert_eq!(
+            conn.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))
+                .unwrap(),
+            3
+        );
+        conn.pragma_update(None, "user_version", super::super::store::SCHEMA_VERSION)
+            .unwrap();
+        TEST_PROCESS_IMAGES.with(|images| images.borrow_mut().clear());
+        let fresh = MemoryStore::open(&db).unwrap();
+        assert!(fresh.get(&scope, &memory.id).unwrap().is_some());
+        let report = prepare_update(&db).unwrap();
+        activate(&db, &report.token).unwrap();
+        assert!(compatibility(&db).unwrap().compatible);
     }
     #[test]
     fn ephemeral_ticket_never_writes_registry_but_persistent_store_does() {
