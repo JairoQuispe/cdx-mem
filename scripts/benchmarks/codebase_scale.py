@@ -212,7 +212,7 @@ def scale_case(binary, tokenizer, base, count, samples, env):
         cases = query_cases(leaves, samples)
         log("initial-index", files=count)
         stages["initial"] = finish_index(start_index(fixture), fixture, "initial", count,
-                                          generation["generated"]["rust_files"], timeout, raw_git_entries)
+                                          generation["analyzed_files"], timeout, raw_git_entries)
         write(base / "partial-stages.json", stages)
         require(stages["initial"]["result"]["files"] == count, "Native indexed count differs from generated scale")
         startup_started = time.perf_counter()
@@ -270,7 +270,7 @@ def scale_case(binary, tokenizer, base, count, samples, env):
         fresh = base / "fresh-final.sqlite3"
         log("fresh-rebuild", files=count)
         stages["fresh"] = finish_index(start_index(fixture, fresh), fixture, "fresh", count,
-                                        generation["generated"]["rust_files"], timeout, raw_git_entries)
+                                        generation["analyzed_files"], timeout, raw_git_entries)
         original = semantic_snapshot(fixture.db, fixture.project_id)
         rebuilt = semantic_snapshot(fresh, fixture.project_id)
         require(original == rebuilt, "Incremental routes, symbols, relationships or FTS differ from clean rebuild")

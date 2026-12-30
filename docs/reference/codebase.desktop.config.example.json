@@ -1,0 +1,7 @@
+{
+  "codebase": {
+    "enabled": true,
+    "include_paths": ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,html,htm,css,json,ps1,psm1,psd1,md,java,cs,csproj,props,targets,slnx}"],
+    "exclude_paths": ["**/*.min.js", "**/*.min.css"]
+  }
+}

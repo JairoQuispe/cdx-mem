@@ -19,7 +19,7 @@ El índice registra proyecto, generación de publicación, rama y generación de
 
 Las lecturas MCP reutilizan la conexión SQLite y el ticket de la sesión. Cada consulta conserva su transacción, las comprobaciones de vigencia y la revalidación final de rutas; no se guardan resultados ni metadatos de archivos entre consultas.
 
-La Fase 4 mantiene el esquema global 6 y añade tablas de trabajo y caché: `codebase_jobs`, `codebase_sessions`, `codebase_hints`, `codebase_work`, `codebase_stage` y `codebase_file_cache`; `codebase_fts_counts` mantiene el recuento del caché FTS. El caché de hechos tiene versión propia 1; el grafo conserva versión 2 y FTS de contexto utiliza versión 3. Se guardan metadatos, huellas y hechos sintácticos sin cuerpos de código. Las tablas están ligadas al proyecto y no convierten sugerencias en recuerdos.
+La Fase 4 mantiene el esquema global 6 y añade tablas de trabajo y caché: `codebase_jobs`, `codebase_sessions`, `codebase_hints`, `codebase_work`, `codebase_stage` y `codebase_file_cache`; `codebase_fts_counts` mantiene el recuento del caché FTS. La ampliación de lenguajes usa caché de hechos versión 3 y grafo versión 3; FTS de contexto conserva versión 3. La huella de política invalida los snapshots anteriores y la siguiente reconciliación vuelve a analizar los hechos incompatibles. Se guardan metadatos, huellas y hechos sintácticos sin cuerpos de código. Las tablas están ligadas al proyecto y no convierten sugerencias en recuerdos.
 
 ## Reconciliación incremental y worker
 
@@ -89,6 +89,31 @@ El mapa de módulos cubre `mod`, módulos inline, `#[path]`, `use`, alias y ruta
 
 Las aristas conservan el archivo, la línea, el ordinal del símbolo de origen y el contexto de módulo/crate. Un archivo reutilizado por distintos módulos mantiene identidades independientes. Se resuelven destinos inequívocos; los homónimos, imports sin destino conocido, métodos sin tipo de receptor, llamadas dinámicas y macros permanecen inciertos. No se expanden macros ni se infieren tipos. Los bindings locales y genéricos evitan resolver un símbolo global homónimo, también desde funciones anidadas. El sombreado local se aplica conservadoramente a toda la función cuando no se modela su bloque; las llamadas a funciones locales con alcance de bloque no demostrado permanecen inciertas.
 
+## Lenguajes y relaciones estáticas
+
+La CLI, MCP y el worker comparten el mismo despacho por extensión. Rust conserva su parser y resolver existentes. Los parsers Tree-sitter están compilados en el ejecutable: indexar no necesita Python, Node, Odoo ni una conexión a red, y no ejecuta el código del proyecto.
+
+| Archivos | Hechos extraídos |
+|---|---|
+| `.py` | Clases, funciones, métodos, declaraciones de módulo/clase, imports y llamadas. Para Odoo: `_name`, `_inherit`, claves de `_inherits`, campos, comodelos relacionales y accesos literales a `env`. |
+| `.xml` | Identificadores de records, menús y plantillas de Odoo/QWeb; `ref`, `inherit_id`, `parent`, `action`, `t-call`, `t-inherit`, modelos y botones de tipo `object`. Los XML IDs locales se cualifican con el addon de la ruta. |
+| `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | Funciones, clases, métodos, campos, interfaces, tipos, enums, funciones flecha con nombre, imports, exports y llamadas. |
+| `.html`, `.htm` | Elementos con ID, clases utilizadas, referencias locales a recursos y declaraciones en scripts/estilos inline. Los scripts de datos, como JSON, no se interpretan como JavaScript. |
+| `.css` | Clases, IDs, propiedades personalizadas, keyframes e imports. |
+| `.json` | Claves de objetos, tipos de valores, arrays y rutas con índices y escapes de JSON Pointer; no guarda valores ni sigue `$ref`. |
+| `.ps1`, `.psm1`, `.psd1` | Funciones, clases, métodos, propiedades, parámetros, enums y claves de hashtables/manifiestos; no importa módulos ni ejecuta PowerShell. |
+| `.md` | Encabezados ATX/Setext, jerarquía y rangos de secciones, etiquetas de enlaces de referencia; excluye prosa, destinos de enlaces y bloques de código. |
+| `.java`, `.cs` | Clases, interfaces, records, enums, namespaces/paquetes, métodos, constructores, campos, propiedades e imports declarados, según el lenguaje. No resuelve tipos ni dependencias del compilador. |
+| `.csproj`, `.props`, `.targets`, `.slnx` | Elementos de proyecto/solución, grupos, propiedades, targets, imports, paquetes y referencias a proyectos; sin evaluar MSBuild ni abrir destinos. |
+
+Se conservan líneas inicial/final y firmas breves construidas con clase e identificador, sin copiar cuerpos, valores por defecto, textos HTML ni valores de estilo. Los nombres de modelos, XML IDs, rutas de imports, selectores, encabezados Markdown y claves de datos son identificadores estructurales y sí se guardan. Las rutas de otros archivos de texto siguen disponibles sin símbolos cuando los filtros las admiten.
+
+El grafo de fuentes resuelve declaraciones léxicas inequívocas, imports relativos Python/ES y namespaces estáticos, exports explícitos, modelos Odoo y XML IDs presentes en el snapshot. HTML puede enlazar clases de estilos importados directamente. Los imports externos, alias de bundler/`tsconfig`, reexports complejos, llamadas dinámicas, receptores sin tipo, herencia dinámica de Odoo y expresiones XML `eval` no se evalúan ni se adivinan. Los modelos/XML IDs duplicados producen incertidumbre. `impact.name_references` separa modelos, XML IDs y selectores de las llamadas a funciones. No se promete el análisis semántico de un compilador ni la resolución del registro de Odoo en ejecución.
+
+Un archivo con errores sintácticos conserva su ruta y un diagnóstico fijo, sin publicar hechos parciales. Los parsers nuevos tienen dos segundos de presupuesto por fragmento, un máximo de 200.000 nodos recorridos, 64 ámbitos léxicos anidados y nombres cualificados de hasta 4.096 bytes. Las relaciones conservan los límites y cancelación del grafo, con hasta 4.096 pasos por resolución; al agotar un presupuesto no se promueve una resolución parcial.
+
+JSON se valida estrictamente: comentarios, comas finales y JSONC/JSON5 se rechazan. Los nombres cualificados usan `archivo.json#/objeto/lista/0/clave`, con `~0` para `~` y `~1` para `/`. Se conservan claves duplicadas como candidatos distintos; una búsqueda de impacto ambigua no elige una a ciegas. Se admiten hasta 64 niveles de estructura, claves de hasta 512 bytes sin caracteres de control y rutas cualificadas de hasta 4.096 bytes. Un JSON escalar válido conserva su ruta sin símbolos. Los formatos binarios de módulos y las soluciones `.sln` no tienen análisis estructural.
+
 ## Salidas
 
 `code index` ejecuta la reconciliación incremental de forma explícita y espera a una vista lista. Devuelve estado, generación y recuentos de archivos, símbolos, enumerados, leídos, analizados y omitidos. `enumerated_files` cuenta las entradas no vacías de `git ls-files` antes del filtrado; puede incluir duplicados del índice de Git. Un árbol intacto no requiere repetir el análisis; tocar metadatos o recibir una pista puede provocar una lectura sin análisis si la huella sigue igual. El parseo ocurre fuera de la transacción de escritura. El ticket de ciclo de vida, la identidad y la política se revalidan al publicar.
@@ -113,7 +138,13 @@ Las consultas admiten texto de hasta 4.096 bytes y una respuesta de hasta 64 KiB
 
 ## Activación y entrega automática
 
-El bloque `codebase` de `.codex/memory.json` admite únicamente `enabled`, booleano opcional con valor predeterminado `true`. Sin configuración, el índice automático solo se activa en repositorios Git. `{"codebase":{"enabled":false}}` detiene el trabajo de indexación y las entregas de código; las consultas manuales informan del estado desactivado. No borra los recuerdos ni sus entregas. El bloque se reconoce aunque falte `capture`, tanto solo como combinado con `observer` y `context`. Un bloque explícito `capture` conserva la compatibilidad con otros metadatos de raíz; sin él solo se permiten esos bloques conocidos o la forma directa histórica de captura.
+El bloque `codebase` de `.codex/memory.json` admite `enabled` (booleano, predeterminado `true`), `include_paths` y `exclude_paths` (listas vacías por defecto). Cada lista admite hasta 128 globs relativos, de 1 a 4.096 bytes. `*` no atraviesa directorios, `**` sí, `?` representa un carácter y `{py,xml}` permite alternativas. Se normalizan los separadores de Windows; la comparación en Windows no distingue mayúsculas. Las rutas absolutas, ascensos `..`, globs inválidos y tipos incorrectos se rechazan antes de entregar resultados. Usa `carpeta/**` para excluir su contenido.
+
+Una inclusión vacía admite todos los archivos que superan los filtros existentes. Una lista no vacía admite la unión de sus patrones, y una exclusión siempre gana. Estos filtros se comprueban al encolar pistas, reconciliar, publicar y consultar. Un cambio invalida el snapshot antes de entregar más resultados. Se siguen respetando `.gitignore`, los submódulos, enlaces, límites de tamaño y exclusiones de `capture`; una inclusión no puede saltarse esas protecciones. Las nuevas exclusiones de `codebase` no alteran la captura de eventos.
+
+El [ejemplo de Odoo](codebase.odoo.config.example.json) selecciona únicamente `custom_addons/**/*.py` y `custom_addons/**/*.xml`, excluyendo `odoo-src/**`. El [ejemplo de escritorio](codebase.desktop.config.example.json) selecciona las extensiones soportadas en todo el proyecto. Fusiona el bloque con `.codex/memory.json` sin sustituir los demás ajustes.
+
+Sin configuración, el índice automático solo se activa en repositorios Git. `{"codebase":{"enabled":false}}` detiene el trabajo de indexación y las entregas de código; las consultas manuales informan del estado desactivado. No borra los recuerdos ni sus entregas. El bloque se reconoce aunque falte `capture`, tanto solo como combinado con `observer` y `context`. Un bloque explícito `capture` conserva la compatibilidad con otros metadatos de raíz; sin él solo se permiten esos bloques conocidos o la forma directa histórica de captura.
 
 La captura desactivada, `CDX_MEM_CAPTURE=0`, el contexto desactivado, `CDX_MEM_CONTEXT=0` y `CDX_MEM_OBSERVER=1` impiden los automatismos de código. Los controles de proyecto y generación continúan vigentes. Una exclusión añadida después de indexar invalida la política anterior antes de entregar datos.
 

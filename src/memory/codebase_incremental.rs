@@ -3,7 +3,7 @@ use super::*;
 use crate::memory::{lifecycle, worker};
 use std::collections::VecDeque;
 
-const CACHE_VERSION: i64 = 1;
+const CACHE_VERSION: i64 = 3;
 const BATCH: usize = 32;
 const CONTEXT_BATCH: usize = 256;
 const PERIOD_MS: i64 = 5_000;
@@ -997,13 +997,7 @@ pub(super) fn automatic_ready(conn: &Connection, scope: &Scope) -> Result<bool> 
 }
 
 fn empty_facts() -> codebase_rust::ParseOutput {
-    codebase_rust::ParseOutput {
-        symbols: vec![],
-        diagnostic: None,
-        modules: vec![],
-        imports: vec![],
-        references: vec![],
-    }
+    codebase_rust::ParseOutput::default()
 }
 
 fn sanitize(mut facts: codebase_rust::ParseOutput) -> codebase_rust::ParseOutput {
@@ -1179,9 +1173,9 @@ fn scan_batch(
             ));
             continue;
         };
-        let facts = if path.ends_with(".rs") {
+        let facts = if codebase_syntax::supported(path) {
             analyzed += 1;
-            sanitize(codebase_rust::parse(source, &module_name(path)))
+            sanitize(codebase_syntax::parse(path, source))
         } else {
             empty_facts()
         };

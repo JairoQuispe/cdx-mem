@@ -1,5 +1,7 @@
 # Pruebas
 
+`py -3 -B tests/memory_codebase_languages.py` prueba las configuraciones reales de Odoo y escritorio, claves/tipos/rutas JSON, PowerShell, Markdown, Java, C# y MSBuild por CLI y MCP. Comprueba privacidad, exclusiones, cambios incrementales y reconstrucción de cachés de hechos versiones 1 y 2. Las fixtures de escala siguen contando exactamente los archivos generados; Rust, JSON y Markdown cuentan como analizados. Un ensayo de 64 archivos verifica funcionamiento y no acredita escala 10k/100k.
+
 Codebase Intelligence se comprueba con `py -3 -B tests/memory_codebase.py`: `--suite quick` es el valor por defecto. Conserva las 15 comprobaciones de CLI y añade un smoke de MCP, hooks, compactación e incrementalidad de 0 y 3 archivos, contrastado con una reconstrucción limpia. La fixture `fixtures/memory-v5.sqlite3` fue creada con el ejecutable real 0.9.0; su procedencia está en el JSON contiguo. Las pruebas Rust verifican su migración conservando datos y relaciones.
 
 La Fase 2 se comprueba con `py -3 -B tests/memory_codebase_impact.py`. Usa Git y Cargo reales, invocaciones CLI independientes y una copia limpia del commit base para verificar el cierre de `latest_pending`. Cubre módulos, alias, homónimos, incertidumbre, dos saltos, ciclos, presupuestos y compatibilidad con cachés de Fase 1. Acepta `--binary` y una carpeta nueva con `--artifacts`; no consume modelos. El [informe de Fase 2](../docs/testing/codebase-intelligence-phase2-0.10.0.md) registra la evidencia final.
@@ -48,6 +50,7 @@ py -3 -B tests/memory_protocol.py
 py -3 -B tests/memory_graph.py
 py -3 -B tests/memory_branches.py
 py -3 -B tests/memory_codebase.py
+py -3 -B tests/memory_codebase_languages.py
 py -3 -B tests/memory_codebase_impact.py
 py -3 -B tests/memory_codebase_context.py
 py -3 -B tests/memory_retrieval_corpus.py --artifacts target/retrieval-check

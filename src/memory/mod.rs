@@ -8,6 +8,7 @@ pub mod codebase;
 mod codebase_context;
 mod codebase_graph;
 mod codebase_rust;
+mod codebase_syntax;
 pub mod context;
 pub mod events;
 pub mod lifecycle;

@@ -23,12 +23,12 @@ const CONTEXT_EDGES_SQL: &str =
     SELECT id,source_path,source_ordinal,target_path,target_ordinal,kind,source_line
     FROM codebase_edges INDEXED BY codebase_edges_source
     WHERE project_id=?1 AND source_path=?2 AND resolution='resolved'
-      AND kind IN('call','import','path') AND target_path IS NOT NULL
+      AND kind IN('call','method','import','path','model','xml_ref','css_class') AND target_path IS NOT NULL
     UNION
     SELECT id,source_path,source_ordinal,target_path,target_ordinal,kind,source_line
     FROM codebase_edges INDEXED BY codebase_edges_incoming
     WHERE project_id=?1 AND target_path=?2 AND resolution='resolved'
-      AND kind IN('call','import','path') AND target_path IS NOT NULL)
+      AND kind IN('call','method','import','path','model','xml_ref','css_class') AND target_path IS NOT NULL)
     ORDER BY CASE WHEN kind='call' THEN 0 WHEN kind='path' THEN 1 ELSE 2 END,id LIMIT ?3";
 
 fn exists(conn: &Connection, table: &str) -> Result<bool> {
@@ -1580,6 +1580,13 @@ fn order(a: &Candidate, b: &Candidate) -> std::cmp::Ordering {
         .then_with(|| a.row["path"].as_str().cmp(&b.row["path"].as_str()))
 }
 
+pub(super) fn query_path(query: &str) -> &str {
+    query
+        .split_once("#/")
+        .filter(|(path, _)| path.ends_with(".json"))
+        .map_or(query, |(path, _)| path)
+}
+
 pub(super) fn context(
     conn: &Connection,
     scope: &Scope,
@@ -1657,11 +1664,17 @@ fn select_context(
     let mut exact_queries = vec![query.to_owned()];
     // A task can name a symbol or path inside prose in either delivery mode.
     // Keep these exact anchors separate from lexical coverage of the whole task.
-    for token in query.split(|ch: char| !ch.is_alphanumeric() && !"_:/\\.-".contains(ch)) {
-        let token = token.trim_end_matches(['.', ':']).replace('\\', "/");
-        if token.starts_with('/')
-            || token.split('/').any(|part| part == "..")
-            || token.as_bytes().get(1) == Some(&b':') && token.as_bytes().get(2) != Some(&b':')
+    for token in query.split(|ch: char| !ch.is_alphanumeric() && !"_:/\\.-#~".contains(ch)) {
+        let path = query_path(token);
+        let token = if path.len() != token.len() {
+            format!("{}{}", path.replace('\\', "/"), &token[path.len()..])
+        } else {
+            token.trim_end_matches(['.', ':']).replace('\\', "/")
+        };
+        let path = query_path(&token);
+        if path.starts_with('/')
+            || path.split('/').any(|part| part == "..")
+            || path.as_bytes().get(1) == Some(&b':') && path.as_bytes().get(2) != Some(&b':')
         {
             return Ok(missing());
         }
@@ -3019,7 +3032,7 @@ mod tests {
         }
         let original = "SELECT source_path,source_ordinal,target_path,target_ordinal,kind,source_line
             FROM codebase_edges WHERE project_id=?1 AND (source_path=?2 OR target_path=?2)
-            AND resolution='resolved' AND kind IN('call','import','path') AND target_path IS NOT NULL
+            AND resolution='resolved' AND kind IN('call','method','import','path','model','xml_ref','css_class') AND target_path IS NOT NULL
             ORDER BY CASE WHEN kind='call' THEN 0 WHEN kind='path' THEN 1 ELSE 2 END,id LIMIT ?3";
         let rows = |sql: &str, limit: usize| {
             conn.prepare(sql)

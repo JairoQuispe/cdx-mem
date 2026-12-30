@@ -828,9 +828,11 @@ def prepare_generated(binary, base, count, env):
     require(fixture.cli("context", "status")["context"]["effective_enabled"],
             "The incremental fixture must enable automatic context and code indexing")
     leaves = []
+    analyzed_files = 0
     with (base / "files.jsonl").open(encoding="utf-8") as inventory:
         for line in inventory:
             record = json.loads(line)
+            analyzed_files += Path(record["path"]).suffix in {".rs", ".json", ".md"}
             if Path(record["path"]).name.startswith("item_"):
                 leaves.append(record["path"])
     groups, independent = set(), []
@@ -847,7 +849,7 @@ def prepare_generated(binary, base, count, env):
         if relative not in independent:
             independent.append(relative)
     require(len(independent) == 3, "Scale fixture lacks three separate Rust files")
-    return fixture, {"generated": generated, "verified": verified, "packed_seed": seed,
+    return fixture, {"generated": generated, "verified": verified, "packed_seed": seed, "analyzed_files": analyzed_files,
                      "setup_timing": {"generation_seconds": round(generated_seconds, 4),
                                       "verification_seconds": round(verified_seconds, 4),
                                       "git_seed_seconds": seed["elapsed_seconds"],
@@ -894,7 +896,7 @@ def scale_case(binary, base, count, env, measured_10k_seconds=None):
         stages["initial_background_index_seconds"] = round(time.monotonic() - indexing_at, 4)
         require(stages["initial"]["files"] == count, "The indexed scale is not the exact requested file count")
         require({"last_index_read_files": count,
-                 "last_index_analyzed_files": generation["generated"]["rust_files"],
+                 "last_index_analyzed_files": generation["analyzed_files"],
                  "last_index_skipped_files": 0} in stages["initial_completed_stats"],
                 "Completed initial analysis counters differ from the generated tree")
         fixture.stop()

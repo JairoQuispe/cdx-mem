@@ -42,7 +42,7 @@ def verify(binary, base):
         with (project / "src" / name).open("a", encoding="utf-8") as output:
             output.write(f"pub fn smoke_changed_{number}() {{}}\n")
     indexes.extend((call("code", "index"), call("code", "index")))
-    require([value["analyzed_files"] for value in indexes] == [3, 0, 3, 0], "Small incremental 0/3 smoke failed")
+    require([value["analyzed_files"] for value in indexes] == [4, 0, 3, 0], "Small incremental 0/3 smoke failed")
     native = call("code", "context", "smoke_route")
     actor = "phase6-smoke"
     try:

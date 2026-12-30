@@ -340,15 +340,17 @@ def verify(binary, base):
     call_line = next(i + 1 for i, text in enumerate(context_lines) if "retrieval::latest_pending(" in text)
     require(any(row["path"] == "src/memory/context.rs" and row["line"] == call_line
                 for row in closure["callers"]), "Real latest_pending caller or location missing")
+    # The broad closure can fill the bounded test list with another caller's file.
+    nearby = impact(clean, "src/memory/context.rs", "handle_with_switches", depth=1)
     require(any(row["path"] == "src/memory/context.rs" and
                 row["name"] == "startup_reserves_one_title_for_the_latest_visible_pending" and
-                row["reason"] == "proximity" for row in closure["related_tests"]),
+                row["reason"] == "proximity" for row in nearby["related_tests"]),
             "Real nearby startup test missing")
     path_module = impact(clean, "src/memory/graph.rs", "purge")
     require(any(row["path"] == "src/memory/lifecycle.rs" for row in path_module["callers"]),
             "Real #[path] store::graph reference was not resolved")
     return {"passed": True, "binary_sha256": sha256(binary.read_bytes()).hexdigest(),
-            "closure": closure, "path_module": path_module, "direct": direct, "two_hops": expanded,
+            "closure": closure, "nearby": nearby, "path_module": path_module, "direct": direct, "two_hops": expanded,
             "cycle": cycle, "wide": wide, "workspace": workspace_impact, "public_api": public_api,
             "shared_contexts": shared_impacts, "generic": generic, "commands": commands,
             "checks": ["persistent_impact", "direct_calls", "aliases", "crate_self_super", "inline_module",

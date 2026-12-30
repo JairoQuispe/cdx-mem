@@ -1,0 +1,7 @@
+{
+  "codebase": {
+    "enabled": true,
+    "include_paths": ["custom_addons/**/*.py", "custom_addons/**/*.xml"],
+    "exclude_paths": ["odoo-src/**"]
+  }
+}

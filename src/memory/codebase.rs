@@ -1,6 +1,7 @@
 //! Manual, project-scoped code snapshots. Queries never parse source files.
 use super::{
-    branches, capture_runtime, codebase_context, codebase_graph, codebase_rust, events,
+    branches, capture_runtime, codebase_context, codebase_graph, codebase_rust, codebase_syntax,
+    events,
     lifecycle::ClientTicket,
     model::{MemoryError, Result},
     scope::Scope,
@@ -243,33 +244,91 @@ fn git_cancellable(
     Ok(bytes)
 }
 
-fn policy(scope: &Scope) -> Result<(events::CapturePolicy, String)> {
+fn policy(scope: &Scope) -> Result<(IndexPolicy, String)> {
     #[cfg(test)]
     let _profile = query_profile::span("policy");
-    let mut policy = capture_runtime::load_policy(scope)
+    let capture = capture_runtime::load_policy(scope)
         .map_err(|_| MemoryError::InvalidInput("Code index policy is unavailable or invalid."))?;
-    policy.enabled &= load_enabled(scope)?;
-    let encoded =
-        serde_json::to_vec(&json!({"enabled":policy.enabled,"exclude_paths":policy.exclude_paths}))
-            .map_err(|_| MemoryError::Storage)?;
-    Ok((policy, blake3::hash(&encoded).to_hex().to_string()))
+    let code = load_codebase_policy(scope)?;
+    let include = path_patterns(&code.include_paths)?;
+    let exclude = path_patterns(&code.exclude_paths)?;
+    let encoded = serde_json::to_vec(&json!({
+        "enabled":capture.enabled && code.enabled,"capture_exclude_paths":capture.exclude_paths,
+        "include_paths":code.include_paths,"exclude_paths":code.exclude_paths,"syntax_version":3
+    }))
+    .map_err(|_| MemoryError::Storage)?;
+    Ok((
+        IndexPolicy {
+            enabled: capture.enabled && code.enabled,
+            capture,
+            include,
+            exclude,
+        },
+        blake3::hash(&encoded).to_hex().to_string(),
+    ))
+}
+struct IndexPolicy {
+    enabled: bool,
+    capture: events::CapturePolicy,
+    include: globset::GlobSet,
+    exclude: globset::GlobSet,
 }
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct CodebasePolicy {
     enabled: bool,
+    include_paths: Vec<String>,
+    exclude_paths: Vec<String>,
 }
 impl Default for CodebasePolicy {
     fn default() -> Self {
-        Self { enabled: true }
+        Self {
+            enabled: true,
+            include_paths: vec![],
+            exclude_paths: vec![],
+        }
     }
 }
-fn load_enabled(scope: &Scope) -> Result<bool> {
+fn path_patterns(patterns: &[String]) -> Result<globset::GlobSet> {
+    let invalid = || {
+        MemoryError::InvalidInput(
+            "Codebase paths need at most 128 relative glob patterns of 1..4096 bytes.",
+        )
+    };
+    if patterns.len() > 128 {
+        return Err(invalid());
+    }
+    let mut set = globset::GlobSetBuilder::new();
+    for pattern in patterns {
+        let pattern = pattern.replace('\\', "/");
+        if pattern.is_empty()
+            || pattern.len() > 4096
+            || pattern.starts_with('/')
+            || pattern.contains(':')
+            || pattern.chars().any(char::is_control)
+            || pattern.split('/').any(|part| part == "..")
+        {
+            return Err(invalid());
+        }
+        set.add(
+            globset::GlobBuilder::new(&pattern)
+                .literal_separator(true)
+                .case_insensitive(cfg!(windows))
+                .build()
+                .map_err(|_| invalid())?,
+        );
+    }
+    set.build().map_err(|_| invalid())
+}
+fn load_codebase_policy(scope: &Scope) -> Result<CodebasePolicy> {
     let invalid = || MemoryError::InvalidInput("Invalid codebase configuration.");
     let file = match fs::File::open(scope.root().join(".codex/memory.json")) {
         Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(scope.root().join(".git").exists());
+            return Ok(CodebasePolicy {
+                enabled: scope.root().join(".git").exists(),
+                ..Default::default()
+            });
         }
         Err(_) => return Err(MemoryError::Storage),
     };
@@ -282,11 +341,18 @@ fn load_enabled(scope: &Scope) -> Result<bool> {
     }
     let value: Value = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
     match value.get("codebase") {
-        Some(value) => Ok(serde_json::from_value::<CodebasePolicy>(value.clone())
-            .map_err(|_| invalid())?
-            .enabled),
-        None => Ok(scope.root().join(".git").exists()),
+        Some(value) => {
+            serde_json::from_value::<CodebasePolicy>(value.clone()).map_err(|_| invalid())
+        }
+        None => Ok(CodebasePolicy {
+            enabled: scope.root().join(".git").exists(),
+            ..Default::default()
+        }),
     }
+}
+#[cfg(test)]
+fn load_enabled(scope: &Scope) -> Result<bool> {
+    Ok(policy(scope)?.0.enabled)
 }
 fn automatic_enabled(scope: &Scope) -> Result<bool> {
     Ok(policy(scope)?.0.enabled
@@ -409,15 +475,17 @@ fn stamp(conn: &Connection, scope: &Scope, policy_hash: String) -> Result<Stamp>
     })
 }
 
-fn allowed_path(path: &str, policy: &events::CapturePolicy) -> bool {
+fn allowed_path(path: &str, policy: &IndexPolicy) -> bool {
     if path.is_empty()
         || path.len() > 4096
         || path.chars().any(char::is_control)
         || Path::new(path)
             .components()
             .any(|c| !matches!(c, Component::Normal(_)))
-        || events::sensitive_target(&json!({"files":[path]}), policy)
+        || events::sensitive_target(&json!({"files":[path]}), &policy.capture)
         || redact_visible(path).1
+        || (!policy.include.is_empty() && !policy.include.is_match(path))
+        || policy.exclude.is_match(path)
     {
         return false;
     }
@@ -470,11 +538,7 @@ fn regular_path(scope: &Scope, relative: &str) -> Option<PathBuf> {
 
 type ValidatedPath = (PathBuf, u64, SystemTime);
 
-fn validated_path(
-    scope: &Scope,
-    relative: &str,
-    policy: &events::CapturePolicy,
-) -> Option<ValidatedPath> {
+fn validated_path(scope: &Scope, relative: &str, policy: &IndexPolicy) -> Option<ValidatedPath> {
     if !allowed_path(relative, policy) {
         return None;
     }
@@ -487,7 +551,7 @@ fn validated_path(
 
 fn revalidate_context_paths(
     scope: &Scope,
-    policy: &events::CapturePolicy,
+    policy: &IndexPolicy,
     checked: &BTreeMap<String, Option<ValidatedPath>>,
     result: &Value,
 ) -> Result<()> {
@@ -547,7 +611,7 @@ fn read_file(path: &Path) -> Option<Vec<u8>> {
     (bytes.len() as u64 <= MAX_FILE_BYTES && !bytes.contains(&0)).then_some(bytes)
 }
 
-fn module_name(path: &str) -> String {
+pub(super) fn module_name(path: &str) -> String {
     let path = path.strip_prefix("src/").unwrap_or(path);
     let path = path.strip_suffix(".rs").unwrap_or(path);
     let mut parts = path.split('/').collect::<Vec<_>>();
@@ -646,26 +710,15 @@ impl CodebaseStore {
                 skipped += 1;
                 continue;
             };
-            let (symbols, modules, imports, references, diagnostic) = if path.ends_with(".rs") {
-                let parsed = codebase_rust::parse(source, &module_name(path));
-                (
-                    parsed.symbols,
-                    parsed.modules,
-                    parsed.imports,
-                    parsed.references,
-                    parsed.diagnostic,
-                )
-            } else {
-                (Vec::new(), Vec::new(), Vec::new(), Vec::new(), None)
-            };
+            let parsed = codebase_syntax::parse(path, source);
             files.push(IndexedFile {
                 path: path.into(),
                 hash: blake3::hash(&bytes).to_hex().to_string(),
-                symbols,
-                modules,
-                imports,
-                references,
-                diagnostic,
+                symbols: parsed.symbols,
+                modules: parsed.modules,
+                imports: parsed.imports,
+                references: parsed.references,
+                diagnostic: parsed.diagnostic,
             });
         }
         Ok((before, files, skipped))
@@ -715,7 +768,7 @@ impl CodebaseStore {
         purge(&tx, scope)?;
         let analyzed = files
             .iter()
-            .filter(|file| file.path.ends_with(".rs"))
+            .filter(|file| codebase_syntax::supported(&file.path))
             .count();
         let mut symbols = 0;
         tx.execute(
@@ -974,11 +1027,14 @@ impl CodebaseStore {
                 "Code context needs a nonempty query and a limit from 1 to 15.",
             ));
         }
-        let query = query.trim().replace('\\', "/");
+        let query = query.trim();
+        let path = codebase_context::query_path(query);
+        let query = format!("{}{}", path.replace('\\', "/"), &query[path.len()..]);
         let query = query.strip_prefix("./").unwrap_or(&query);
-        if query.contains('/')
-            && !query.chars().any(char::is_whitespace)
-            && Path::new(query)
+        let path = codebase_context::query_path(query);
+        if path.contains('/')
+            && !path.chars().any(char::is_whitespace)
+            && Path::new(path)
                 .components()
                 .any(|c| !matches!(c, Component::Normal(_)))
         {
@@ -1402,6 +1458,114 @@ mod tests {
     }
 
     #[test]
+    fn json_pointer_queries_keep_data_keys_and_validate_only_the_file_path() {
+        let f = Fixture::new();
+        f.write(
+            "src/config.json",
+            &json!({"list":[{"a/b~":"JSON_BODY_ONLY"}],"..":{r"C:\name":"JSON_BODY_ONLY"}})
+                .to_string(),
+        );
+        let mut store = f.store();
+        store.index(&f.scope).unwrap();
+        for query in [
+            "src/config.json#/list/0/a~1b~0",
+            r"src\config.json#/list/0/a~1b~0",
+            "Revisa src/config.json#/list/0/a~1b~0 ahora",
+            r"src/config.json#/../C:\name",
+        ] {
+            let result = store.context(&f.scope, query, 3).unwrap();
+            assert_eq!(result["state"], "ready", "{query}: {result}");
+            assert_eq!(result["results"][0]["path"], "src/config.json", "{query}");
+            assert_eq!(result["results"][0]["kind"], "json_string", "{query}");
+        }
+        for query in [
+            "../config.json#/key",
+            "C:/outside/config.json#/key",
+            "/outside/config.json#/key",
+        ] {
+            assert!(store.context(&f.scope, query, 3).is_err(), "{query}");
+        }
+    }
+
+    #[test]
+    fn codebase_globs_limit_sources_and_invalidate_previous_results() {
+        let f = Fixture::new();
+        for (path, source) in [
+            (
+                "custom_addons/shop/models/order.py",
+                "def confirm_order():\n    pass\n",
+            ),
+            ("custom_addons/root.py", "def root_addon():\n    pass\n"),
+            (
+                "custom_addons/shop/views/order.xml",
+                "<odoo><record id='order_form'/></odoo>",
+            ),
+            (
+                "custom_addons/shop/static/app.js",
+                "function excluded_javascript() {}",
+            ),
+            ("odoo-src/core.py", "def excluded_core():\n    pass\n"),
+            ("src/lib.rs", "pub fn rust_default() {}"),
+        ] {
+            f.write(path, source);
+        }
+        let mut store = f.store();
+        store.index(&f.scope).unwrap();
+        assert!(
+            !store.context(&f.scope, "excluded_core", 3).unwrap()["results"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        f.write(".codex/memory.json", r#"{"codebase":{"include_paths":["custom_addons/**/*.py","custom_addons/**/*.xml"],"exclude_paths":["odoo-src/**"]}}"#);
+        assert_eq!(store.status(&f.scope).unwrap()["state"], "stale");
+        assert!(
+            store.context(&f.scope, "excluded_core", 3).unwrap()["results"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        store.index(&f.scope).unwrap();
+        let paths: Vec<String> = store
+            .conn
+            .prepare("SELECT path FROM codebase_files ORDER BY path")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<std::result::Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            paths,
+            [
+                "custom_addons/root.py",
+                "custom_addons/shop/models/order.py",
+                "custom_addons/shop/views/order.xml"
+            ]
+        );
+        assert_eq!(
+            store.context(&f.scope, "confirm_order", 3).unwrap()["results"][0]["path"],
+            "custom_addons/shop/models/order.py"
+        );
+        assert!(
+            capture_runtime::load_policy(&f.scope)
+                .unwrap()
+                .exclude_paths
+                .is_empty()
+        );
+        f.write(".codex/memory.json", r#"{"codebase":{"include_paths":["custom_addons/**"],"exclude_paths":["custom_addons/shop/**"]}}"#);
+        store.index(&f.scope).unwrap();
+        assert_eq!(store.status(&f.scope).unwrap()["files"], 1);
+        for pattern in ["../outside/**", "C:/outside/**", "/outside/**", "[", ""] {
+            f.write(
+                ".codex/memory.json",
+                &json!({"codebase":{"include_paths":[pattern]}}).to_string(),
+            );
+            assert!(policy(&f.scope).is_err(), "{pattern}");
+            assert!(store.context(&f.scope, "root_addon", 3).is_err());
+        }
+    }
+
+    #[test]
     fn codebase_configuration_defaults_to_git_and_disables_existing_snapshots() {
         let plain = tempfile::tempdir().unwrap();
         assert!(!load_enabled(&Scope::resolve(plain.path()).unwrap()).unwrap());
@@ -1553,7 +1717,7 @@ mod tests {
         f.write("src/broken.rs", "pub fn broken(\n");
         f.write("README.md", "Project documentation\n");
         let indexed = f.store().index(&f.scope).unwrap();
-        assert_eq!(indexed["analyzed_files"], 2);
+        assert_eq!(indexed["analyzed_files"], 3);
         assert_eq!(indexed["files"], 3);
         let mut reopened = f.store();
         let result = reopened.context(&f.scope, "latest_pending", 5).unwrap();

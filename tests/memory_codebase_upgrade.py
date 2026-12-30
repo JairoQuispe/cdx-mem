@@ -105,7 +105,7 @@ def prepare_source(fixture):
 def code_reconstruction(fixture):
     from memory_codebase_incremental import semantic_snapshot
     first = fixture.cli("code", "index")
-    require(first["state"] == "ready" and first["analyzed_files"] == 1, "Upgrade did not build the new code index")
+    require(first["state"] == "ready" and first["analyzed_files"] == 2, "Upgrade did not analyze Rust and JSON configuration")
     require(fixture.cli("code", "context", "upgrade_catalog")["results"][0]["path"] == "src/lib.rs",
             "Upgraded code search did not find the fixture symbol")
     require(fixture.cli("code", "index")["analyzed_files"] == 0, "Reindex reparsed unchanged source")

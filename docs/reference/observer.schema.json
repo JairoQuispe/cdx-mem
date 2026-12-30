@@ -373,9 +373,29 @@
         "enabled": {
           "type": "boolean",
           "default": true
+        },
+        "include_paths": {
+          "type": "array",
+          "default": [],
+          "maxItems": 128,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "exclude_paths": {
+          "type": "array",
+          "default": [],
+          "maxItems": 128,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
         }
       },
-      "description": "Code indexing and automatic hints, enabled by default in Git repositories. False stops indexing and code deliveries. Capture, context and observer isolation also gate automatic work; non-Git projects are not indexed automatically."
+      "description": "Code indexing and hints, enabled by default in Git repositories. Relative include/exclude globs limit code only; exclusion wins and capture protections still apply. Filter changes invalidate the snapshot. False stops code work and deliveries without deleting memories."
     }
   }
 }

@@ -15,8 +15,10 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+#[path = "codebase_source_graph.rs"]
+mod sources;
 
-pub(super) const GRAPH_VERSION: i64 = 2;
+pub(super) const GRAPH_VERSION: i64 = 3;
 const MAX_EDGES: usize = 256;
 const MAX_NODES: usize = 64;
 const MAX_BYTES: usize = 64 * 1024;
@@ -1190,6 +1192,13 @@ fn prepare_selected(
             truncated |= budget.truncated;
         }
     }
+    sources::extend(
+        files,
+        &affected_sources,
+        &mut edges,
+        &mut truncated,
+        cancelled,
+    )?;
     Ok(Graph {
         qualified_names,
         affected_sources,
@@ -1238,7 +1247,7 @@ pub(super) fn prepare_changed(
     let paths = serde_json::to_string(changes.paths).map_err(|_| MemoryError::Storage)?;
     let names = serde_json::to_string(changes.names).map_err(|_| MemoryError::Storage)?;
     let mut statement = conn.prepare("SELECT DISTINCT source_path FROM codebase_edges
-        WHERE project_id=?1 AND ((resolution!='resolved' AND kind IN('call','path','import')
+        WHERE project_id=?1 AND ((resolution!='resolved' AND kind IN('call','method','path','import','model','xml_ref','css_class')
         AND reason IN('external_or_missing','multiple_candidates','resolution_budget_exhausted')) OR target_path IN(SELECT value FROM json_each(?2))
         OR lookup_name IN(SELECT value FROM json_each(?3)))")?;
     for path in statement.query_map(params![scope.id(), paths, names], |r| r.get::<_, String>(0))? {
@@ -1476,7 +1485,7 @@ pub(super) fn query_indexes_ready(conn: &Connection) -> Result<bool> {
 
 fn incoming_query() -> String {
     format!(
-        "SELECT {EDGE_COLUMNS} FROM codebase_edges INDEXED BY codebase_edges_incoming WHERE project_id=? AND target_path=? AND (target_ordinal=?3 OR (kind='import' AND target_ordinal IS NULL)) AND (?4 IS NULL OR target_crate=?4) AND resolution='resolved' AND kind IN('call','import','path') ORDER BY CASE WHEN kind='call' THEN 0 WHEN kind='import' THEN 1 ELSE 2 END,source_path,source_line,id LIMIT ?5"
+        "SELECT {EDGE_COLUMNS} FROM codebase_edges INDEXED BY codebase_edges_incoming WHERE project_id=? AND target_path=? AND (target_ordinal=?3 OR (kind='import' AND target_ordinal IS NULL)) AND (?4 IS NULL OR target_crate=?4) AND resolution='resolved' AND kind IN('call','method','import','path','model','xml_ref','css_class') ORDER BY CASE WHEN kind='call' THEN 0 WHEN kind='import' THEN 1 ELSE 2 END,source_path,source_line,id LIMIT ?5"
     )
 }
 
@@ -1598,7 +1607,10 @@ pub(super) fn impact(
                 }
                 continue;
             }
-            if edge["kind"] == "path" {
+            if matches!(
+                edge["kind"].as_str(),
+                Some("path" | "model" | "xml_ref" | "css_class")
+            ) {
                 if name_references.len() < limit {
                     let mut edge = edge;
                     edge["reason"] = json!("name_reference");

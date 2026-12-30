@@ -127,7 +127,7 @@ try {
         Invoke-CheckedNative 'cargo' @('test', '--release', '--locked', '--all-targets', '--', '--test-threads=2')
         Invoke-CheckedNative 'cargo' @('build', '--release', '--locked', '--example', 'memory-token-counts')
         $taskRunRoot = Join-Path $taskTarget ("memory-phase7/build-test-" + [guid]::NewGuid().ToString('N'))
-        foreach ($taskSuite in @('memory_protocol.py', 'memory_graph.py', 'memory_branches.py', 'memory_codebase.py', 'memory_codebase_impact.py', 'memory_codebase_context.py', 'memory_e2e.py', 'memory_package.py', 'memory_worker.py', 'memory_worker_ipc.py', 'memory_worker_host.py', 'memory_capture_e2e.py')) {
+        foreach ($taskSuite in @('memory_protocol.py', 'memory_graph.py', 'memory_branches.py', 'memory_codebase.py', 'memory_codebase_impact.py', 'memory_codebase_context.py', 'memory_codebase_languages.py', 'memory_e2e.py', 'memory_package.py', 'memory_worker.py', 'memory_worker_ipc.py', 'memory_worker_host.py', 'memory_capture_e2e.py')) {
             $taskSuiteArguments = @('-3', '-B', (Join-Path $PSScriptRoot "tests/$taskSuite"))
             if ($taskSuite -in @('memory_worker_ipc.py', 'memory_worker_host.py')) {
                 $taskSuiteArguments += @('--binary', $taskBinary, '--artifacts', (Join-Path $taskRunRoot ([IO.Path]::GetFileNameWithoutExtension($taskSuite))))

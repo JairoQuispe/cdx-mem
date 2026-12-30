@@ -13,6 +13,8 @@ pub(super) struct Symbol {
     pub start_line: usize,
     pub end_line: usize,
     pub binding_owner: Option<usize>,
+    #[serde(default)]
+    pub exported: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -46,7 +48,7 @@ pub(super) struct Reference {
     pub absolute: bool,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub(super) struct ParseOutput {
     pub symbols: Vec<Symbol>,
     pub diagnostic: Option<String>,
@@ -122,6 +124,7 @@ impl Extractor {
             start_line: start.start().line,
             end_line: end.end().line,
             binding_owner: self.callers.last().copied(),
+            exported: false,
         });
     }
 
