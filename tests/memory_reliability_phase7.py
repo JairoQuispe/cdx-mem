@@ -5,6 +5,7 @@ claim physical-volume ENOSPC or an end-to-end hook running on a full volume.
 """
 
 import argparse
+from contextlib import closing
 from hashlib import sha256
 import json
 import os
@@ -84,7 +85,7 @@ def verify(binary, artifacts):
         require(b_context == {}, "Project B received foreign automatic context")
         mismatch = native_hook(binary, db, project_a, prompt(project_b, "forged-session"), env)
         require(mismatch == {}, "Mismatched hook scope did not fail open without context")
-        with sqlite3.connect(db) as conn:
+        with closing(sqlite3.connect(db)) as conn, conn:
             rows = conn.execute(
                 "SELECT project_id,session_id FROM capture_events ORDER BY seq"
             ).fetchall()

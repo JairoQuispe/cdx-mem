@@ -22,7 +22,7 @@ mod branch_store;
 pub(super) mod graph;
 
 pub(super) const APPLICATION_ID: i32 = 0x434d454d;
-pub(super) const SCHEMA_VERSION: u32 = 5;
+pub(super) const SCHEMA_VERSION: u32 = 6;
 const MAX_QUERY_BYTES: usize = 1024;
 const MAX_RESULTS: usize = 20;
 const MAX_VISIBLE_CHARACTERS: usize = 7500;
@@ -606,8 +606,22 @@ impl MemoryStore {
     pub fn client_ticket(&self) -> super::lifecycle::ClientTicket {
         self.ticket.clone()
     }
+
+    pub(crate) fn code_query(
+        &mut self,
+        scope: &Scope,
+        request: &super::codebase::CodeRequest,
+    ) -> Result<serde_json::Value> {
+        super::codebase::CodebaseStore::query_on(&mut self.conn, &self.ticket, scope, request)
+    }
+
     pub fn open(path: &Path) -> Result<Self> {
         Self::open_budget(path, Duration::from_secs(3), true)
+    }
+
+    #[cfg(test)]
+    pub(super) fn open_for_client(path: &Path) -> Result<Self> {
+        Self::open_budget(path, Duration::from_secs(3), false)
     }
 
     pub(super) fn open_for_capture(path: &Path) -> Result<Self> {
@@ -724,14 +738,17 @@ impl MemoryStore {
                 graph::migrate(&tx)?;
                 tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
-            (APPLICATION_ID, 4) => {
+            (APPLICATION_ID, 4 | 5) => {
                 tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
             (APPLICATION_ID, SCHEMA_VERSION) => (),
             _ => return Err(MemoryError::UnsupportedSchema),
         }
-        if version < SCHEMA_VERSION {
+        if version < 5 {
             super::branches::migrate(&tx)?;
+        }
+        if version < 6 {
+            super::codebase::migrate(&tx)?;
         }
         tx.commit()?;
         super::branches::initialize(&conn)?;
@@ -1036,6 +1053,88 @@ mod tests {
             idempotency_key: None,
             ..Default::default()
         }
+    }
+
+    #[test]
+    #[ignore = "manual stdio shutdown diagnosis on an explicitly marked private DB copy"]
+    fn stdio_shutdown_phases_for_private_fixture() {
+        use crate::mcp::stdio_shutdown_diagnostic as diagnostic;
+        use serde_json::{Value, json};
+
+        let sandbox = fs::canonicalize(
+            std::env::var_os("CDX_MEM_TEST_STDIO_SHUTDOWN_SANDBOX")
+                .expect("explicit private sandbox required"),
+        )
+        .unwrap();
+        let db = fs::canonicalize(
+            std::env::var_os("CDX_MEM_TEST_STDIO_SHUTDOWN_DB")
+                .expect("explicit private DB copy required"),
+        )
+        .unwrap();
+        assert_eq!(db.parent(), Some(sandbox.as_path()));
+        assert_eq!(
+            db.file_name().and_then(|name| name.to_str()),
+            Some("stdio-shutdown-memory.sqlite3")
+        );
+        let marker: Value =
+            serde_json::from_slice(&fs::read(sandbox.join("stdio-shutdown-fixture.json")).unwrap())
+                .unwrap();
+        assert_eq!(marker["allow_test_only_stdio_shutdown"], true);
+        assert_eq!(
+            fs::canonicalize(marker["database"].as_str().unwrap()).unwrap(),
+            db
+        );
+        let root = std::env::var_os("CDX_MEM_TEST_STDIO_SHUTDOWN_ROOT")
+            .expect("explicit fixture root required");
+        let scope = Scope::resolve(Path::new(&root)).unwrap();
+        assert!(!db.starts_with(scope.root()));
+        assert_eq!(marker["project_id"], scope.id());
+        assert_eq!(
+            fs::canonicalize(marker["project_root"].as_str().unwrap()).unwrap(),
+            scope.root()
+        );
+        let project_uri = marker["project_uri"]
+            .as_str()
+            .expect("exact replay URI required");
+        let metadata = json!({
+            "threadId": "phase6-scale",
+            "codex/sandbox-state": {"sandboxCwd": project_uri}
+        });
+        assert_eq!(
+            diagnostic::project_scope(&metadata).unwrap().id(),
+            scope.id()
+        );
+        let validation =
+            Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        let projects: Vec<String> = validation
+            .prepare("SELECT project_id FROM codebase_state ORDER BY project_id")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .map(std::result::Result::unwrap)
+            .collect();
+        assert_eq!(projects, vec![scope.id().to_owned()]);
+        drop(validation);
+
+        diagnostic::begin();
+        diagnostic::mark("store_open_begin");
+        // Match main's registered, retained store and the real stdio server.
+        let mut store = MemoryStore::open(&db).unwrap();
+        diagnostic::mark("store_open_end");
+        diagnostic::mark("serve_begin");
+        let result = crate::mcp::serve(&mut store, &scope, true, &db);
+        diagnostic::mark("serve_end");
+        // MemoryStore has no Drop implementation: production drops these fields
+        // in declaration order. Keep that order while exposing each boundary.
+        let MemoryStore { conn, ticket } = store;
+        diagnostic::mark("connection_drop_begin");
+        drop(conn);
+        diagnostic::mark("connection_drop_end");
+        diagnostic::mark("ticket_drop_begin");
+        drop(ticket);
+        diagnostic::mark("ticket_drop_end");
+        diagnostic::mark("helper_end");
+        result.unwrap();
     }
 
     #[test]
@@ -1407,6 +1506,34 @@ mod tests {
                 .unwrap(),
             5
         );
+    }
+
+    #[test]
+    fn a_new_database_has_codebase_schema_and_can_reopen_without_ddl() {
+        let temporary = tempdir().unwrap();
+        let db = temporary.path().join("new.sqlite3");
+        let scope = Scope::resolve(temporary.path()).unwrap();
+        let store = MemoryStore::open(&db).unwrap();
+        assert_eq!(store.status(&scope).unwrap().schema_version, 6);
+        drop(store);
+        let conn = Connection::open(&db).unwrap();
+        assert_eq!(
+            conn.query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('codebase_state','codebase_files','codebase_symbols','codebase_references')",
+                [],
+                |row| row.get::<_, i64>(0),
+            ).unwrap(),
+            4
+        );
+        assert_eq!(
+            conn.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap(),
+            0
+        );
+        drop(conn);
+        assert!(MemoryStore::open(&db).is_ok());
     }
 
     #[test]

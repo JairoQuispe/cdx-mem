@@ -314,7 +314,12 @@ fn expression(terms: &[Term]) -> String {
         .join(" OR ")
 }
 
-fn file_candidates(conn: &Connection, scope: &Scope, query: &str) -> Result<Vec<String>> {
+fn file_candidates(
+    conn: &Connection,
+    scope: &Scope,
+    query: &str,
+    code_only: bool,
+) -> Result<Vec<String>> {
     let paths: Vec<String> = bounded_query(query)
         .split_whitespace()
         .map(|word| {
@@ -333,13 +338,16 @@ fn file_candidates(conn: &Connection, scope: &Scope, query: &str) -> Result<Vec<
     }
     let paths = serde_json::to_string(&paths).map_err(|_| MemoryError::Storage)?;
     let mut statement = conn.prepare(
-        "SELECT m.id FROM visible_memories m WHERE m.project_id=?1 AND m.state='active' AND
+        "SELECT m.id FROM visible_memories m WHERE m.project_id=?1 AND m.state='active'
+         AND (?3=0 OR (m.kind IN ('decision','solution') AND json_array_length(m.files)>0)) AND
          EXISTS (SELECT 1 FROM json_each(m.files) f,json_each(?2) p
                      WHERE instr(lower(replace(f.value,'\\','/')),p.value)>0)
          ORDER BY m.updated_at DESC,m.id LIMIT 32",
     )?;
     Ok(statement
-        .query_map(params![scope.id(), paths], |row| row.get::<_, String>(0))?
+        .query_map(params![scope.id(), paths, code_only], |row| {
+            row.get::<_, String>(0)
+        })?
         .collect::<std::result::Result<Vec<_>, _>>()?)
 }
 
@@ -361,7 +369,49 @@ pub fn select(
     query: &str,
     limit: usize,
 ) -> Result<Vec<ScoredMemory>> {
-    super::branches::bind(conn, scope)?;
+    select_candidates(conn, scope, query, limit, false, false, &|_| Ok(true))
+}
+
+pub(super) fn code_terms(text: &str) -> Vec<String> {
+    // Programming identifiers can be made entirely of domains that are too
+    // generic for recalling memories (MemorySession, read_file, test_data).
+    // Keep the shared scanner's bounds and spelling rules, but leave the
+    // memory-only informative filter in memory candidate selection.
+    query_terms(text).into_iter().map(|term| term.key).collect()
+}
+
+/// Resolve associations from current visible decisions/solutions, never from cached suggestions.
+pub(super) fn code_memories(
+    conn: &Connection,
+    scope: &Scope,
+    query: &str,
+    eligible: &dyn Fn(&Memory) -> Result<bool>,
+) -> Result<Vec<ScoredMemory>> {
+    select_candidates(conn, scope, query, MAX_MEMORIES, true, false, eligible)
+}
+
+/// The automatic caller has already bound and verified the current branch snapshot.
+pub(super) fn code_memories_in_snapshot(
+    conn: &Connection,
+    scope: &Scope,
+    query: &str,
+    eligible: &dyn Fn(&Memory) -> Result<bool>,
+) -> Result<Vec<ScoredMemory>> {
+    select_candidates(conn, scope, query, MAX_MEMORIES, true, true, eligible)
+}
+
+fn select_candidates(
+    conn: &Connection,
+    scope: &Scope,
+    query: &str,
+    limit: usize,
+    code_only: bool,
+    bound: bool,
+    eligible: &dyn Fn(&Memory) -> Result<bool>,
+) -> Result<Vec<ScoredMemory>> {
+    if !bound {
+        super::branches::bind(conn, scope)?;
+    }
     check_limit(limit)?;
     let terms = query_terms(query);
     if terms.is_empty() {
@@ -370,14 +420,20 @@ pub fn select(
     let mut statement = conn.prepare(
         "SELECT m.id FROM memory_fts JOIN visible_memories m ON m.id=memory_fts.memory_id
          WHERE memory_fts MATCH ?1 AND m.project_id=?2 AND memory_fts.project_id=?2 AND m.state='active'
+         AND (?4=0 OR (m.kind IN ('decision','solution') AND json_array_length(m.files)>0))
          ORDER BY bm25(memory_fts,0.0,0.0,4.0,1.0),m.updated_at DESC,m.id LIMIT ?3")?;
     let fts_ids = statement
         .query_map(
-            params![expression(&terms), scope.id(), MAX_CANDIDATES as i64],
+            params![
+                expression(&terms),
+                scope.id(),
+                MAX_CANDIDATES as i64,
+                code_only
+            ],
             |row| row.get::<_, String>(0),
         )?
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let mut ids = file_candidates(conn, scope, query)?;
+    let mut ids = file_candidates(conn, scope, query, code_only)?;
     for id in fts_ids {
         if ids.len() == MAX_CANDIDATES {
             break;
@@ -388,7 +444,9 @@ pub fn select(
     }
     let mut candidates = Vec::with_capacity(ids.len());
     for id in ids {
-        if let Some(memory) = read_active_memory(conn, scope, &id)? {
+        if let Some(memory) = read_active_memory(conn, scope, &id)?
+            && eligible(&memory)?
+        {
             let title = tokens(&memory.title);
             let mut body = tokens(&memory.text);
             body.extend(title.iter().cloned());
@@ -521,6 +579,126 @@ mod tests {
     use serde_json::Value;
     use std::{collections::HashMap, fs};
     use tempfile::TempDir;
+
+    #[test]
+    fn code_terms_keep_programming_domains_without_changing_memory_informativeness() {
+        let domains =
+            code_terms("memory session file data test memoria sesion archivo datos prueba");
+        for word in [
+            "memory", "session", "file", "data", "test", "memoria", "sesion", "archivo", "datos",
+            "prueba",
+        ] {
+            assert!(domains.iter().any(|term| term == word), "{word}");
+            assert!(
+                !informative(word),
+                "Memory retrieval keeps its existing filter: {word}"
+            );
+        }
+        assert!(code_terms("the and de la").is_empty());
+        assert!(code_terms(&"meaningful ".repeat(100)).len() <= MAX_QUERY_TERMS);
+    }
+
+    #[test]
+    fn code_associations_filter_kinds_before_ranking_and_follow_current_revisions() {
+        let temporary = tempfile::tempdir().unwrap();
+        let scope = Scope::resolve(temporary.path()).unwrap();
+        let mut store = MemoryStore::open(&temporary.path().join("memory.sqlite3")).unwrap();
+        for index in 0..6 {
+            store
+                .save(
+                    &scope,
+                    &SaveInput {
+                        kind: MemoryKind::Finding,
+                        title: format!("Control transacciones {index}"),
+                        text: "Control de transacciones atómicas.".into(),
+                        files: vec!["src/decoy.rs".into()],
+                        ..SaveInput::default()
+                    },
+                )
+                .unwrap();
+        }
+        for index in 0..6 {
+            store
+                .save(
+                    &scope,
+                    &SaveInput {
+                        kind: MemoryKind::Decision,
+                        title: format!("Control transacciones ruta ausente {index}"),
+                        text: "Control de transacciones atómicas.".into(),
+                        files: vec!["src/missing.rs".into()],
+                        ..SaveInput::default()
+                    },
+                )
+                .unwrap();
+        }
+        for index in 0..6 {
+            store
+                .save(
+                    &scope,
+                    &SaveInput {
+                        kind: MemoryKind::Decision,
+                        title: format!("Control transacciones sin ruta {index}"),
+                        text: "Control de transacciones atómicas.".into(),
+                        ..SaveInput::default()
+                    },
+                )
+                .unwrap();
+        }
+        let decision = store
+            .save(
+                &scope,
+                &SaveInput {
+                    kind: MemoryKind::Decision,
+                    title: "Control de transacciones".into(),
+                    text: "Control de transacciones atómicas en el almacenamiento.".into(),
+                    files: vec!["src/storage.rs".into()],
+                    ..SaveInput::default()
+                },
+            )
+            .unwrap();
+        let conn = MemoryStore::open(&temporary.path().join("memory.sqlite3"))
+            .unwrap()
+            .into_connection();
+        let eligible = |memory: &Memory| {
+            Ok(memory
+                .files
+                .iter()
+                .all(|file| matches!(file.as_str(), "src/storage.rs" | "src/tls.rs")))
+        };
+        let selected = code_memories(&conn, &scope, "control transacciones", &eligible).unwrap();
+        assert_eq!(selected.len(), 1);
+        assert_eq!(selected[0].memory.id, decision.id);
+        let replacement = store
+            .update(
+                &scope,
+                &decision.id,
+                &SaveInput {
+                    kind: MemoryKind::Solution,
+                    title: "Renovación de certificados".into(),
+                    text: "Rotar certificados TLS del proxy.".into(),
+                    files: vec!["src/tls.rs".into()],
+                    ..SaveInput::default()
+                },
+            )
+            .unwrap();
+        assert!(
+            code_memories(&conn, &scope, "control transacciones", &eligible)
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            code_memories(&conn, &scope, "certificados TLS", &eligible).unwrap()[0]
+                .memory
+                .id,
+            replacement.id
+        );
+        store.forget(&scope, &replacement.id).unwrap();
+        assert!(
+            code_memories(&conn, &scope, "certificados TLS", &eligible)
+                .unwrap()
+                .is_empty()
+        );
+    }
 
     struct Corpus {
         temporary: TempDir,

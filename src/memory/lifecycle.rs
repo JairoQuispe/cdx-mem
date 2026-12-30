@@ -6,7 +6,7 @@ use super::{
     worker,
 };
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -127,7 +127,10 @@ impl Drop for TicketInner {
     }
 }
 #[derive(Clone)]
-pub struct ClientTicket(Arc<TicketInner>);
+pub struct ClientTicket(
+    Arc<TicketInner>,
+    Option<Arc<super::capture_model::WorkerRecord>>,
+);
 impl ClientTicket {
     pub(super) fn register(db: &Path, conn: &Connection) -> Result<Self> {
         Self::capture(db, conn, true)
@@ -162,17 +165,46 @@ impl ClientTicket {
             None
         };
         tx.commit()?;
-        Ok(Self(Arc::new(TicketInner {
-            db: db.to_owned(),
-            token,
-            generation,
-            projects: Mutex::new(captured),
-        })))
+        Ok(Self(
+            Arc::new(TicketInner {
+                db: db.to_owned(),
+                token,
+                generation,
+                projects: Mutex::new(captured),
+            }),
+            None,
+        ))
+    }
+    /// Retain the original activation/project snapshot and pin its worker owner.
+    /// A cooperative stop may drain an accepted hook while the same owner is
+    /// still retained; replacing/releasing that owner always fences the TX.
+    pub(super) fn for_worker(&self, owner: &super::capture_model::WorkerRecord) -> Self {
+        Self(self.0.clone(), Some(Arc::new(owner.clone())))
     }
     fn check(&self, conn: &Connection, scope: &Scope, write: bool) -> Result<bool> {
         let (state, generation) = control(conn)?;
         if state != "active" || generation != self.0.generation {
             return Err(MemoryError::Conflict);
+        }
+        if let Some(owner) = &self.1 {
+            let valid: bool = conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM lifecycle_worker w
+                JOIN capture_worker_control c ON c.token=w.token AND c.pid=w.pid AND c.birth=w.birth
+                WHERE w.token=?1 AND w.pid=?2 AND w.birth=?3 AND w.protocol=?4
+                AND w.runtime_version=?5 AND w.generation=?6)",
+                params![
+                    owner.token,
+                    owner.pid,
+                    owner.birth.to_string(),
+                    worker::WORKER_PROTOCOL_VERSION,
+                    RUNTIME_VERSION,
+                    self.0.generation
+                ],
+                |row| row.get(0),
+            )?;
+            if !valid {
+                return Err(MemoryError::Conflict);
+            }
         }
         let (epoch, blocked) = project(conn, scope)?;
         let mut projects = self.0.projects.lock().map_err(|_| MemoryError::Storage)?;
@@ -225,6 +257,25 @@ pub fn guard_actor(
     agent: Option<&str>,
     write: bool,
 ) -> Result<bool> {
+    guard_actor_inner(conn, scope, session, agent, write, true)
+}
+pub(super) fn guard_actor_readonly(
+    conn: &Connection,
+    scope: &Scope,
+    session: &str,
+    agent: Option<&str>,
+    write: bool,
+) -> Result<bool> {
+    guard_actor_inner(conn, scope, session, agent, write, false)
+}
+fn guard_actor_inner(
+    conn: &Connection,
+    scope: &Scope,
+    session: &str,
+    agent: Option<&str>,
+    write: bool,
+    register: bool,
+) -> Result<bool> {
     if !guard_current(conn, scope, write)? {
         return Ok(false);
     }
@@ -247,10 +298,12 @@ pub fn guard_actor(
             Ok(false)
         };
     }
-    conn.execute(
-        "INSERT OR IGNORE INTO lifecycle_actors(project_id,actor_hash,generation) VALUES(?,?,?)",
-        params![scope.id(), actor, generation],
-    )?;
+    if register {
+        conn.execute(
+            "INSERT OR IGNORE INTO lifecycle_actors(project_id,actor_hash,generation) VALUES(?,?,?)",
+            params![scope.id(), actor, generation],
+        )?;
+    }
     Ok(true)
 }
 pub fn bind_job(conn: &Connection, scope: &Scope, id: &str, token: &str) -> Result<()> {
@@ -685,6 +738,9 @@ pub fn purge_project(db: &Path, scope: &Scope, confirmation: &str) -> Result<Pur
     if table_exists(&tx, "graph_entities")? {
         counts.extend(super::store::graph::purge(&tx, scope)?);
     }
+    if table_exists(&tx, "codebase_state")? {
+        counts.extend(super::codebase::purge(&tx, scope)?);
+    }
     for (table, condition) in [
         (
             "observer_memory_evidence",
@@ -805,9 +861,17 @@ pub fn reenable_project(db: &Path, scope: &Scope, confirmation: &str) -> Result<
 }
 pub(super) fn record_worker(db: &Path, owner: &super::capture_model::WorkerRecord) -> Result<()> {
     let conn = raw(db)?;
-    ensure(&conn)?;
-    let (state, generation) = control(&conn)?;
-    if state != "active" {
+    record_worker_on(&conn, owner, None)
+}
+
+pub(super) fn record_worker_on(
+    conn: &Connection,
+    owner: &super::capture_model::WorkerRecord,
+    fence: Option<&WorkerLaunchFence>,
+) -> Result<()> {
+    ensure(conn)?;
+    let (state, generation) = control(conn)?;
+    if state != "active" || fence.is_some_and(|expected| expected.generation != generation) {
         return Err(MemoryError::Conflict);
     }
     conn.execute("DELETE FROM lifecycle_worker", [])?;
@@ -823,12 +887,72 @@ pub(super) fn release_worker(db: &Path, token: &str) -> Result<()> {
 }
 pub(super) fn worker_allowed(db: &Path, token: Option<&str>) -> Result<bool> {
     let conn = raw(db)?;
-    let (state, generation) = control(&conn)?;
+    worker_allowed_inner(&conn, token)
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct WorkerLaunchFence {
+    pub generation: i64,
+    pub project_id: String,
+    pub project_generation: i64,
+}
+
+pub(super) fn worker_launch_fence_on(
+    conn: &Connection,
+    scope: &Scope,
+) -> Result<WorkerLaunchFence> {
+    let (state, generation) = control(conn)?;
+    let (project_generation, blocked) = project(conn, scope)?;
+    if state != "active" || blocked {
+        return Err(MemoryError::Conflict);
+    }
+    Ok(WorkerLaunchFence {
+        generation,
+        project_id: scope.id().to_owned(),
+        project_generation,
+    })
+}
+
+pub(super) fn worker_launch_allowed_on(
+    conn: &Connection,
+    fence: &WorkerLaunchFence,
+) -> Result<bool> {
+    if !has_meta(conn)? {
+        return Ok(false);
+    }
+    let (state, generation) = control(conn)?;
+    if state != "active" || generation != fence.generation {
+        return Ok(false);
+    }
+    let (project_generation, blocked) = conn
+        .query_row(
+            "SELECT generation,blocked FROM lifecycle_projects WHERE project_id=?",
+            [&fence.project_id],
+            |row| Ok((row.get::<_, i64>(0)?, row.get::<_, bool>(1)?)),
+        )
+        .optional()?
+        .unwrap_or((1, false));
+    Ok(!blocked && project_generation == fence.project_generation)
+}
+
+pub(super) fn worker_launch_allowed(db: &Path, fence: &WorkerLaunchFence) -> Result<bool> {
+    worker_launch_allowed_on(&raw(db)?, fence)
+}
+pub(super) fn worker_allowed_on(conn: &Connection, token: Option<&str>) -> Result<bool> {
+    let app: i32 = conn.query_row("PRAGMA application_id", [], |row| row.get(0))?;
+    if app != APP_ID {
+        return Err(MemoryError::UnsupportedSchema);
+    }
+    worker_allowed_inner(conn, token)
+}
+fn worker_allowed_inner(conn: &Connection, token: Option<&str>) -> Result<bool> {
+    let (state, generation) = control(conn)?;
     if state != "active" {
         return Ok(false);
     }
     if let Some(token) = token {
-        if !has_meta(&conn)? {
+        if !has_meta(conn)? {
             return Ok(false);
         }
         return Ok(conn.query_row("SELECT EXISTS(SELECT 1 FROM lifecycle_worker w JOIN capture_worker_control c ON c.token=w.token AND c.pid=w.pid AND c.birth=w.birth WHERE w.token=? AND w.generation=? AND w.protocol=? AND c.enabled=1 AND c.stop_requested=0)",params![token,generation,worker::WORKER_PROTOCOL_VERSION],|r|r.get(0))?);
@@ -975,6 +1099,106 @@ mod tests {
             text: text.into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn queued_worker_launch_is_fenced_inside_worker_registration() {
+        let (_temp, db, a, b) = fixture();
+        let mut store = super::super::capture_store::CaptureStore::open(&db).unwrap();
+        let conn = raw(&db).unwrap();
+        let fence = worker_launch_fence_on(&conn, &a).unwrap();
+        assert!(worker_launch_allowed_on(&conn, &fence).unwrap());
+        let owner = store
+            .register_worker_for_launch(123, 456, Some(&fence))
+            .unwrap()
+            .unwrap();
+        let recorded: (String, i64) = conn
+            .query_row("SELECT token,generation FROM lifecycle_worker", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(recorded, (owner.token.clone(), fence.generation));
+        assert_eq!(
+            store.worker_control().unwrap().worker.unwrap().token,
+            owner.token
+        );
+        store.release_worker(&owner.token).unwrap();
+        release_worker(&db, &owner.token).unwrap();
+        conn.execute("INSERT INTO lifecycle_projects VALUES(?,2,0)", [b.id()])
+            .unwrap();
+        assert!(worker_launch_allowed_on(&conn, &fence).unwrap());
+        conn.execute("INSERT INTO lifecycle_projects VALUES(?,2,0)", [a.id()])
+            .unwrap();
+        assert!(!worker_launch_allowed_on(&conn, &fence).unwrap());
+        assert!(
+            store
+                .register_worker_for_launch(123, 456, Some(&fence))
+                .unwrap()
+                .is_none()
+        );
+        assert!(store.worker_control().unwrap().worker.is_none());
+        let next = worker_launch_fence_on(&conn, &a).unwrap();
+        conn.execute("UPDATE lifecycle_meta SET generation=generation+1", [])
+            .unwrap();
+        assert!(!worker_launch_allowed_on(&conn, &next).unwrap());
+        assert!(
+            store
+                .register_worker_for_launch(123, 456, Some(&next))
+                .unwrap()
+                .is_none()
+        );
+    }
+    #[test]
+    fn queued_worker_never_creates_an_absent_database() {
+        let directory = tempfile::tempdir().unwrap();
+        let absent = directory.path().join("absent.sqlite");
+        let fence = WorkerLaunchFence {
+            generation: 1,
+            project_id: "prj_fixture".into(),
+            project_generation: 1,
+        };
+        assert!(worker::run_for_launch(&absent, &fence).is_err());
+        assert!(!absent.exists());
+    }
+
+    #[test]
+    fn worker_ticket_pins_owner_inside_transaction_and_drains_explicit_stop() {
+        let (_temp, db, scope, _) = fixture();
+        let mut capture = super::super::capture_store::CaptureStore::open(&db).unwrap();
+        capture.enable_worker().unwrap();
+        let pid = std::process::id();
+        let owner = capture
+            .register_worker(pid, worker::process_birth(pid).unwrap())
+            .unwrap()
+            .unwrap();
+        record_worker(&db, &owner).unwrap();
+        let original = capture.client_ticket();
+        let pinned = original.for_worker(&owner);
+        assert!(Arc::ptr_eq(&original.0, &pinned.0));
+        assert!(pinned.read(&scope).unwrap());
+        let mut conn = raw(&db).unwrap();
+        {
+            let tx = conn
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .unwrap();
+            tx.execute(
+                "UPDATE lifecycle_worker SET runtime_version='invalid-owned-fixture' WHERE token=?",
+                [&owner.token],
+            )
+            .unwrap();
+            assert_eq!(
+                pinned.in_connection(&tx, &scope, true),
+                Err(MemoryError::Conflict)
+            );
+            tx.rollback().unwrap();
+        }
+        capture.request_stop().unwrap();
+        assert!(
+            pinned.read(&scope).unwrap(),
+            "An accepted request may drain under its unchanged owner"
+        );
+        capture.release_worker(&owner.token).unwrap();
+        assert_eq!(pinned.read(&scope), Err(MemoryError::Conflict));
     }
     #[test]
     fn legacy_inventory_requires_verified_image_birth_and_protocol() {

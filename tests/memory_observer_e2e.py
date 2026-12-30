@@ -4,6 +4,7 @@ Regular runs use fixture authentication and never model quota. The HTTP server
 replaces generation, not Codex, the provider adapter, the worker or SQLite.
 """
 import argparse
+from contextlib import closing
 import ctypes
 from ctypes import wintypes
 from collections import deque
@@ -704,7 +705,7 @@ def crash_recovery(fixture):
     require(owner["running"] and owner["process_identity_verified"], "Crash barrier worker is not verified")
     job = fixture.job_for(session)
     require(job and job["state"] == "running", "Inference did not have a durable running job")
-    with sqlite3.connect(f"file:{fixture.db.as_posix()}?mode=ro", uri=True) as connection:
+    with closing(sqlite3.connect(f"file:{fixture.db.as_posix()}?mode=ro", uri=True)) as connection, connection:
         deadline, attempt_state = connection.execute("SELECT j.lease_until_ms,a.state FROM observer_jobs j JOIN observer_attempts a ON a.id=j.attempt_id WHERE j.id=?", (job["id"],)).fetchone()
     require(attempt_state == "dispatched", "The request was not durably marked dispatched before the crash")
     watcher = ChildWatch(provider_identity(fixture, job))
@@ -719,7 +720,7 @@ def crash_recovery(fixture):
         held.release.set()
     # The process crash above is real. Only the waiting deadline is advanced in
     # this disposable database; this does not simulate crash or dispatch state.
-    with sqlite3.connect(fixture.db) as connection:
+    with closing(sqlite3.connect(fixture.db)) as connection, connection:
         connection.execute("UPDATE observer_jobs SET lease_until_ms=? WHERE id=? AND state='running'", (time.time_ns() // 1_000_000 - 1, job["id"]))
     fixture.call("worker", "start")
     recovered = wait_until(lambda: value if (value := next((row for row in fixture.jobs() if row["id"] == job["id"]), None)) and value["state"] == "needs_recovery" else None,
@@ -771,7 +772,7 @@ def concurrency_and_expiry(fixture):
     job = fixture.job_for(session)
     require(job and job["state"] == "running", "TTL fixture lacks a durable running observation")
     original_deadline = job["expires_at_ms"]
-    with sqlite3.connect(fixture.db) as connection:
+    with closing(sqlite3.connect(fixture.db)) as connection, connection:
         now = time.time_ns() // 1_000_000 - 1
         connection.execute("UPDATE observer_jobs SET expires_at_ms=? WHERE id=?", (now, job["id"]))
         connection.execute("UPDATE capture_batches SET expires_at_ms=? WHERE id=?", (now, job["batch_id"]))

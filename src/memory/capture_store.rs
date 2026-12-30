@@ -327,8 +327,49 @@ fn meaningful(event: &CapturedEvent) -> bool {
 }
 
 impl CaptureStore {
+    pub(super) fn set_busy_timeout(&self, timeout: Duration) -> Result<Duration> {
+        let previous: i64 = self
+            .conn
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))?;
+        self.conn.busy_timeout(timeout)?;
+        Ok(Duration::from_millis(
+            previous.try_into().map_err(|_| MemoryError::Storage)?,
+        ))
+    }
+
+    /// Retain the original lifecycle/project snapshot while autoensure starts.
+    /// The guard performs SELECTs only; an unknown valid actor is never inserted.
+    pub(super) fn bootstrap_guard(
+        &self,
+        scope: &Scope,
+        event: &CapturedEvent,
+    ) -> Result<Option<rusqlite::Transaction<'_>>> {
+        self.conn.busy_timeout(Duration::from_millis(25))?;
+        let tx = self.conn.unchecked_transaction()?;
+        if !self.ticket.in_connection(&tx, scope, false)?
+            || !super::lifecycle::guard_actor_readonly(
+                &tx,
+                scope,
+                &event.session_id,
+                event.agent_id.as_deref(),
+                false,
+            )?
+        {
+            return Ok(None);
+        }
+        Ok(Some(tx))
+    }
+
     pub fn client_ticket(&self) -> super::lifecycle::ClientTicket {
         self.ticket.clone()
+    }
+
+    pub(super) fn codebase_pending(&self) -> Result<bool> {
+        super::codebase::pending_on(&self.conn)
+    }
+
+    pub(super) fn worker_allowed(&self, token: Option<&str>) -> Result<bool> {
+        super::lifecycle::worker_allowed_on(&self.conn, token)
     }
 
     pub(super) fn into_connection(self) -> Connection {
@@ -357,6 +398,7 @@ impl CaptureStore {
         self.ingest_at(scope, event, now_ms())
     }
 
+    #[cfg(test)]
     pub fn ingest_guarded(
         &mut self,
         scope: &Scope,
@@ -364,6 +406,15 @@ impl CaptureStore {
         ticket: Option<&super::lifecycle::ClientTicket>,
     ) -> Result<IngestReceipt> {
         self.ingest_at_guarded(scope, event, now_ms(), ticket)
+    }
+    pub(super) fn ingest_hook_guarded(
+        &mut self,
+        scope: &Scope,
+        event: &CapturedEvent,
+        ticket: Option<&super::lifecycle::ClientTicket>,
+        hints: &[String],
+    ) -> Result<(IngestReceipt, Option<MemoryError>)> {
+        self.ingest_at_with_code(scope, event, now_ms(), ticket, Some(hints))
     }
 
     #[cfg(test)]
@@ -376,6 +427,7 @@ impl CaptureStore {
         self.ingest_at_guarded(scope, event, now, None)
     }
 
+    #[cfg(test)]
     fn ingest_at_guarded(
         &mut self,
         scope: &Scope,
@@ -383,6 +435,17 @@ impl CaptureStore {
         now: i64,
         ticket: Option<&super::lifecycle::ClientTicket>,
     ) -> Result<IngestReceipt> {
+        self.ingest_at_with_code(scope, event, now, ticket, None)
+            .map(|(receipt, _)| receipt)
+    }
+    fn ingest_at_with_code(
+        &mut self,
+        scope: &Scope,
+        event: &CapturedEvent,
+        now: i64,
+        ticket: Option<&super::lifecycle::ClientTicket>,
+        hints: Option<&[String]>,
+    ) -> Result<(IngestReceipt, Option<MemoryError>)> {
         self.conn.busy_timeout(Duration::from_millis(25))?;
         let mut event = admitted(event)?;
         let tx = self
@@ -495,16 +558,21 @@ impl CaptureStore {
             if saved != fingerprint.as_bytes() {
                 return Err(MemoryError::Conflict);
             }
+            let code_error =
+                Self::enqueue_hook_code(&tx, ticket.unwrap_or(&self.ticket), scope, &event, hints)?;
             tx.commit()?;
-            return Ok(IngestReceipt {
-                id,
-                project_id: scope.id().to_owned(),
-                sequence,
-                duplicate: true,
-                redacted,
-                identity_known,
-                job_id,
-            });
+            return Ok((
+                IngestReceipt {
+                    id,
+                    project_id: scope.id().to_owned(),
+                    sequence,
+                    duplicate: true,
+                    redacted,
+                    identity_known,
+                    job_id,
+                },
+                code_error,
+            ));
         }
         let mut refs = Vec::new();
         reference_ids(&event.payload, &mut refs);
@@ -567,16 +635,51 @@ impl CaptureStore {
                 params![scope.id(), event.session_id],
             )?;
         }
+        let code_error =
+            Self::enqueue_hook_code(&tx, ticket.unwrap_or(&self.ticket), scope, &event, hints)?;
         tx.commit()?;
-        Ok(IngestReceipt {
-            id,
-            project_id: scope.id().to_owned(),
-            sequence,
-            duplicate: false,
-            redacted: event.redacted,
-            identity_known,
-            job_id,
-        })
+        Ok((
+            IngestReceipt {
+                id,
+                project_id: scope.id().to_owned(),
+                sequence,
+                duplicate: false,
+                redacted: event.redacted,
+                identity_known,
+                job_id,
+            },
+            code_error,
+        ))
+    }
+    fn enqueue_hook_code(
+        conn: &Connection,
+        ticket: &super::lifecycle::ClientTicket,
+        scope: &Scope,
+        event: &CapturedEvent,
+        hints: Option<&[String]>,
+    ) -> Result<Option<MemoryError>> {
+        let Some(hints) = hints else { return Ok(None) };
+        conn.execute_batch("SAVEPOINT capture_code_request")?;
+        match super::codebase::request_in_transaction(
+            conn,
+            ticket,
+            scope,
+            &event.kind,
+            &event.session_id,
+            hints,
+        ) {
+            Ok(_) => {
+                conn.execute_batch("RELEASE capture_code_request")?;
+                Ok(None)
+            }
+            Err(error @ (MemoryError::Busy | MemoryError::Conflict)) => Err(error),
+            Err(error) => {
+                conn.execute_batch(
+                    "ROLLBACK TO capture_code_request; RELEASE capture_code_request",
+                )?;
+                Ok(Some(error))
+            }
+        }
     }
 
     fn seal(
@@ -1183,22 +1286,42 @@ impl CaptureStore {
     }
 
     pub fn register_worker(&mut self, pid: u32, birth: u64) -> Result<Option<WorkerRecord>> {
+        self.register_worker_for_launch(pid, birth, None)
+    }
+
+    pub(super) fn register_worker_for_launch(
+        &mut self,
+        pid: u32,
+        birth: u64,
+        fence: Option<&super::lifecycle::WorkerLaunchFence>,
+    ) -> Result<Option<WorkerRecord>> {
         let now = now_ms();
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if let Some(fence) = fence
+            && !super::lifecycle::worker_launch_allowed_on(&tx, fence)?
+        {
+            return Ok(None);
+        }
         let token: String =
             tx.query_row("SELECT lower(hex(randomblob(16)))", [], |row| row.get(0))?;
         let changed=tx.execute("UPDATE capture_worker_control SET token=?,pid=?,birth=?,started_at_ms=?,heartbeat_at_ms=?
             WHERE id=1 AND enabled=1 AND stop_requested=0",params![token,pid,birth.to_string(),now,now])?;
-        tx.commit()?;
-        Ok((changed == 1).then_some(WorkerRecord {
+        let owner = (changed == 1).then_some(WorkerRecord {
             token,
             pid,
             birth,
             started_at_ms: now,
             heartbeat_at_ms: now,
-        }))
+        });
+        if fence.is_some()
+            && let Some(owner) = &owner
+        {
+            super::lifecycle::record_worker_on(&tx, owner, fence)?;
+        }
+        tx.commit()?;
+        Ok(owner)
     }
 
     pub fn enable_worker(&mut self) -> Result<()> {
@@ -1379,6 +1502,242 @@ mod tests {
             .unwrap()
     }
 
+    fn hook_fixture() -> (tempfile::TempDir, Scope, CaptureStore) {
+        let temporary = tempdir().unwrap();
+        assert!(
+            std::process::Command::new("git")
+                .args(["init", "--quiet", "--initial-branch=main"])
+                .arg(temporary.path())
+                .status()
+                .unwrap()
+                .success()
+        );
+        let scope = Scope::resolve(temporary.path()).unwrap();
+        let store = CaptureStore::open(&temporary.path().join("memory.sqlite3")).unwrap();
+        (temporary, scope, store)
+    }
+    #[test]
+    fn bootstrap_allows_unknown_actor_without_persisting_capture_or_actor() {
+        let (_temporary, scope, store) = hook_fixture();
+        let hook = event("SessionStart", "bootstrap-before-mcp", None);
+        let total_changes = store.conn.total_changes();
+        for _ in 0..2 {
+            let guard = store.bootstrap_guard(&scope, &hook).unwrap().unwrap();
+            guard.rollback().unwrap();
+        }
+        assert_eq!(store.conn.total_changes(), total_changes);
+        // SELECT-only bootstrap must not materialize the lazy index-request table.
+        let counts = store
+            .conn
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM lifecycle_actors),
+            (SELECT COUNT(*) FROM capture_sessions), (SELECT COUNT(*) FROM capture_events),
+            (SELECT COUNT(*) FROM capture_jobs), (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='codebase_jobs')",
+                [],
+                |row| {
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        row.get::<_, i64>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                        row.get::<_, i64>(4)?,
+                    ))
+                },
+            )
+            .unwrap();
+        assert_eq!(counts, (0, 0, 0, 0, 0));
+        assert!(
+            !store
+                .conn
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name='context_sessions')",
+                    [],
+                    |row| row.get::<_, bool>(0),
+                )
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn bootstrap_does_not_revive_a_purged_actor_or_refresh_an_old_ticket() {
+        let (temporary, scope, store) = hook_fixture();
+        let old = event("SessionStart", "before-purge", None);
+        super::super::lifecycle::guard_actor(&store.conn, &scope, &old.session_id, None, true)
+            .unwrap();
+        // Synthetic purge metadata: the old actor remains fenced after re-enable.
+        store
+            .conn
+            .execute(
+                "INSERT INTO lifecycle_projects(project_id,generation,blocked) VALUES(?1,2,0)",
+                [scope.id()],
+            )
+            .unwrap();
+        assert!(matches!(
+            store.bootstrap_guard(&scope, &old),
+            Err(MemoryError::Conflict)
+        ));
+        let fresh = CaptureStore::open_for_hook(&temporary.path().join("memory.sqlite3")).unwrap();
+        assert!(fresh.bootstrap_guard(&scope, &old).unwrap().is_none());
+        let new = event("SessionStart", "after-purge", None);
+        fresh
+            .bootstrap_guard(&scope, &new)
+            .unwrap()
+            .unwrap()
+            .rollback()
+            .unwrap();
+        assert_eq!(
+            store
+                .conn
+                .query_row("SELECT COUNT(*) FROM lifecycle_actors", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        store
+            .conn
+            .execute("UPDATE lifecycle_projects SET blocked=1", [])
+            .unwrap();
+        assert!(fresh.bootstrap_guard(&scope, &new).unwrap().is_none());
+        store
+            .conn
+            .execute("UPDATE lifecycle_meta SET state='maintenance'", [])
+            .unwrap();
+        assert!(matches!(
+            fresh.bootstrap_guard(&scope, &new),
+            Err(MemoryError::Conflict)
+        ));
+    }
+
+    #[test]
+    fn hook_capture_and_code_request_commit_atomically_and_repair_valid_duplicates() {
+        let (temporary, scope, mut store) = hook_fixture();
+        let mut start = event("SessionStart", "atomic-start", None);
+        start.event_id = Some("start-id".into());
+        let (receipt, error) = store
+            .ingest_hook_guarded(&scope, &start, None, &[])
+            .unwrap();
+        assert!(!receipt.duplicate && error.is_none());
+        let reader = Connection::open(temporary.path().join("memory.sqlite3")).unwrap();
+        assert_eq!(reader.query_row("SELECT (SELECT COUNT(*) FROM capture_events),(SELECT COUNT(*) FROM codebase_jobs),(SELECT COUNT(*) FROM codebase_sessions)", [], |row| Ok((row.get::<_,i64>(0)?,row.get::<_,i64>(1)?,row.get::<_,i64>(2)?))).unwrap(), (1,1,1));
+        store
+            .conn
+            .execute("DELETE FROM codebase_sessions", [])
+            .unwrap();
+        let (replay, error) = store
+            .ingest_hook_guarded(&scope, &start, None, &[])
+            .unwrap();
+        assert!(replay.duplicate && error.is_none());
+        assert_eq!(replay.id, receipt.id);
+        assert_eq!(reader.query_row("SELECT (SELECT COUNT(*) FROM capture_events),(SELECT request_seq FROM codebase_jobs),(SELECT COUNT(*) FROM codebase_sessions)", [], |row| Ok((row.get::<_,i64>(0)?,row.get::<_,i64>(1)?,row.get::<_,i64>(2)?))).unwrap(), (1,2,1));
+        start.payload = json!({"text":"conflicting source event"});
+        assert!(matches!(
+            store.ingest_hook_guarded(&scope, &start, None, &[]),
+            Err(MemoryError::Conflict)
+        ));
+        assert_eq!(
+            reader
+                .query_row("SELECT request_seq FROM codebase_jobs", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            2
+        );
+        reader.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let busy = event("SessionStart", "busy-start", None);
+        assert!(matches!(
+            store.ingest_hook_guarded(&scope, &busy, None, &[]),
+            Err(MemoryError::Busy)
+        ));
+        reader.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(
+            reader
+                .query_row("SELECT COUNT(*) FROM capture_events", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            reader
+                .query_row("SELECT COUNT(*) FROM codebase_sessions", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+    }
+    #[test]
+    fn optional_code_policy_and_cache_errors_preserve_capture_without_partial_queue() {
+        for (configuration, failed) in [
+            (r#"{"codebase":{"enabled":"invalid"}}"#, true),
+            (r#"{"codebase":{"enabled":false}}"#, false),
+            (r#"{"context":{"enabled":false}}"#, false),
+            (r#"{"capture":{"enabled":false}}"#, false),
+        ] {
+            let (_temporary, scope, mut store) = hook_fixture();
+            fs::create_dir(scope.root().join(".codex")).unwrap();
+            fs::write(scope.root().join(".codex/memory.json"), configuration).unwrap();
+            let (receipt, error) = store
+                .ingest_hook_guarded(
+                    &scope,
+                    &event("SessionStart", "optional-policy", None),
+                    None,
+                    &[],
+                )
+                .unwrap();
+            assert!(!receipt.duplicate);
+            assert_eq!(error.is_some(), failed);
+            assert_eq!(store.status().unwrap().events, 1);
+            assert!(!store.codebase_pending().unwrap());
+        }
+        let (temporary, scope, mut store) = hook_fixture();
+        super::super::codebase::request(
+            &temporary.path().join("memory.sqlite3"),
+            &scope,
+            "SessionStart",
+            "seed",
+            &[],
+            None,
+        )
+        .unwrap();
+        store.conn.execute_batch("DELETE FROM codebase_sessions; DELETE FROM codebase_jobs;
+            CREATE TEMP TRIGGER reject_code_session BEFORE INSERT ON codebase_sessions BEGIN SELECT RAISE(ABORT,'optional cache failure'); END;").unwrap();
+        let (_, error) = store
+            .ingest_hook_guarded(
+                &scope,
+                &event("SessionStart", "optional-cache", None),
+                None,
+                &[],
+            )
+            .unwrap();
+        assert_eq!(error, Some(MemoryError::Storage));
+        assert_eq!(store.status().unwrap().events, 1);
+        assert_eq!(
+            store
+                .conn
+                .query_row("SELECT COUNT(*) FROM codebase_jobs", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        store.conn.execute_batch("DROP TRIGGER reject_code_session;
+            CREATE TEMP TRIGGER abort_code_session BEFORE INSERT ON codebase_sessions BEGIN SELECT RAISE(ROLLBACK,'cannot isolate this failure'); END;").unwrap();
+        assert!(matches!(
+            store.ingest_hook_guarded(
+                &scope,
+                &event("SessionStart", "rollback-all", None),
+                None,
+                &[]
+            ),
+            Err(MemoryError::Storage)
+        ));
+        assert_eq!(store.status().unwrap().events, 1);
+        assert_eq!(
+            store
+                .conn
+                .query_row("SELECT COUNT(*) FROM codebase_jobs", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
     #[test]
     fn retained_capture_ticket_cannot_write_after_maintenance_activation() {
         let temporary = tempdir().unwrap();
@@ -1389,6 +1748,10 @@ mod tests {
         super::super::lifecycle::activate(&db, &report.token).unwrap();
         let mut capture = CaptureStore::open(&db).unwrap();
         let event = event("UserPromptSubmit", "retained-mcp", Some("turn"));
+        assert!(matches!(
+            capture.ingest_hook_guarded(&scope, &event, Some(&ticket), &[]),
+            Err(MemoryError::Conflict)
+        ));
         assert!(matches!(
             capture.ingest_guarded(&scope, &event, Some(&ticket)),
             Err(MemoryError::Conflict)

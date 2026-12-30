@@ -4,5 +4,6 @@
 /plugins/cdx-mem/scripts/relay.cs
 /.codex/config.toml
 *.sqlite3*
+!/tests/fixtures/memory-v5.sqlite3
 __pycache__/
 *.pyc

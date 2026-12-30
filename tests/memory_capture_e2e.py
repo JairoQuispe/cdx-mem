@@ -5,6 +5,7 @@ reviewed command hooks and synthetic visible data. It does not use model quota.
 """
 
 import argparse
+from contextlib import closing
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -27,6 +28,8 @@ from memory_worker import capture_value, json_command, wait_until, worker_state
 
 HOOK_EVENTS = ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "PreCompact",
                "PostCompact", "SubagentStart", "SubagentStop", "SessionEnd")
+MCP_EVENTS = ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop")
+HOOK_COMMAND = 'node.exe "$env:PLUGIN_ROOT/bin/cdx-mem.cjs" hook'
 PROBE_WRITER = r'''import json, pathlib, sys, time, uuid
 raw = json.load(sys.stdin)
 keys = ("hook_event_name", "session_id", "agent_id", "tool_name", "tool_use_id", "turn_id",
@@ -379,6 +382,23 @@ def install_capture_package(base, binary, port):
     return _review_capture_install(package, binary, env, home, project, other)
 
 
+def review_product_hooks(hooks):
+    require(set(hooks) == set(HOOK_EVENTS), "Unexpected lifecycle hook set")
+    for event, groups in hooks.items():
+        require(len(groups) == 1 and len(groups[0]["hooks"]) == 1,
+                "Each product event must have exactly one reviewed handler")
+        group, = groups
+        if event in MCP_EVENTS:
+            primary, = group["hooks"]
+            require(primary["type"] == "mcp_tool" and primary["server"] == "cdx_mem" and
+                    primary["tool"] == "hook_event" and not primary.get("async") and
+                    primary["input"]["event"]["hook_event_name"] == event, "Unreviewed MCP hook")
+        else:
+            command, = group["hooks"]
+            require(command["type"] == "command" and command["commandWindows"] == HOOK_COMMAND
+                    and not command.get("async"), "Unreviewed command hook")
+
+
 def _review_capture_install(package, binary, env, home, project, other):
     manifests = [path for path in (home / "plugins/cache").rglob("plugin.json")
                  if path.parent.name == ".codex-plugin" and json.loads(path.read_bytes()).get("name") == "cdx-mem"]
@@ -389,7 +409,7 @@ def _review_capture_install(package, binary, env, home, project, other):
     hook_path = (installed / manifest["hooks"]).resolve()
     require(hook_path.is_relative_to(installed.resolve()), "Hook file escapes its package")
     require(hook_path.read_bytes() == (package / manifest["hooks"]).read_bytes(), "Installed hooks changed")
-    require(set(HOOK_EVENTS) <= json.loads(hook_path.read_bytes()).get("hooks", {}).keys(), "Incomplete lifecycle hooks")
+    review_product_hooks(json.loads(hook_path.read_bytes())["hooks"])
     require((installed / ".mcp.json").read_bytes() == (package / ".mcp.json").read_bytes(), "Package MCP declaration changed")
     from memory_package import installed_package
     reviewed_root, installed_binary = installed_package(home, env=env, project=project)
@@ -397,11 +417,6 @@ def _review_capture_install(package, binary, env, home, project, other):
     require(sha256(installed_binary.read_bytes()).digest() == sha256(binary.read_bytes()).digest(), "Package executable is stale")
     bootstrap = (installed / "bin/cdx-mem.cjs").resolve()
     require(bootstrap.is_relative_to(installed.resolve()) and bootstrap.read_bytes() == (package / "bin/cdx-mem.cjs").read_bytes(), "Unreviewed installed hook bootstrap")
-    for groups in json.loads(hook_path.read_bytes())["hooks"].values():
-        for group in groups:
-            for hook in group["hooks"]:
-                if hook["type"] == "command":
-                    require(hook["commandWindows"] == 'node.exe "$env:PLUGIN_ROOT/bin/cdx-mem.cjs" hook', "Unreviewed installed command hook")
     (home.parent / "capture-package-review.json").write_text(json.dumps({
         "reviewed_installed_hook_sha256": sha256(hook_path.read_bytes()).hexdigest(),
         "reviewed_installed_bootstrap_sha256": sha256(bootstrap.read_bytes()).hexdigest(),
@@ -455,6 +470,7 @@ def _capture_aborted_sequence(base, binary, installed, env, home, project, serve
     healthy = server.trial = EchoTrial()
     healthy.final_text = "HEALTHY_B_VISIBLE_FINAL"
     visible_events = []
+    worker_start = {"timeout_seconds": 5, "verified": False, "samples": []}
     errors = tempfile.TemporaryFile()
     process = subprocess.Popen(args + ["-"], cwd=project, env=env, stdin=subprocess.PIPE,
                                stdout=subprocess.PIPE, stderr=errors, text=True, encoding="utf-8", errors="replace")
@@ -476,8 +492,20 @@ def _capture_aborted_sequence(base, binary, installed, env, home, project, serve
         session_a = wait_until(lambda: next((row["thread_id"] for row in visible_events if row.get("type") == "thread.started"), None), "aborted thread ID", 3)
         database, = home.rglob("memory.sqlite3")
         call = lambda *arguments: json_command(installed, database, project, *arguments, env=env)
-        initial = worker_state(call("worker", "status"))
-        require(initial["running"] and initial["process_identity_verified"], "The initial worker is not alive and verified")
+        started_waiting = time.monotonic()
+        def verified_initial_worker():
+            sample = {"after_ack_ms": round((time.monotonic() - started_waiting) * 1000)}
+            try:
+                status = worker_state(json_command(installed, database, project, "worker", "status", env=env, timeout=3))
+                sample["status"] = status
+            except (OSError, AssertionError, subprocess.TimeoutExpired) as error:
+                sample["error"] = str(error)[:1000]
+                status = None
+            worker_start["samples"].append(sample)
+            worker_start["verified"] = bool(status and status["running"] and status["process_identity_verified"])
+            (base / "worker-start-status.json").write_text(json.dumps(worker_start, indent=2), encoding="utf-8")
+            return status if worker_start["verified"] else None
+        initial = wait_until(verified_initial_worker, "a running worker with verified identity after the hook ACK", worker_start["timeout_seconds"])
         events = capture_value(call("capture", "events", "--limit", "100"), "events")
         require(any(row["event"]["session_id"] == session_a and row["event"]["kind"] == "PostToolUse" and
                     "MCP_VISIBLE_MARKER" in json.dumps(row["event"]["payload"].get("tool_response")) for row in events),
@@ -488,7 +516,7 @@ def _capture_aborted_sequence(base, binary, installed, env, home, project, serve
             raise healthy.failure
         require(second["thread_id"] != session_a and second["final"] == "HEALTHY_B_VISIBLE_FINAL" and process.poll() is None,
                 "The second independent Codex conversation did not overlap the live first CLI")
-        with sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True) as connection:
+        with closing(sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True)) as connection:
             no_batch = connection.execute("SELECT COUNT(*) FROM capture_batches b JOIN capture_jobs j ON j.id=b.job_id WHERE j.session_id=?", (session_a,)).fetchone()[0] == 0
             lease_deadline = connection.execute("SELECT MIN(expires_at_ms) FROM capture_clients WHERE session_id=?", (session_a,)).fetchone()[0]
         pre_kill_at = time.time_ns() // 1_000_000
@@ -506,6 +534,10 @@ def _capture_aborted_sequence(base, binary, installed, env, home, project, serve
         pre_kill = {"no_batch": no_batch, "checked_at_ms": pre_kill_at, "lease_deadline_ms": lease_deadline,
                     "lease_remaining_ms": lease_deadline - pre_kill_at, "kill_requested_at_ms": kill_requested_at}
         return _inspect_aborted_capture(base, binary, database, call, initial, session_a, second, process.pid, killed_at, pre_kill)
+    except Exception as error:
+        (base / "abort-failure.json").write_text(json.dumps({"error": str(error)[:2000],
+            "owned_cli_pid": process.pid, "owned_cli_exit_code": process.poll(), "worker_start": worker_start}, indent=2), encoding="utf-8")
+        raise
     finally:
         if process.poll() is None:
             process.kill()
@@ -514,6 +546,9 @@ def _capture_aborted_sequence(base, binary, installed, env, home, project, serve
         reader.join(timeout=3)
         if not reader.is_alive():
             process.stdout.close()
+            (base / "aborted-visible-events.jsonl").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in visible_events), encoding="utf-8")
+        errors.seek(0)
+        (base / "abort-cli.stderr.log").write_bytes(errors.read())
         errors.close()
 
 
@@ -522,11 +557,20 @@ def _inspect_aborted_capture(base, binary, database, call, initial, session_a, s
     observed = []
 
     def prepared_without_a_new_hook():
-        status = worker_state(call("worker", "status"))
+        sample = {"after_kill_ms": round((time.monotonic() - killed_at) * 1000)}
+        try:
+            status = worker_state(call("worker", "status"))
+            sample["status"] = status
+        except (OSError, AssertionError, subprocess.TimeoutExpired) as error:
+            sample["error"] = str(error)[:1000]
+            observed.append(sample)
+            (base / "worker-liveness-after-kill.json").write_text(json.dumps(observed, indent=2), encoding="utf-8")
+            raise
+        observed.append(sample)
+        (base / "worker-liveness-after-kill.json").write_text(json.dumps(observed, indent=2), encoding="utf-8")
         require(status["running"] and status["process_identity_verified"] and
                 all(status["worker"][key] == value for key, value in identity.items()),
                 "The original worker died or was replaced after its Codex CLI was killed")
-        observed.append({"after_kill_ms": round((time.monotonic() - killed_at) * 1000), **identity})
         batches = capture_value(call("capture", "batches", "--limit", "100"), "batches")
         return (status, batches) if any(batch["payload"]["context"]["session_id"] == session_a for batch in batches) else None
 
@@ -546,7 +590,8 @@ def _inspect_aborted_capture(base, binary, database, call, initial, session_a, s
     report = {"suite": "memory_codex_death_before_stop", "passed": True, "provider": "scripted_local_responses_no_model",
               "binary_sha256": sha256(binary.read_bytes()).hexdigest(), "database": str(database),
               "aborted_session_id": session_a, "healthy_session_id": second["thread_id"], "killed_own_cli_pid": cli_pid,
-              "worker_identity": identity, "same_worker_without_new_hooks_or_start": True,
+              "worker_identity": identity, "initial_worker_status": initial, "final_worker_status": status,
+              "same_worker_without_new_hooks_or_start": True,
               "pre_kill": pre_kill,
               "two_root_conversations_overlapped": True, "preparation_after_kill_ms": round((time.monotonic() - killed_at) * 1000),
               "abandoned_batch_ids": [batch["id"] for batch in first], "observer_enabled": status["observer_enabled"],

@@ -1,7 +1,6 @@
-# Ciclo de vida de cdx-mem 0.9.0
+# Ciclo de vida de cdx-mem 0.10.0
 
-Contrato de la versión 0.9 con memoria schema 5 y contexto 2. El [contrato de ramas](branches-contract.md) cubre los nuevos ámbitos. El [contrato del grafo](graph-contract.md) documenta la migración y sus pruebas. Las evidencias de fase 6 corresponden al ciclo de vida anterior 0.6. La validación integrada se registra por
-separado en el informe de fase 6; este documento no la acredita por sí mismo.
+Contrato de la versión 0.10 con memoria schema 6 y contexto 2. El [contrato de código](codebase-contract.md) cubre el índice añadido en esta versión; los contratos de [ramas](branches-contract.md) y [grafo](graph-contract.md) conservan sus garantías. La validación actual se registra en el [informe de Codebase Intelligence](../testing/codebase-intelligence-0.10.0.md). Las evidencias históricas de fase 6 corresponden al ciclo de vida anterior 0.6; este documento no acredita pruebas por sí mismo.
 Las pruebas propias del relay de Windows PowerShell 5.1 y del bootstrap Node verificaron 900.000 bytes
 UTF-8, stderr, argumentos, código de salida, proyecto original y eliminación de
 la caché mientras el proceso seguía abierto.
@@ -9,20 +8,20 @@ la caché mientras el proceso seguía abierto.
 ## Paquete y ejecución
 
 `build.ps1` prepara memoria.
-`build.ps1 -BinaryPath RUTA` empaqueta un ejecutable 0.9.0 ya compilado,
+`build.ps1 -BinaryPath RUTA` empaqueta un ejecutable 0.10.0 ya compilado,
 sin ejecutar Cargo. Sin esa opción lo compila. `-Test` ejecuta comprobaciones
 adicionales; no acredita por adelantado sus resultados.
 
 El paquete contiene `bin/cdx-mem.ps1`, `bin/cdx-mem.cjs`, metadatos en `bin/runtime.json` y
-el ejecutable y el relay en `bin/runtime/0.9.0-<primeros16SHA256>/`:
+el ejecutable y el relay en `bin/runtime/0.10.0-<primeros16SHA256>/`:
 
 ```json
 {
   "schema_version": 2,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "sha256": "SHA256_COMPLETO_DE_64_HEXADECIMALES",
   "worker_protocol": 2,
-  "memory_schema": 5,
+  "memory_schema": 6,
   "context_schema": 2,
   "relay_abi": 1,
   "relay_file": "relay-<primeros16SHA256_DLL>.dll",
@@ -114,7 +113,7 @@ bloquea todas las mutaciones de MCP y hooks.
 
 ## Generaciones, migración y purga
 
-La compatibilidad declarada es worker 2, memoria 5, contexto 2 y lifecycle 1.
+La compatibilidad declarada es worker 2, memoria 6, contexto 2 y lifecycle 1.
 Mantenimiento y activación cambian generaciones. Una conexión MCP vieja debe
 reconectarse; no sigue vigente por tener un proceso vivo. Antes de actualizar
 desde 0.5 hay que cerrar sus conversaciones/MCP: esa versión no conoce el gate
@@ -171,6 +170,10 @@ Fuentes: [CLI 0.174](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs
 [paquetes](https://developers.openai.com/plugins/build/plugins) y
 [confianza de hooks](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks).
 
-## Compatibilidad de 0.9.0
+## Compatibilidad de 0.9.0 y 0.10.0
 
 Memory Branches eleva memoria a schema 5 y contexto a 2. La actualización asistida conserva los recuerdos previos como compartidos y mantiene IDs, FTS y grafo. Los clientes anteriores deben cerrarse antes de migrar. La compatibilidad con memoria 3/4 y contexto 1 en los launchers permite gestionar paquetes anteriores durante la actualización.
+
+Codebase Intelligence eleva memoria a schema 6 sin cambiar contexto 2, worker 2 ni relay ABI 1. El gestor y los launchers admiten memoria 3, 4, 5 y 6 para administrar la transición. La migración conserva los recuerdos y relaciones; el índice de código se reconstruye con el nuevo runtime. Actualizar el paquete no cierra por sí solo los servidores MCP de versiones anteriores.
+
+Los nueve handlers del paquete 0.10 se reparten entre cuatro receptores MCP y cinco comandos. En Windows, el arranque desde MCP usa una tarea temporal del usuario con privilegios mínimos, que se retira al comenzar. Los comandos solicitan breakaway únicamente donde el Job del host lo permite. Ambos caminos conservan los controles de generación, identidad y parada descritos en el [contrato de código](codebase-contract.md). Los hooks modificados requieren la revisión nativa de confianza al actualizar el paquete real. Las pruebas con perfiles temporales no conceden esa confianza al perfil del usuario.

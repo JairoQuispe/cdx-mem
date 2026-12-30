@@ -1,6 +1,6 @@
 {
   "name": "cdx-mem",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Memoria local por proyecto y rama Git, con ámbito compartido, FTS5, grafo, contexto automático y captura durable.",
   "mcpServers": "./.mcp.json",
   "hooks": "./hooks/hooks.json",

@@ -7,6 +7,120 @@ const EVENT: &str = "evt_11111111111111111111111111111111";
 const PROMPT: &str = "evt_22222222222222222222222222222222";
 const UNKNOWN: &str = "evt_99999999999999999999999999999999";
 
+#[test]
+fn runtime_yields_on_a_writer_and_retries_the_same_outcome_under_its_old_epoch() {
+    use crate::memory::{capture_model::CapturedEvent, capture_store::CaptureStore};
+
+    let temporary = tempdir().unwrap();
+    let scope = Scope::resolve(temporary.path()).unwrap();
+    let database = temporary.path().join("memory.sqlite3");
+    let mut runtime = ObserverRuntime::new(&database);
+    runtime.tick().unwrap();
+    let policy = ObserverPolicy {
+        enabled: true,
+        ..Default::default()
+    };
+    write_policy(&scope, &policy).unwrap();
+    let mut observer = ObserverStore::open(&database).unwrap();
+    observer.configure(&scope, true, 0, &policy.limits).unwrap();
+    let mut capture = CaptureStore::open(&database).unwrap();
+    let quote = "Decidimos usar SQLite para almacenar datos locales.";
+    for (kind, payload) in [
+        ("UserPromptSubmit", json!({"prompt":quote})),
+        ("Stop", json!({"last_assistant_message":quote})),
+    ] {
+        let event: CapturedEvent = serde_json::from_value(json!({
+            "kind":kind,"session_id":"busy-outcome","turn_id":"busy-turn","payload":payload
+        }))
+        .unwrap();
+        capture.ingest(&scope, &event).unwrap();
+    }
+    let owner = capture.register_worker(17, 19).unwrap().unwrap();
+    let job = capture.claim(&owner.token, 30).unwrap().unwrap();
+    capture.complete_batch(&job.id, &owner.token).unwrap();
+    capture.release_worker(&owner.token).unwrap();
+    observer.enqueue(&scope, 20).unwrap();
+    let claim = observer.claim(&scope, 30).unwrap().unwrap();
+    let claim_id = claim.id.clone();
+    observer
+        .record_provider(
+            &scope,
+            &claim.id,
+            &claim.claim_token,
+            &json!({
+                "pid":1,"birth":1,"isolation_verified":true,"retries_disabled":true,
+                "tool_count":0,"instruction_sources":[],"mcp_servers":[]
+            }),
+        )
+        .unwrap();
+    observer
+        .mark_dispatched(&scope, &claim.id, &claim.claim_token)
+        .unwrap();
+    let event = claim
+        .payload
+        .events
+        .iter()
+        .find(|event| event.event.kind == "Stop")
+        .unwrap();
+    let output = answer("decision", "SQLite", quote, &[(event.id.as_str(), quote)]);
+    validate_output(&claim, &output).unwrap();
+    let (tx, rx) = mpsc::channel();
+    tx.send(ProviderOutcome {
+        category: ProviderCategory::Completed,
+        reason: "completed",
+        dispatched: true,
+        output: Some(output),
+        usage: Some(crate::memory::observer_model::ProviderUsage {
+            input_tokens: Some(100),
+            cached_input_tokens: Some(20),
+            output_tokens: Some(40),
+        }),
+        isolation: None,
+    })
+    .unwrap();
+    drop(tx);
+    runtime.active = Some(ActiveInference {
+        scope: scope.clone(),
+        claim,
+        cancel: Arc::new(AtomicBool::new(false)),
+        rx,
+        outcome: None,
+        join: None,
+    });
+    let blocker = rusqlite::Connection::open(&database).unwrap();
+    blocker.execute_batch("BEGIN IMMEDIATE").unwrap();
+    for _ in 0..2 {
+        let started = Instant::now();
+        assert!(matches!(runtime.tick(), Err(MemoryError::Busy)));
+        assert!(started.elapsed() < Duration::from_millis(250));
+        let active = runtime.active.as_ref().unwrap();
+        assert_eq!(active.claim.id, claim_id);
+        assert!(active.outcome.is_some());
+    }
+    blocker.execute_batch("ROLLBACK").unwrap();
+    observer
+        .configure(&scope, false, 0, &policy.limits)
+        .unwrap();
+    observer.configure(&scope, true, 0, &policy.limits).unwrap();
+    runtime.tick().unwrap();
+    assert!(!runtime.active());
+    let state: String = blocker
+        .query_row(
+            "SELECT state FROM observer_jobs WHERE id=?",
+            [&claim_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_ne!(state, "completed");
+    assert_eq!(
+        blocker
+            .query_row("SELECT COUNT(*) FROM memories", [], |row| row
+                .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+}
+
 fn claim(kind: &str, payload: Value) -> ClaimedObservation {
     serde_json::from_value(json!({
         "id":"obs_11111111111111111111111111111111",

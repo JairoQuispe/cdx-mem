@@ -1,5 +1,6 @@
 """Native Lite hook recall, compaction, resume and CodeMode; scripted provider."""
 import argparse
+from contextlib import closing
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -120,6 +121,91 @@ class Trial:
         return message("DECISIÓN_RECUPERADA " + value, number), 100
 
 
+class CodeTrial(Trial):
+    """Assert the automatic code envelope received by the native provider."""
+    def __init__(self, name, *, hints=True, count=None, paths=None, symbol=None, reason=None,
+                 memory_id=None, budget=1200, compact=False, after_epoch=None, guide=None,
+                 ready_trace=None, ready_after_ms=None):
+        super().__init__(name, "code")
+        self.expected_hints, self.count, self.paths, self.reason = hints, count, paths, reason
+        self.symbol = symbol
+        self.memory_id, self.budget, self.compact = memory_id, budget, compact
+        self.after_epoch, self.guide = after_epoch, guide
+        self.ready_trace, self.ready_after_ms = ready_trace, ready_after_ms
+
+    def item(self, request):
+        self.requests.append(request)
+        number = len(self.requests)
+        require(number <= 5, "Unexpected code context/compaction loop")
+        users = [row for row in request.get("input", []) if row.get("role") == "user"]
+        if COMPACT_MARKER in json.dumps(users):
+            self.compactions += 1
+            require(self.compact and self.compactions == 1, "Unexpected code context compaction")
+            return message("Resumen sintético sin rutas ni símbolos de código.", number), 100
+        self.ordinary += 1
+        if self.ready_trace is not None:
+            rows = [json.loads(line) for line in self.ready_trace.read_text(encoding="utf-8").splitlines()] if self.ready_trace.exists() else []
+            exits = [row for row in rows if row["wall_ms"] >= self.ready_after_ms and row["kind"] in ("ready", "timeout")]
+            require(exits and exits[-1]["kind"] == "ready", "Native prerequisite failed: readiness waiter did not record success")
+        context_absent(request)
+        require(request.get("tools") is None and any(row.get("type") == "additional_tools" for row in request.get("input", [])),
+                "Code context did not reach a native Lite request")
+        visible = envelopes(request)
+        sizes = []
+        for row in request.get("input", []):
+            if row.get("role") != "developer":
+                continue
+            for part in row.get("content", []):
+                for match in BLOCK.finditer(part.get("text", "")):
+                    payload = json.loads(match.group(1))
+                    tokens = math.ceil(len(match.group(0)) / 3)
+                    limit = min(300, self.budget) if payload["mode"] == "index" else self.budget
+                    require(tokens <= limit, "Memories, code hints and wrapper exceeded their shared budget")
+                    sizes.append({"mode": payload["mode"], "epoch": payload["epoch"], "approximate_tokens": tokens, "limit": limit})
+        require(all(not block.get("code_hints") for block in visible if block["mode"] in ("index", "compact", "resume")),
+                "Startup, compaction or resume replayed code hints")
+        epoch = max((block["epoch"] for block in visible), default=None)
+        if self.after_epoch is not None:
+            require(epoch is not None and epoch > self.after_epoch, "Resume did not revalidate into a new epoch")
+        current = [block for block in visible if block["epoch"] == epoch]
+        hints = [hint for block in current for hint in block.get("code_hints", [])]
+        require(len(hints) <= 3 and len({row["path"] for row in hints}) == len(hints), "Automatic code hints exceeded three unique paths")
+        for hint in hints:
+            require(isinstance(hint.get("path"), str) and hint["path"] and not Path(hint["path"]).is_absolute()
+                    and ".." not in hint["path"].replace("\\", "/").split("/"), "Code hint escaped the project")
+            require(hint.get("symbol") is None or isinstance(hint["symbol"], str), "Code hint has no explicit symbol field")
+            require("symbol" in hint and hint.get("reason") in {"exact_match", "exact_path", "relevant_memory", "task_terms"}
+                    and hint.get("confidence") == "high", "Automatic code hint lacks high-confidence evidence")
+        expect_hints = self.expected_hints and not (self.compact and self.ordinary > 1)
+        if self.expected_hints is not None or self.compact and self.ordinary > 1:
+            require(bool(hints) == expect_hints, "Actual provider request has unexpected code hints")
+        if expect_hints:
+            if self.count is not None:
+                require(len(hints) == self.count, "Strong candidates did not exercise the three-hint bound")
+            if self.paths is not None:
+                require({row["path"] for row in hints} == set(self.paths), "Automatic hints chose unexpected routes")
+            if self.reason is not None:
+                require(all(row["reason"] == self.reason for row in hints), "Automatic hints lost their evidence reason")
+            if self.symbol is not None:
+                require(all(isinstance(row["symbol"], str) and (row["symbol"] == self.symbol or row["symbol"].endswith("::" + self.symbol)) for row in hints),
+                        "Code hints delivered another symbol")
+        memories = [row for block in current for row in block.get("memories", [])]
+        if self.memory_id is not None:
+            require(any(row["id"] == self.memory_id and "text" in row for row in memories), "Code hints displaced a selected memory body")
+        if self.guide is not None:
+            require(any(self.guide in part.get("text", "").replace("\r\n", "\n")
+                        for row in request.get("input", []) if row.get("role") == "developer" for part in row.get("content", [])),
+                    "Checkpoint did not take precedence over automatic code context")
+        self.derived.append({"epoch": epoch, "hints": hints, "memory_ids": [row["id"] for row in memories], "budgets": sizes})
+        if self.compact and self.ordinary == 1:
+            choices = [(tool, ns) for tool, ns in catalog(request) if tool["name"].endswith("memory_status")]
+            require(len(choices) == 1, "Code compaction continuation has no status tool")
+            return call_item(*choices[0], number, {}), 100000
+        if self.compact:
+            require(self.compactions == 1 and self.derived[-1]["epoch"] > self.derived[0]["epoch"], "Native code compaction did not advance epoch")
+        return message("\n".join(row["path"] + " " + str(row["symbol"]) + " " + row["reason"] for row in hints) or "SIN_PISTAS", number), 100
+
+
 class Responses(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -165,7 +251,7 @@ def hook_contract(binary, db, project, env):
     compacted = additional_context(hook("SessionStart", source="compact"))
     prior = json.loads(BLOCK.search(first).group(1))["epoch"]
     require(json.loads(BLOCK.search(compacted).group(1))["epoch"] == prior + 1, "Compaction advanced epoch twice")
-    with sqlite3.connect(db, timeout=1) as lock:
+    with closing(sqlite3.connect(db, timeout=1)) as lock, lock:
         lock.execute("BEGIN IMMEDIATE")
         started = time.monotonic()
         busy = hook("UserPromptSubmit", turn_id="busy-turn", prompt="persistencia citrino")
@@ -246,8 +332,8 @@ def verify(binary, base):
                 "Native context fixture requires the pinned CLI or desktop backend")
         threading.Thread(target=server.serve_forever, daemon=True).start()
 
-        def session(name, mode, prompt, *, resume=None, cwd=project, tools="direct", compact=False, memory=None):
-            trial = server.trial = Trial(name, mode, memory)
+        def session(name, mode, prompt, *, resume=None, cwd=project, tools="direct", compact=False, memory=None, code=None, event_env=None):
+            trial = server.trial = CodeTrial(name, **code) if code is not None else Trial(name, mode, memory)
             trials[name] = trial
             args = [str(codex_path()), "exec", "--json", "--sandbox", "read-only", "--trust", "--dangerously-bypass-hook-trust", "--cd", str(cwd),
                     "--enable" if tools == "codemode" else "--disable", "code_mode", "-c", disabled_context_override(),
@@ -257,7 +343,7 @@ def verify(binary, base):
             if resume:
                 args += ["resume", resume]
             try:
-                result = run_session(args, prompt, env, cwd, 120)
+                result = run_session(args, prompt, event_env or env, cwd, 120)
             except Exception:
                 if trial.failure:
                     raise trial.failure
@@ -310,9 +396,11 @@ def verify(binary, base):
             resumed, continuation = session("l-continue", "continue", "¿Dónde lo dejamos?")
             require(resumed["thread_id"] != k["thread_id"] and pending["text"] not in json.dumps(continuation.requests[0]) and
                     resumed["final"] == pending["text"], "Continuation was not recovered from the new session's index")
+            from memory_codebase_autocontext import verify_codebase_autocontext
+            codebase = verify_codebase_autocontext(binary, db, project, env, session, hook_path, call)
             return {"suite": "memory_context_native_e2e", "passed": True, "binary_sha256": sha256(binary.read_bytes()).hexdigest(), "model": model,
                     "codex_version": cli_version, "codex_sha256": sha256(codex_path().read_bytes()).hexdigest(),
-                    "provider": "scripted_local_responses_no_model", "lite": True, "sessions": reports, "hook_contract": contract,
+                    "provider": "scripted_local_responses_no_model", "lite": True, "sessions": reports, "hook_contract": contract, "codebase_autocontext": codebase,
                     "limitations": ["Responses are scripted; no semantic model quality/billing is measured.", "Native resumed history can retain old context; current-envelope revision/new nonce proves fresh reinjection.", "Compaction is native; its summary backend and usage counters are synthetic."]}
         finally:
             server.shutdown()

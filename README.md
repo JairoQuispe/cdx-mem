@@ -1,10 +1,10 @@
-# cdx-mem 0.9.0 para Codex en Windows
+# cdx-mem 0.10.0 para Codex en Windows
 
 El paquete y el ejecutable se llaman `cdx-mem`. El identificador de instalación es `cdx-mem@alias-local`, el servidor MCP es `cdx_mem` y las variables propias usan el prefijo `CDX_MEM_`. La skill se invoca como `$cdx-mem:memory-checkpoint` o con la forma corta `$memory-checkpoint`.
 
 La memoria existente conserva sus identificadores y sus relaciones. Se aceptan las variables anteriores `CODEX_MEMORY_*` como alias cuando no está definida su equivalente nueva. Si falta la base nueva bajo `memory/cdx-mem/`, se usa la base anterior bajo `memory/codex-memory/`. Las bases personalizadas se seleccionan con `-DatabasePath` o `CDX_MEM_DB`. El cambio de identidad del plugin requiere instalar `cdx-mem@alias-local` y retirar la instalación anterior conservando esa misma base.
 
-Memoria local persistente por proyecto con SQLite, FTS5, corrección y olvido. El acceso progresivo ofrece un índice breve, contexto cronológico y detalle elegido por MCP. La fase 6 añade empaquetado, runtime versionado y gestión asistida; consulta el [contrato de ciclo de vida](docs/reference/lifecycle-contract.md) y el [plan](docs/history/plan-memoria-persistente.md). Sus pruebas integradas se documentan por separado: no se considera validación de escritorio por haber pasado CLI. Se conservan el [alcance de fase 5](docs/history/fase5-memoria.md), el [observador de fase 4](docs/history/fase4-memoria.md), el [hito manual](docs/history/fase1-memoria.md), la [captura de fase 2](docs/history/fase2-memoria.md) y el [MCP de fase 3](docs/history/fase3-memoria.md).
+Memoria local persistente por proyecto con SQLite, FTS5, corrección y olvido. El acceso progresivo ofrece un índice breve, contexto cronológico y detalle elegido por MCP. El runtime versionado y la gestión asistida se describen en el [contrato de ciclo de vida](docs/reference/lifecycle-contract.md) y su [plan histórico](docs/history/plan-memoria-persistente.md). Sus pruebas integradas se documentan por separado: no se considera validación de escritorio por haber pasado CLI. Se conservan el [alcance de fase 5](docs/history/fase5-memoria.md), el [observador de fase 4](docs/history/fase4-memoria.md), el [hito manual](docs/history/fase1-memoria.md), la [captura de fase 2](docs/history/fase2-memoria.md) y el [MCP de fase 3](docs/history/fase3-memoria.md).
 
 ## Estructura del proyecto
 
@@ -20,6 +20,34 @@ Memoria local persistente por proyecto con SQLite, FTS5, corrección y olvido. E
 | `target/` | Compilación, runtimes de desarrollo y evidencias locales. |
 
 `build.ps1` es la entrada única de compilación y empaquetado; `manage-memory.ps1` gestiona la instalación. El build genera `plugins/cdx-mem/bin/` y copia el gestor y el relay a `plugins/cdx-mem/scripts/`; esas salidas están excluidas de Git. Edita sus fuentes en la raíz y en `scripts/memory/`. `.codex/config.toml` contiene rutas de esta máquina y también queda fuera de Git; se regenera con `scripts/dev/setup-context-mode.ps1`.
+
+## Codebase Intelligence por CLI, MCP y contexto automático
+
+**El candidato 0.10.0 pasó los criterios de entrega en Windows.** La recuperación alcanzó el 90 % por idioma, sin rutas prohibidas. En veinte sesiones, los hooks midieron p95 de 324 / 173 / 155 ms para inicio, consulta y reinyección. Pasaron la suite completa, la actualización desde 0.9 y la purga en perfiles temporales. El [cierre de la Fase 6](docs/testing/codebase-intelligence-fixes-0.10.0.md) recoge la evidencia y las limitaciones. La [instalación real y validación en la app](docs/testing/host-installation-0.10.0.md) acreditan la reconexión posterior del MCP. El candidato todavía no está publicado.
+
+0.10.0 permite construir y actualizar un índice local del árbol Git, seleccionar archivos por tarea y consultar el impacto de cambiar una función sin volver a analizar archivos en cada consulta. El parser Rust recoge declaraciones, módulos, imports y referencias con sus líneas. Las firmas y hechos sintácticos guardados omiten cuerpos y valores literales. El índice de código y los recuerdos comparten SQLite con esquema 6.
+
+```powershell
+& .\target\release\cdx-mem.exe --project . code index
+& .\target\release\cdx-mem.exe --project . code status
+& .\target\release\cdx-mem.exe --project . code context latest_pending
+& .\target\release\cdx-mem.exe --project . code context "¿Dónde se priorizan los pendientes al abrir un chat?"
+& .\target\release\cdx-mem.exe --project . code impact src/memory/retrieval.rs --symbol latest_pending --depth 2
+```
+
+El impacto devuelve llamadores y caminos de hasta dos saltos, separa imports y referencias por nombre y expone los destinos inciertos. Sugiere pruebas por proximidad, sin demostrar cobertura. El [contrato](docs/reference/codebase-contract.md) explica los límites y la resolución conservadora.
+
+`code context` combina coincidencias exactas, FTS5 sobre nombres y rutas y archivos asociados por decisiones o soluciones vigentes de la rama o compartidas. Devuelve hasta 10 rutas distintas por defecto, con máximo 15, y explica las coincidencias y referencias a recuerdos. Corregir u olvidar un recuerdo retira esa asociación en la siguiente consulta, sin reindexar. Si no hay evidencia suficiente, devuelve resultados vacíos.
+
+Codex accede a las mismas consultas mediante `memory_code`, con acciones `context`, `impact` y `status`. El proyecto procede del host. Para leer los cuerpos, abre los archivos en los rangos indicados; las sugerencias de código no se guardan como recuerdos.
+
+El primer `SessionStart` admitido en un repositorio Git encola la actualización en el worker, sin recorrer ni analizar el árbol dentro del hook. Las solicitudes del mismo proyecto se agrupan. Las ediciones aportan pistas de rutas y una reconciliación periódica con Git detecta también cambios externos, preparados y sin seguimiento. El worker compara metadatos y huellas antes de analizar: los archivos intactos reutilizan sus hechos sintácticos. `code index` sigue disponible como reconciliación explícita.
+
+El índice pertenece al proyecto y worktree verificados. Cambiar de rama, commit o exclusiones invalida su vista hasta terminar una reconciliación compatible; las consultas no entregan una publicación parcial. `code status` muestra fase, revisión, progreso y los últimos recuentos de archivos leídos, analizados y omitidos. `worker stop` y mantenimiento detienen la publicación; un reinicio reanuda trabajo válido. La purga elimina solicitudes y cachés del proyecto. Los automatismos respetan los controles de captura y contexto, `codebase.enabled` y el aislamiento del observador. El catálogo MCP conserva diez herramientas públicas y dos receptores internos.
+
+Actualiza con los clientes anteriores cerrados. La migración conserva recuerdos, revisiones y relaciones y requiere las comprobaciones de compatibilidad del gestor. Compilar el candidato no modifica la instalación activa.
+
+`UserPromptSubmit` puede aportar hasta tres pistas de código de alta confianza desde el índice listo, con ruta, símbolo cuando está respaldado y motivo. Comparten el presupuesto con los recuerdos, que conservan prioridad; las consultas débiles o un índice ocupado, atrasado o incompleto omiten las pistas. No se reinyectan al compactar o reanudar. Se activa por defecto en repositorios Git y se desactiva con `{"codebase":{"enabled":false}}` en `.codex/memory.json`, deteniendo también la indexación. Consulta el [contrato](docs/reference/context-contract.md#pistas-de-código-en-0100).
 
 ## Memory Branches en 0.9.0
 
@@ -76,6 +104,8 @@ La recuperación es léxica. El conjunto independiente de diez paráfrasis posit
 
 Para compilar y gestionar requiere Windows, PowerShell 7.3 o posterior y Rust/MSVC 1.101 o posterior; la CLI conserva Windows PowerShell 5.1. MCP y hooks requieren Node.js 22 o posterior y usan un bootstrap sin npm ni red. `Install` y `Update` verifican Node; `Status`, `Uninstall` y `Purge` funcionan sin Node mediante Rust directo. La CLI de referencia es Codex 0.174.0. Cierra las conversaciones/MCP de versiones anteriores antes de actualizar y abre sesiones nuevas después de migrar el esquema. El gestor verifica la parada del worker antes de reemplazar el paquete.
 
+El arranque automático desde MCP requiere el servicio Programador de tareas y una sesión iniciada del usuario. Registra una tarea temporal con privilegios mínimos, sin contraseña ni triggers, y la retira al comenzar. Las rutas de base, ejecutable y directorio de trabajo no pueden contener `%` en ese arranque. Ver [contrato del worker](docs/reference/codebase-contract.md).
+
 ```powershell
 .\build.ps1
 .\manage-memory.ps1 -Action Install -CodexHome "$env:USERPROFILE\.codex" -MarketplaceRoot "$PWD" -Project "$PWD" -Json
@@ -84,7 +114,7 @@ codex plugin list --json
 
 El gestor mantiene el identificador `cdx-mem@alias-local`. `Update` rechaza un plugin nativamente deshabilitado; `Install` es una activación explícita. Para actualizar usa el mismo comando con `-Action Update`; para retirar conservando datos, `-Action Uninstall`. `-CodexExe` selecciona un ejecutable nativo concreto y `-DatabasePath` una base personalizada. Abre una conversación nueva para reconectar MCP después de cambiar generaciones.
 
-La caché contiene un launcher estable y el payload versionado. `bin/runtime.json` schema 2 vincula los SHA256 completos del ejecutable, el relay y su fuente. El build compila la DLL .NET Framework; el arranque la carga sin compilar. El ejecutable activo y `relay-<sha16>.dll` se copian, con SHA256 verificado, fuera de la caché a `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/`. No se sobrescribe un runtime existente distinto. Las versiones declaradas son worker 2, memoria 5, contexto 2 y lifecycle 1. Un rollback incompleto permanece en mantenimiento y devuelve sus rutas y token, sin reanudar a ciegas.
+La caché contiene un launcher estable y el payload versionado. `bin/runtime.json` schema 2 vincula los SHA256 completos del ejecutable, el relay y su fuente. El build compila la DLL .NET Framework; el arranque la carga sin compilar. El ejecutable activo y `relay-<sha16>.dll` se copian, con SHA256 verificado, fuera de la caché a `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/`. No se sobrescribe un runtime existente distinto. Las versiones declaradas son worker 2, memoria 6, contexto 2 y lifecycle 1. El gestor y los launchers conservan soporte de gestión para memoria 3, 4 y 5. Un rollback incompleto permanece en mantenimiento y devuelve sus rutas y token, sin reanudar a ciegas.
 
 Pide a Codex guardar una decisión con `memory_save`; en otra conversación del mismo proyecto, recuperarla con `memory_search`. `memory_timeline` aporta contexto y `memory_get` lee los identificadores elegidos. También existen `memory_update`, `memory_forget` y `memory_status`.
 

@@ -12,6 +12,10 @@ use std::{
     io::Write,
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -26,6 +30,113 @@ const JOB_LEASE_SECONDS: u64 = 5;
 const START_WAIT: Duration = Duration::from_secs(3);
 const TRANSIENT_LOCK_WAIT: Duration = Duration::from_millis(250);
 const MAX_PREPARATIONS_PER_TICK: usize = 16;
+const MAX_CODE_STEPS_PER_DISPATCH: usize = 16;
+
+fn code_pending(store: &CaptureStore) -> Result<bool> {
+    match store.codebase_pending() {
+        Ok(pending) => Ok(pending),
+        Err(MemoryError::Busy) => Ok(true),
+        Err(error) => Err(error.into()),
+    }
+}
+
+struct CodeWork {
+    runtime: Option<super::codebase::CodebaseRuntime>,
+    task:
+        Option<thread::JoinHandle<(super::codebase::CodebaseRuntime, super::model::Result<bool>)>>,
+    cancel: Arc<AtomicBool>,
+}
+
+impl CodeWork {
+    fn new(database: &Path) -> Result<Self> {
+        let runtime = super::codebase::CodebaseRuntime::new(database)?;
+        let cancel = runtime.cancellation();
+        Ok(Self {
+            runtime: Some(runtime),
+            task: None,
+            cancel,
+        })
+    }
+
+    fn poll(&mut self, database: &Path, store: &CaptureStore, token: &str) -> Result<bool> {
+        let mut worked = false;
+        if self.task.as_ref().is_some_and(|task| task.is_finished()) {
+            let (runtime, result) = self
+                .task
+                .take()
+                .unwrap()
+                .join()
+                .map_err(|_| MemoryError::Storage)?;
+            self.runtime = Some(runtime);
+            match result {
+                Ok(progress) => worked = progress,
+                Err(MemoryError::Busy | MemoryError::Conflict | MemoryError::NotFound) => {}
+                Err(_) => super::capture_runtime::diagnostic(
+                    database,
+                    "codebase_step_failed",
+                    0.0,
+                    "worker",
+                ),
+            }
+        }
+        if self.task.is_none() && code_pending(store)? {
+            let mut runtime = self.runtime.take().ok_or(MemoryError::Storage)?;
+            let token = token.to_owned();
+            let cancel = Arc::clone(&self.cancel);
+            self.task = Some(
+                thread::Builder::new()
+                    .name("cdx-mem-codebase".into())
+                    .spawn(move || {
+                        let result: super::model::Result<bool> = (|| {
+                            let mut worked = false;
+                            let started = Instant::now();
+                            for _ in 0..MAX_CODE_STEPS_PER_DISPATCH {
+                                if cancel.load(Ordering::SeqCst) {
+                                    break;
+                                }
+                                let progress = runtime.tick(&token)?;
+                                worked |= progress;
+                                if !progress || started.elapsed() >= HEARTBEAT_INTERVAL {
+                                    break;
+                                }
+                                thread::sleep(Duration::from_millis(1));
+                            }
+                            Ok(worked)
+                        })();
+                        (runtime, result)
+                    })
+                    .map_err(|_| MemoryError::Storage)?,
+            );
+        }
+        Ok(worked)
+    }
+
+    fn active(&self) -> bool {
+        self.task.is_some()
+    }
+
+    fn close(&mut self) -> Result<()> {
+        self.cancel.store(true, Ordering::SeqCst);
+        let step = if let Some(task) = self.task.take() {
+            let (runtime, result) = task.join().map_err(|_| MemoryError::Storage)?;
+            // Retain the runtime even when release fails. A failed close must
+            // leave its claim token available until this owner exits or retries.
+            self.runtime = Some(runtime);
+            result
+        } else {
+            Ok(false)
+        };
+        self.runtime.as_mut().ok_or(MemoryError::Storage)?.close()?;
+        step.map(|_| ()).map_err(Into::into)
+    }
+}
+
+impl Drop for CodeWork {
+    fn drop(&mut self) {
+        // Normal shutdown checks close explicitly before permitting handoff.
+        let _ = self.close();
+    }
+}
 
 pub type Result<T> = std::result::Result<T, WorkerError>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -202,6 +313,13 @@ pub fn status(database: &Path) -> Result<WorkerStatus> {
     inspect(database, &mut store)
 }
 fn inspect(database: &Path, store: &mut CaptureStore) -> Result<WorkerStatus> {
+    inspect_with_boundary(database, store, || Ok(()))
+}
+fn inspect_with_boundary(
+    database: &Path,
+    store: &mut CaptureStore,
+    before_refresh: impl FnOnce() -> Result<()>,
+) -> Result<WorkerStatus> {
     let control = store.worker_control()?;
     let owner = control
         .worker
@@ -211,8 +329,27 @@ fn inspect(database: &Path, store: &mut CaptureStore) -> Result<WorkerStatus> {
         .flatten();
     let capture = store.status()?;
     let lock_held = WorkerLock::is_held(database)?;
-    let mut observed = compose_status(control, capture, lock_held);
-    if let Some((protocol, version)) = owner {
+    let process_identity_verified = control
+        .worker
+        .as_ref()
+        .is_some_and(|record| process_is_alive(record.pid, record.birth));
+    // Slow probes must not age the heartbeat or certify a successor's identity.
+    before_refresh()?;
+    let current = store.worker_control()?;
+    let same_owner = match (&control.worker, &current.worker) {
+        (Some(before), Some(after)) => {
+            before.token == after.token && before.pid == after.pid && before.birth == after.birth
+        }
+        (None, None) => true,
+        _ => false,
+    };
+    let mut observed = compose_status(
+        current,
+        capture,
+        lock_held,
+        process_identity_verified && same_owner,
+    );
+    if let Some((protocol, version)) = owner.filter(|_| same_owner) {
         observed.owner_protocol_version = Some(protocol);
         observed.owner_runtime_version = Some(version);
         observed.owner_compatibility_verified =
@@ -224,11 +361,12 @@ fn inspect(database: &Path, store: &mut CaptureStore) -> Result<WorkerStatus> {
     }
     Ok(observed)
 }
-fn compose_status(control: WorkerControl, capture: CaptureStatus, lock_held: bool) -> WorkerStatus {
-    let process_identity_verified = control
-        .worker
-        .as_ref()
-        .is_some_and(|record| process_is_alive(record.pid, record.birth));
+fn compose_status(
+    control: WorkerControl,
+    capture: CaptureStatus,
+    lock_held: bool,
+    process_identity_verified: bool,
+) -> WorkerStatus {
     let heartbeat_fresh = control.worker.as_ref().is_some_and(|record| {
         now_ms().saturating_sub(record.heartbeat_at_ms) <= HEARTBEAT_FRESH_MS
     });
@@ -318,13 +456,14 @@ pub(super) fn ensure_background_with_store(
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+        use windows_sys::Win32::System::Threading::{CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW};
         // Stdio::null changes the child's standard streams but, by itself,
         // Windows still inherits other inheritable handles, including the
         // launcher's original pipes. Never keep a caller's EOF open in a
         // detached worker. This API is stable starting with Rust 1.101.
+        // Only a job that explicitly permits breakaway can host an autonomous worker.
         command
-            .creation_flags(CREATE_NO_WINDOW)
+            .creation_flags(CREATE_NO_WINDOW | CREATE_BREAKAWAY_FROM_JOB)
             .inherit_handles(false);
     }
     let child = command.spawn().map_err(|_| WorkerError::LaunchFailed)?;
@@ -384,6 +523,20 @@ impl Default for Timing {
 }
 
 pub fn run(database: &Path) -> Result<WorkerStatus> {
+    run_expected(database, None)
+}
+
+pub(super) fn run_for_launch(
+    database: &Path,
+    fence: &super::lifecycle::WorkerLaunchFence,
+) -> Result<WorkerStatus> {
+    run_expected(database, Some(fence))
+}
+
+fn run_expected(
+    database: &Path,
+    fence: Option<&super::lifecycle::WorkerLaunchFence>,
+) -> Result<WorkerStatus> {
     // Created first, dropped after run_with_timing has closed SQLite/OS locks.
     #[cfg(windows)]
     let _background_stdio = background_stdio_guard()?;
@@ -395,7 +548,10 @@ pub fn run(database: &Path) -> Result<WorkerStatus> {
     {
         timing.idle = Duration::from_millis(value.clamp(100, 60_000));
     }
-    run_with_timing(database, timing)
+    match fence {
+        Some(fence) => run_with_fence(database, timing, Some(fence), |_| Ok(())),
+        None => run_with_timing(database, timing),
+    }
 }
 
 fn run_with_timing(database: &Path, timing: Timing) -> Result<WorkerStatus> {
@@ -407,8 +563,22 @@ fn run_with_timing(database: &Path, timing: Timing) -> Result<WorkerStatus> {
 fn run_with_boundary(
     database: &Path,
     timing: Timing,
+    before_release: impl FnMut(&mut CaptureStore) -> Result<()>,
+) -> Result<WorkerStatus> {
+    run_with_fence(database, timing, None, before_release)
+}
+
+fn run_with_fence(
+    database: &Path,
+    timing: Timing,
+    fence: Option<&super::lifecycle::WorkerLaunchFence>,
     mut before_release: impl FnMut(&mut CaptureStore) -> Result<()>,
 ) -> Result<WorkerStatus> {
+    if let Some(fence) = fence
+        && !super::lifecycle::worker_launch_allowed(database, fence)?
+    {
+        return Err(MemoryError::Conflict.into());
+    }
     let mut store = CaptureStore::open(database)?;
     if !super::lifecycle::worker_allowed(database, None)? {
         return inspect(database, &mut store);
@@ -419,15 +589,41 @@ fn run_with_boundary(
         };
         let pid = std::process::id();
         let birth = process_birth(pid).ok_or(WorkerError::ProcessIdentityUnavailable)?;
-        let Some(owner) = store.register_worker(pid, birth)? else {
+        let registration = match fence {
+            Some(fence) => store.register_worker_for_launch(pid, birth, Some(fence)),
+            None => store.register_worker(pid, birth),
+        };
+        let Some(owner) = registration? else {
             drop(lock);
             return inspect(database, &mut store);
         };
-        if let Err(error) = super::lifecycle::record_worker(database, &owner) {
+        if fence.is_none()
+            && let Err(error) = super::lifecycle::record_worker(database, &owner)
+        {
             let _ = store.release_worker(&owner.token);
             return Err(error.into());
         }
-        let result = prepare_loop(database, &mut store, &owner, timing);
+        let ipc = match super::worker_ipc::Server::start(
+            database,
+            &owner,
+            store.client_ticket(),
+            &lock,
+        ) {
+            Ok(server) => Some(server),
+            Err(_) => {
+                super::capture_runtime::diagnostic(
+                    database,
+                    "worker_ipc_unavailable",
+                    0.0,
+                    "command",
+                );
+                None
+            }
+        };
+        let result = prepare_loop(database, &mut store, &owner, timing, ipc.as_ref());
+        // Stop accepting hooks and finish/roll back every in-flight delivery
+        // before releasing the retained worker ownership and OS lock.
+        drop(ipc);
         let boundary = if result.is_ok() {
             before_release(&mut store)
         } else {
@@ -448,7 +644,8 @@ fn run_with_boundary(
             && !observed.lock_held
             && (observed.capture.pending > 0
                 || observed.capture.running > 0
-                || observed.capture.active_clients > 0)
+                || observed.capture.active_clients > 0
+                || code_pending(&store)?)
         {
             // A producer can commit after the last idle check while its
             // autoensure still sees our old lock. Reacquire here for that work.
@@ -485,88 +682,108 @@ fn prepare_loop(
     store: &mut CaptureStore,
     owner: &WorkerRecord,
     timing: Timing,
+    ipc: Option<&super::worker_ipc::Server<'_>>,
 ) -> Result<()> {
     let mut observer = super::observer::ObserverRuntime::new(database);
-    let mut last_activity = Instant::now();
-    let mut last_heartbeat = Instant::now();
-    let mut last_maintenance = None;
-    loop {
-        if !super::lifecycle::worker_allowed(database, Some(&owner.token))? {
-            return Ok(());
-        }
-        if last_heartbeat.elapsed() >= timing.heartbeat {
-            match store.heartbeat(&owner.token) {
-                Ok(true) => last_heartbeat = Instant::now(),
-                Ok(false) => return Ok(()),
-                Err(MemoryError::Busy) => {
-                    thread::sleep(timing.tick);
-                    continue;
-                }
-                Err(error) => return Err(error.into()),
+    let mut code = CodeWork::new(database)?;
+    let previous_timeout = store.set_busy_timeout(Duration::from_millis(25))?;
+    let result: Result<()> = (|| {
+        let mut last_activity = Instant::now();
+        let mut last_heartbeat = Instant::now();
+        let mut last_maintenance = None;
+        loop {
+            if ipc.is_some_and(|server| server.activity()) {
+                last_activity = Instant::now();
             }
-        }
-        if last_maintenance.is_none_or(|at: Instant| at.elapsed() >= timing.maintenance) {
-            match store.seal_abandoned() {
-                Ok(_) | Err(MemoryError::Busy) => {}
-                Err(error) => return Err(error.into()),
+            if !store.worker_allowed(Some(&owner.token))? {
+                return Ok(());
             }
-            match store.recover_expired_leases() {
-                Ok(_) | Err(MemoryError::Busy) => {}
-                Err(error) => return Err(error.into()),
-            }
-            match store.expire_and_retain() {
-                Ok(_) | Err(MemoryError::Busy) => {}
-                Err(error) => return Err(error.into()),
-            }
-            last_maintenance = Some(Instant::now());
-        }
-        for _ in 0..MAX_PREPARATIONS_PER_TICK {
-            let job = match store.claim(&owner.token, JOB_LEASE_SECONDS) {
-                Ok(Some(job)) => job,
-                Ok(None) | Err(MemoryError::Busy) => break,
-                Err(error) => return Err(error.into()),
-            };
-            pause_after_claim_for_explicit_test(&job.id)?;
-            match store.complete_batch(&job.id, &job.lease_token) {
-                Ok(_) => last_activity = Instant::now(),
-                Err(MemoryError::Busy) => break,
-                // Retention/privacy may invalidate a claim. Never resurrect it.
-                Err(MemoryError::Conflict | MemoryError::NotFound) => break,
-                Err(error) => return Err(error.into()),
-            }
-        }
-        match observer.tick() {
-            Ok(true) => last_activity = Instant::now(),
-            Ok(false) | Err(MemoryError::Busy) => {}
-            Err(error) => return Err(error.into()),
-        }
-        if observer.active() {
-            last_activity = Instant::now();
-        }
-        match store.active_client_count() {
-            Ok(count) if count > 0 => last_activity = Instant::now(),
-            Ok(_) => {
-                match store.status() {
-                    // Leased capture work remains valid while waiting for safe
-                    // reclamation. Prepared awaiting_provider batches do not
-                    // keep a worker alive: no provider runs in this phase.
-                    Ok(capture) if capture.pending > 0 || capture.running > 0 => {
-                        last_activity = Instant::now();
+            if last_heartbeat.elapsed() >= timing.heartbeat {
+                match store.heartbeat(&owner.token) {
+                    Ok(true) => last_heartbeat = Instant::now(),
+                    Ok(false) => return Ok(()),
+                    Err(MemoryError::Busy) => {
+                        thread::sleep(timing.tick);
+                        continue;
                     }
-                    Ok(_) => {
-                        if last_activity.elapsed() >= timing.idle {
-                            return Ok(());
-                        }
-                    }
-                    Err(MemoryError::Busy) => last_activity = Instant::now(),
                     Err(error) => return Err(error.into()),
                 }
             }
-            Err(MemoryError::Busy) => last_activity = Instant::now(),
-            Err(error) => return Err(error.into()),
+            if last_maintenance.is_none_or(|at: Instant| at.elapsed() >= timing.maintenance) {
+                match store.seal_abandoned() {
+                    Ok(_) | Err(MemoryError::Busy) => {}
+                    Err(error) => return Err(error.into()),
+                }
+                match store.recover_expired_leases() {
+                    Ok(_) | Err(MemoryError::Busy) => {}
+                    Err(error) => return Err(error.into()),
+                }
+                match store.expire_and_retain() {
+                    Ok(_) | Err(MemoryError::Busy) => {}
+                    Err(error) => return Err(error.into()),
+                }
+                last_maintenance = Some(Instant::now());
+            }
+            for _ in 0..MAX_PREPARATIONS_PER_TICK {
+                let job = match store.claim(&owner.token, JOB_LEASE_SECONDS) {
+                    Ok(Some(job)) => job,
+                    Ok(None) | Err(MemoryError::Busy) => break,
+                    Err(error) => return Err(error.into()),
+                };
+                pause_after_claim_for_explicit_test(&job.id)?;
+                match store.complete_batch(&job.id, &job.lease_token) {
+                    Ok(_) => last_activity = Instant::now(),
+                    Err(MemoryError::Busy) => break,
+                    // Retention/privacy may invalidate a claim. Never resurrect it.
+                    Err(MemoryError::Conflict | MemoryError::NotFound) => break,
+                    Err(error) => return Err(error.into()),
+                }
+            }
+            if code.poll(database, store, &owner.token)? || code.active() {
+                last_activity = Instant::now();
+            }
+            match observer.tick() {
+                Ok(true) => last_activity = Instant::now(),
+                Ok(false) | Err(MemoryError::Busy) => {}
+                Err(error) => return Err(error.into()),
+            }
+            if observer.active() {
+                last_activity = Instant::now();
+            }
+            match store.active_client_count() {
+                Ok(count) if count > 0 => last_activity = Instant::now(),
+                Ok(_) => {
+                    match store.status() {
+                        // Leased capture work remains valid while waiting for safe
+                        // reclamation. Prepared awaiting_provider batches do not
+                        // keep a worker alive: no provider runs in this phase.
+                        Ok(capture)
+                            if capture.pending > 0
+                                || capture.running > 0
+                                || code_pending(store)? =>
+                        {
+                            last_activity = Instant::now();
+                        }
+                        Ok(_) => {
+                            if last_activity.elapsed() >= timing.idle {
+                                return Ok(());
+                            }
+                        }
+                        Err(MemoryError::Busy) => last_activity = Instant::now(),
+                        Err(error) => return Err(error.into()),
+                    }
+                }
+                Err(MemoryError::Busy) => last_activity = Instant::now(),
+                Err(error) => return Err(error.into()),
+            }
+            thread::sleep(timing.tick);
         }
-        thread::sleep(timing.tick);
-    }
+    })();
+    let closed = code.close();
+    let restored = store.set_busy_timeout(previous_timeout);
+    restored?;
+    result?;
+    closed
 }
 
 fn pause_after_claim_for_explicit_test(job_id: &str) -> Result<()> {
@@ -665,6 +882,331 @@ mod tests {
             maintenance: Duration::from_millis(10),
             idle: Duration::from_millis(30),
         }
+    }
+
+    #[test]
+    fn status_uses_a_heartbeat_refreshed_during_its_slow_probes() {
+        let temporary = tempdir().unwrap();
+        let database = temporary.path().join("memory.sqlite3");
+        let mut store = CaptureStore::open(&database).unwrap();
+        let pid = std::process::id();
+        let owner = store
+            .register_worker(pid, process_birth(pid).unwrap())
+            .unwrap()
+            .unwrap();
+        super::super::lifecycle::record_worker(&database, &owner).unwrap();
+        let _lock = WorkerLock::acquire(&database).unwrap().unwrap();
+        let writer = rusqlite::Connection::open(&database).unwrap();
+        writer
+            .execute(
+                "UPDATE capture_worker_control SET heartbeat_at_ms=? WHERE token=?",
+                rusqlite::params![now_ms() - HEARTBEAT_FRESH_MS - 1_000, owner.token],
+            )
+            .unwrap();
+        let mut refreshed_at = 0;
+        let observed = inspect_with_boundary(&database, &mut store, || {
+            refreshed_at = now_ms();
+            writer
+                .execute(
+                    "UPDATE capture_worker_control SET heartbeat_at_ms=? WHERE token=?",
+                    rusqlite::params![refreshed_at, owner.token],
+                )
+                .unwrap();
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(observed.worker.unwrap().heartbeat_at_ms, refreshed_at);
+        assert!(observed.heartbeat_fresh && observed.running && observed.process_identity_verified);
+        assert!(observed.owner_compatibility_verified && observed.lock_held);
+        assert_eq!(observed.state, WorkerState::Running);
+    }
+
+    #[test]
+    fn status_does_not_refresh_a_truly_stale_worker_or_override_stop() {
+        let temporary = tempdir().unwrap();
+        let database = temporary.path().join("memory.sqlite3");
+        let mut store = CaptureStore::open(&database).unwrap();
+        let pid = std::process::id();
+        let owner = store
+            .register_worker(pid, process_birth(pid).unwrap())
+            .unwrap()
+            .unwrap();
+        super::super::lifecycle::record_worker(&database, &owner).unwrap();
+        let lock = WorkerLock::acquire(&database).unwrap().unwrap();
+        let writer = rusqlite::Connection::open(&database).unwrap();
+        let stale_at = now_ms() - HEARTBEAT_FRESH_MS - 1_000;
+        writer
+            .execute(
+                "UPDATE capture_worker_control SET heartbeat_at_ms=?",
+                [stale_at],
+            )
+            .unwrap();
+        let observed = inspect_with_boundary(&database, &mut store, || Ok(())).unwrap();
+        assert_eq!(observed.worker.unwrap().heartbeat_at_ms, stale_at);
+        assert!(!observed.heartbeat_fresh);
+        assert!(observed.running && observed.process_identity_verified && observed.lock_held);
+        assert_eq!(observed.state, WorkerState::Unresponsive);
+        store.request_stop().unwrap();
+        assert_eq!(
+            inspect(&database, &mut store).unwrap().state,
+            WorkerState::Stopping
+        );
+        store.release_worker(&owner.token).unwrap();
+        drop(lock);
+        assert_eq!(
+            inspect(&database, &mut store).unwrap().state,
+            WorkerState::Disabled
+        );
+        store.enable_worker().unwrap();
+        let stopped = inspect(&database, &mut store).unwrap();
+        assert_eq!(stopped.state, WorkerState::Stopped);
+        assert!(!stopped.running && !stopped.lock_held && stopped.worker.is_none());
+    }
+
+    #[test]
+    fn status_cannot_give_a_successor_its_predecessors_protocol_or_identity() {
+        let temporary = tempdir().unwrap();
+        let database = temporary.path().join("memory.sqlite3");
+        let mut store = CaptureStore::open(&database).unwrap();
+        let pid = std::process::id();
+        let birth = process_birth(pid).unwrap();
+        let owner = store.register_worker(pid, birth).unwrap().unwrap();
+        super::super::lifecycle::record_worker(&database, &owner).unwrap();
+        let _lock = WorkerLock::acquire(&database).unwrap().unwrap();
+        let mut handoff = CaptureStore::open_for_hook(&database).unwrap();
+        let writer = rusqlite::Connection::open(&database).unwrap();
+        let mut successor = None;
+        let observed = inspect_with_boundary(&database, &mut store, || {
+            handoff.release_worker(&owner.token)?;
+            let next = handoff.register_worker(pid, birth)?.unwrap();
+            super::super::lifecycle::record_worker(&database, &next)?;
+            writer
+                .execute(
+                    "UPDATE lifecycle_worker SET protocol=?,runtime_version=? WHERE token=?",
+                    rusqlite::params![WORKER_PROTOCOL_VERSION - 1, "0.9.0", next.token],
+                )
+                .unwrap();
+            successor = Some(next);
+            Ok(())
+        })
+        .unwrap();
+        let successor = successor.unwrap();
+        assert_ne!(successor.token, owner.token);
+        assert_eq!(observed.worker.unwrap().token, successor.token);
+        assert_eq!(observed.state, WorkerState::UnverifiedOwner);
+        assert!(observed.lock_held);
+        assert!(
+            !observed.running
+                && !observed.process_identity_verified
+                && !observed.owner_compatibility_verified
+        );
+        assert!(
+            observed.owner_protocol_version.is_none() && observed.owner_runtime_version.is_none()
+        );
+        let legacy = inspect(&database, &mut store).unwrap();
+        assert_eq!(legacy.state, WorkerState::UnverifiedOwner);
+        assert!(legacy.process_identity_verified && !legacy.running);
+        assert_eq!(
+            legacy.owner_protocol_version,
+            Some(WORKER_PROTOCOL_VERSION - 1)
+        );
+        assert_eq!(legacy.owner_runtime_version.as_deref(), Some("0.9.0"));
+    }
+
+    #[test]
+    fn worker_guard_reuses_a_wal_connection_and_reads_current_ownership() {
+        let temporary = tempdir().unwrap();
+        let database = temporary.path().join("memory.sqlite3");
+        let scope = super::super::Scope::resolve(temporary.path()).unwrap();
+        let mut store = CaptureStore::open(&database).unwrap();
+        let pid = std::process::id();
+        let owner = store
+            .register_worker(pid, process_birth(pid).unwrap())
+            .unwrap()
+            .unwrap();
+        super::super::lifecycle::record_worker(&database, &owner).unwrap();
+        let writer = rusqlite::Connection::open(&database).unwrap();
+        let mode: String = writer
+            .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(mode, "wal");
+        let mut guarded = rusqlite::Connection::open(&database).unwrap();
+        writer.busy_timeout(Duration::ZERO).unwrap();
+        {
+            let tx = guarded
+                .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+                .unwrap();
+            assert!(super::super::lifecycle::worker_allowed_on(&tx, Some(&owner.token)).unwrap());
+            assert!(
+                store
+                    .client_ticket()
+                    .in_connection(&tx, &scope, true)
+                    .unwrap()
+            );
+            assert_eq!(
+                writer
+                    .execute(
+                        "UPDATE capture_worker_control SET stop_requested=1 WHERE id=1",
+                        []
+                    )
+                    .unwrap_err()
+                    .sqlite_error_code(),
+                Some(rusqlite::ErrorCode::DatabaseBusy)
+            );
+            assert!(super::super::lifecycle::worker_allowed_on(&tx, Some(&owner.token)).unwrap());
+            tx.commit().unwrap();
+        }
+        let check = |token: Option<&str>, expected: bool| {
+            let tx = guarded.unchecked_transaction().unwrap();
+            assert_eq!(
+                super::super::lifecycle::worker_allowed_on(&tx, token).unwrap(),
+                expected
+            );
+            assert_eq!(store.worker_allowed(token).unwrap(), expected);
+            assert_eq!(
+                super::super::lifecycle::worker_allowed(&database, token).unwrap(),
+                expected
+            );
+            tx.commit().unwrap();
+        };
+        check(Some(&owner.token), true);
+        check(Some("different-token"), false);
+        writer
+            .execute_batch(
+                "BEGIN IMMEDIATE; UPDATE capture_worker_control SET stop_requested=1 WHERE id=1",
+            )
+            .unwrap();
+        let started = Instant::now();
+        check(Some(&owner.token), true);
+        assert!(started.elapsed() < Duration::from_millis(250));
+        writer.execute_batch("COMMIT").unwrap();
+        check(Some(&owner.token), false);
+        writer
+            .execute_batch("UPDATE capture_worker_control SET stop_requested=0 WHERE id=1")
+            .unwrap();
+        check(Some(&owner.token), true);
+        for (deny, restore) in [
+            (
+                "UPDATE capture_worker_control SET enabled=0",
+                "UPDATE capture_worker_control SET enabled=1",
+            ),
+            (
+                "UPDATE lifecycle_meta SET state='maintenance'",
+                "UPDATE lifecycle_meta SET state='active'",
+            ),
+        ] {
+            writer.execute_batch(deny).unwrap();
+            check(Some(&owner.token), false);
+            writer.execute_batch(restore).unwrap();
+            check(Some(&owner.token), true);
+        }
+        writer
+            .execute(
+                "UPDATE lifecycle_worker SET protocol=?",
+                [WORKER_PROTOCOL_VERSION + 1],
+            )
+            .unwrap();
+        check(Some(&owner.token), false);
+        writer
+            .execute(
+                "UPDATE lifecycle_worker SET protocol=?",
+                [WORKER_PROTOCOL_VERSION],
+            )
+            .unwrap();
+        check(Some(&owner.token), true);
+        writer
+            .execute_batch("UPDATE capture_worker_control SET token='replacement-token'")
+            .unwrap();
+        check(Some(&owner.token), false);
+        writer
+            .execute("UPDATE capture_worker_control SET token=?", [&owner.token])
+            .unwrap();
+        writer
+            .execute_batch("UPDATE capture_worker_control SET pid=pid+1")
+            .unwrap();
+        check(Some(&owner.token), false);
+        writer
+            .execute("UPDATE capture_worker_control SET pid=?", [owner.pid])
+            .unwrap();
+        writer
+            .execute_batch("UPDATE capture_worker_control SET birth='different-birth'")
+            .unwrap();
+        check(Some(&owner.token), false);
+        writer
+            .execute(
+                "UPDATE capture_worker_control SET birth=?",
+                [owner.birth.to_string()],
+            )
+            .unwrap();
+        check(Some(&owner.token), true);
+        writer
+            .execute_batch("UPDATE lifecycle_meta SET generation=generation+1")
+            .unwrap();
+        check(Some(&owner.token), false);
+        writer.execute_batch("UPDATE lifecycle_worker SET generation=(SELECT generation FROM lifecycle_meta WHERE id=1)").unwrap();
+        check(Some(&owner.token), true);
+        {
+            let tx = guarded.unchecked_transaction().unwrap();
+            assert!(matches!(
+                store.client_ticket().in_connection(&tx, &scope, true),
+                Err(MemoryError::Conflict)
+            ));
+            tx.commit().unwrap();
+        }
+        assert!(matches!(
+            store.client_ticket().read(&scope),
+            Err(MemoryError::Conflict)
+        ));
+        check(None, true);
+        writer.execute_batch("PRAGMA application_id=1").unwrap();
+        assert!(matches!(
+            store.worker_allowed(Some(&owner.token)),
+            Err(MemoryError::UnsupportedSchema)
+        ));
+        assert!(matches!(
+            super::super::lifecycle::worker_allowed(&database, Some(&owner.token)),
+            Err(MemoryError::UnsupportedSchema)
+        ));
+    }
+
+    #[test]
+    fn worker_database_contention_yields_before_the_next_heartbeat() {
+        let temporary = tempdir().unwrap();
+        let database = temporary.path().join("memory.sqlite3");
+        let mut store = CaptureStore::open(&database).unwrap();
+        let owner = store.register_worker(17, 19).unwrap().unwrap();
+        let previous_timeout = store.set_busy_timeout(Duration::from_millis(25)).unwrap();
+        let blocker = rusqlite::Connection::open(&database).unwrap();
+        blocker.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let started = Instant::now();
+        assert!(matches!(
+            store.heartbeat(&owner.token),
+            Err(MemoryError::Busy)
+        ));
+        assert!(matches!(store.seal_abandoned(), Err(MemoryError::Busy)));
+        assert!(matches!(
+            store.recover_expired_leases(),
+            Err(MemoryError::Busy)
+        ));
+        assert!(matches!(store.expire_and_retain(), Err(MemoryError::Busy)));
+        assert!(started.elapsed() < Duration::from_millis(500));
+        blocker.execute_batch("ROLLBACK").unwrap();
+        assert!(store.heartbeat(&owner.token).unwrap());
+        assert_eq!(
+            store.worker_control().unwrap().worker.unwrap().token,
+            owner.token
+        );
+        assert_eq!(
+            store.set_busy_timeout(previous_timeout).unwrap(),
+            Duration::from_millis(25)
+        );
+        blocker.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let released = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(100));
+            blocker.execute_batch("ROLLBACK").unwrap();
+        });
+        assert!(store.heartbeat(&owner.token).unwrap());
+        released.join().unwrap();
     }
 
     fn close_fixture_client(
@@ -923,5 +1465,157 @@ mod tests {
         assert_eq!(observed.capture.pending, 0);
         assert_eq!(observed.capture.running, 0);
         assert_eq!(observed.state, WorkerState::Stopped);
+    }
+
+    #[test]
+    fn code_close_busy_preserves_the_claim_until_retry_before_same_pid_handoff() {
+        use super::super::{
+            codebase::{self, CodebaseRuntime},
+            scope::Scope,
+        };
+
+        let temporary = tempdir().unwrap();
+        let database = temporary.path().join("memory.sqlite3");
+        let project = temporary.path().join("project");
+        fs::create_dir(&project).unwrap();
+        assert!(
+            Command::new("git")
+                .args(["init", "--quiet", "--initial-branch=main"])
+                .arg(&project)
+                .status()
+                .unwrap()
+                .success()
+        );
+        fs::create_dir(project.join("src")).unwrap();
+        fs::write(project.join("src/lib.rs"), "pub fn pending_target() {}\n").unwrap();
+        let scope = Scope::resolve(&project).unwrap();
+        codebase::request(&database, &scope, "SessionStart", "close-retry", &[], None).unwrap();
+        let mut capture = CaptureStore::open(&database).unwrap();
+        let pid = std::process::id();
+        let owner = capture
+            .register_worker(pid, process_birth(pid).unwrap())
+            .unwrap()
+            .unwrap();
+        super::super::lifecycle::record_worker(&database, &owner).unwrap();
+        let mut runtime = CodebaseRuntime::new(&database).unwrap();
+        assert!(runtime.tick(&owner.token).unwrap());
+        let mut code = CodeWork {
+            cancel: runtime.cancellation(),
+            runtime: Some(runtime),
+            task: None,
+        };
+        let blocker = rusqlite::Connection::open(&database).unwrap();
+        let claim = || {
+            blocker
+                .query_row(
+                    "SELECT claim_token,owner_pid,owner_birth FROM codebase_jobs WHERE project_id=?",
+                    [scope.id()],
+                    |row| {
+                        Ok((
+                            row.get::<_, Option<String>>(0)?,
+                            row.get::<_, Option<u32>>(1)?,
+                            row.get::<_, Option<String>>(2)?,
+                        ))
+                    },
+                )
+                .unwrap()
+        };
+        let original = claim();
+        let token = original.0.clone().unwrap();
+        assert_eq!(original.1, Some(pid));
+        blocker.execute_batch("BEGIN IMMEDIATE").unwrap();
+        assert!(matches!(
+            code.close(),
+            Err(WorkerError::Store(MemoryError::Busy))
+        ));
+        assert!(code.runtime.is_some());
+        assert_eq!(claim(), original);
+        assert_eq!(
+            blocker
+                .query_row(
+                    "SELECT COUNT(*) FROM lifecycle_jobs WHERE project_id=? AND claim_token=?",
+                    rusqlite::params![scope.id(), token],
+                    |row| row.get::<_, i64>(0),
+                )
+                .unwrap(),
+            1
+        );
+        blocker.execute_batch("ROLLBACK").unwrap();
+        code.close().unwrap();
+        assert_eq!(claim(), (None, None, None));
+        assert_eq!(
+            blocker
+                .query_row(
+                    "SELECT COUNT(*) FROM lifecycle_jobs WHERE project_id=? AND claim_token=?",
+                    rusqlite::params![scope.id(), token],
+                    |row| row.get::<_, i64>(0),
+                )
+                .unwrap(),
+            0
+        );
+        assert!(codebase::pending(&database).unwrap());
+        let mut successor = CodebaseRuntime::new(&database).unwrap();
+        assert!(successor.tick(&owner.token).unwrap());
+        let replacement = claim();
+        assert_eq!(replacement.1, Some(pid));
+        assert_ne!(replacement.0, Some(token));
+        assert!(replacement.0.is_some());
+        successor.close().unwrap();
+        assert_eq!(claim(), (None, None, None));
+        capture.release_worker(&owner.token).unwrap();
+        super::super::lifecycle::release_worker(&database, &owner.token).unwrap();
+    }
+
+    #[test]
+    fn code_work_at_the_idle_release_boundary_is_not_left_without_a_worker() {
+        use super::super::{
+            codebase::{self, CodebaseStore},
+            scope::Scope,
+        };
+
+        let temporary = tempdir().unwrap();
+        let database = temporary.path().join("memory.sqlite3");
+        let project = temporary.path().join("project");
+        fs::create_dir(&project).unwrap();
+        assert!(
+            Command::new("git")
+                .args(["init", "--quiet", "--initial-branch=main"])
+                .arg(&project)
+                .status()
+                .unwrap()
+                .success()
+        );
+        fs::create_dir(project.join("src")).unwrap();
+        fs::write(project.join("src/lib.rs"), "pub fn boundary_target() {}\n").unwrap();
+        let scope = Scope::resolve(&project).unwrap();
+        let mut delivered = false;
+        let observed = run_with_boundary(&database, fast_timing(), |_| {
+            if !delivered {
+                codebase::request(
+                    &database,
+                    &scope,
+                    "SessionStart",
+                    "code-boundary",
+                    &[],
+                    None,
+                )?;
+                codebase::request(&database, &scope, "SessionEnd", "code-boundary", &[], None)?;
+                let autoensure = ensure_background(&database)?;
+                assert!(autoensure.running);
+                assert!(!autoensure.launch_requested);
+                delivered = true;
+            }
+            Ok(())
+        })
+        .unwrap();
+        assert!(delivered);
+        assert!(!codebase::pending(&database).unwrap());
+        assert_eq!(observed.state, WorkerState::Stopped);
+        let result = CodebaseStore::open(&database)
+            .unwrap()
+            .context(&scope, "boundary_target", 5)
+            .unwrap();
+        assert_eq!(result["state"], "ready");
+        assert_eq!(result["results"][0]["path"], "src/lib.rs");
     }
 }

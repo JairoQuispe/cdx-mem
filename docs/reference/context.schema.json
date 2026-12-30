@@ -1,9 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:cdx-mem:context:v1",
-  "title": "cdx-mem phase-five runtime configuration",
+  "title": "cdx-mem automatic memory and codebase context configuration",
   "type": "object",
   "$defs": {
+    "CodebasePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "description": "Code indexing and automatic hints, enabled by default in Git repositories. False stops indexing and code deliveries. Capture, context and observer isolation also gate automatic work; non-Git projects are not indexed automatically."
+    },
     "ContextPolicy": {
       "type": "object",
       "additionalProperties": false,
@@ -133,6 +144,9 @@
     },
     "context": {
       "$ref": "#/$defs/ContextPolicy"
+    },
+    "codebase": {
+      "$ref": "#/$defs/CodebasePolicy"
     }
   },
   "if": {
@@ -155,6 +169,11 @@
           "required": [
             "context"
           ]
+        },
+        {
+          "required": [
+            "codebase"
+          ]
         }
       ]
     },
@@ -166,6 +185,9 @@
         },
         "context": {
           "$ref": "#/$defs/ContextPolicy"
+        },
+        "codebase": {
+          "$ref": "#/$defs/CodebasePolicy"
         }
       }
     },
@@ -175,7 +197,8 @@
   },
   "x-maxUtf8Bytes": 65536,
   "x-runtimeChecks": [
-    "Index and detail budgets include their complete emitted wrapper and provenance.",
+    "Memory and code hint budgets include their complete emitted wrapper and provenance.",
+    "At most three high-confidence code hints use only a ready, current local index; weak, busy, stale or incomplete results are omitted.",
     "Active scoped revisions are revalidated within the delivery transaction.",
     "Negative or insufficient retrieval evidence must not emit detail context.",
     "A successful stdout flush records an attempt, never a native host delivery ACK."

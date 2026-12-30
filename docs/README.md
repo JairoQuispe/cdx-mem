@@ -2,6 +2,17 @@
 
 | Ubicación | Uso |
 |---|---|
+| [Plan de Codebase Intelligence 0.10.0](plan-codebase-intelligence-0.10.0.md) | Plan y criterios implementados para indexar repositorios grandes, seleccionar contexto y analizar el impacto de cambios en Rust. |
+| [Evidencia de Fase 0 de Codebase Intelligence](testing/codebase-intelligence-phase0-0.10.0.md) | Referencia 0.9.0 congelada, corpus reservado y repositorios de 10.000 y 100.000 archivos verificados. |
+| [Evidencia de Fase 1 de Codebase Intelligence](testing/codebase-intelligence-phase1-0.10.0.md) | Índice Rust persistente por CLI, esquema 6, migraciones y purga comprobados. |
+| [Evidencia de Fase 2 de Codebase Intelligence](testing/codebase-intelligence-phase2-0.10.0.md) | Impacto por función, resolución conservadora por crate y recorridos inversos acotados. |
+| [Evidencia de Fase 3 de Codebase Intelligence](testing/codebase-intelligence-phase3-0.10.0.md) | Contexto por tarea y memoria vigente, paridad CLI/MCP y herramienta `memory_code`. |
+| [Evidencia de Fase 4 de Codebase Intelligence](testing/codebase-intelligence-phase4-0.10.0.md) | Reconciliación incremental, cola del worker, recuperación y ensayos de 10.000 y 100.000 archivos. |
+| [Evidencia de Fase 5 de Codebase Intelligence](testing/codebase-intelligence-phase5-0.10.0.md) | Pistas automáticas acotadas, presupuesto compartido, controles y peticiones al proveedor simulado. |
+| [Corrección de la omisión de pistas](testing/codebase-intelligence-phase5-admission-fix-0.10.0.md) | Captura y encolado atómicos; regresión roja/verde con tres demoras forzadas y revalidación nativa. |
+| [Evaluación original de Fase 6 de Codebase Intelligence](testing/codebase-intelligence-0.10.0.md) | Evidencia histórica de B5 y sus metas fallidas, conservada sin cambios. |
+| [Correcciones y cierre de la Fase 6](testing/codebase-intelligence-fixes-0.10.0.md) | Candidato final aprobado en calidad, latencia, presupuesto, suite y gestión. Conserva los fallos históricos y sus límites. |
+| [Instalación real y validación en Codex](testing/host-installation-0.10.0.md) | Runtime 0.10.0 instalado, datos conservados, hooks revisados y MCP reconectado en la app y el hilo principal. |
 | [Referencia](reference/context-contract.md) | Contratos, esquemas y ejemplos de configuración vigentes en `reference/`. |
 | [Historial](history/README.md) | Plan, fases, informes congelados y diseños anteriores en `history/`. |
 | [Pruebas](../tests/README.md) | Comandos de verificación y dependencias de los fixtures. |
@@ -20,6 +31,8 @@ La regresión de compatibilidad se ejecuta con `py -3.13 -B tests/memory_rename.
 
 [Contrato vigente](reference/branches-contract.md). La memoria combina la rama activa con el ámbito compartido. La promoción conserva versiones y el archivado de ramas eliminadas conserva el historial. Memoria schema 5, contexto 2 y nueve herramientas públicas.
 
+Las Fases 1 a 5 de 0.10.0 añaden el [índice de código incremental, contexto por tarea, pistas automáticas y análisis de impacto](reference/codebase-contract.md) con SQLite en esquema 6. El catálogo MCP tiene diez herramientas públicas, incluida `memory_code`.
+
 ## Memory Checkpoint en 0.8.0
 
 La [guía de uso](../README.md#retomar-el-trabajo-con-memory-checkpoint) describe la consolidación explícita por MCP. [El contrato de contexto](reference/context-contract.md#continuidad-entre-sesiones-en-080) cubre la invocación corta y la prioridad de pendientes. Ese hito mantuvo memoria 4 y contexto 1. La versión 0.9 añade los ámbitos de rama descritos arriba. Vuelve a compilar si cambias el `SKILL.md` de `memory-checkpoint` porque el hook usa la misma guía integrada en el ejecutable.
@@ -36,7 +49,7 @@ cdx-mem 0.7.0 añade búsqueda híbrida FTS5 y grafo sobre el paquete 0.6, que i
 
 La [validación de fase 7](history/fase7-memoria.md) añade 206 pruebas Rust, nueve grupos lifecycle por CLI/backend y comprobación real del detalle automático desde el compositor de escritorio sobre el core `da26269e`. Sus métricas distinguen handlers de hooks, arranque completo, recuperación léxica y costes desconocidos; no se acredita ahorro ni recuperación semántica general.
 
-`build.ps1` compila memoria. `build.ps1 -BinaryPath RUTA` permite empaquetar un ejecutable 0.8 ya revisado sin ejecutar Cargo. `bin/runtime.json` schema 2 vincula versión, SHA256 completo del ejecutable, DLL del relay y fuente. El launcher estable `bin/cdx-mem.ps1` verifica esa identidad y ejecuta una copia inmutable fuera de la caché, bajo `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/cdx-mem.exe`, con `relay-<sha16>.dll` en el mismo directorio. La DLL .NET Framework se compila durante el build con Windows PowerShell 5.1 y el arranque solo la carga. La compatibilidad declarada es worker 2, memoria 5, contexto 2 y lifecycle 1.
+`build.ps1` compila memoria. `build.ps1 -BinaryPath RUTA` permite empaquetar un ejecutable 0.10.0 ya revisado sin ejecutar Cargo. `bin/runtime.json` schema 2 vincula versión, SHA256 completo del ejecutable, DLL del relay y fuente. El launcher estable `bin/cdx-mem.ps1` verifica esa identidad y ejecuta una copia inmutable fuera de la caché, bajo `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/cdx-mem.exe`, con `relay-<sha16>.dll` en el mismo directorio. La DLL .NET Framework se compila durante el build con Windows PowerShell 5.1 y el arranque solo la carga. La compatibilidad declarada es worker 2, memoria 6, contexto 2 y lifecycle 1.
 
 `build.ps1 -Test` compila el auxiliar `examples/memory-token-counts.rs` para medir los catálogos con `o200k_base`. Para ejecutar `tests/memory_schema_cost.py` por separado, compílalo antes con `cargo build --release --locked --example memory-token-counts`. El auxiliar no se distribuye con el plugin.
 
@@ -44,7 +57,7 @@ La [validación de fase 7](history/fase7-memoria.md) añade 206 pruebas Rust, nu
 
 MCP y los hooks de tipo command usan `node.exe` con `bin/cdx-mem.cjs` y requieren Node.js 22 o posterior, sin dependencias npm ni red. El bootstrap conserva stdio binario y deja la caché antes de iniciar Rust. La CLI y la publicación del gestor conservan Windows PowerShell 5.1 con el relay precompilado. Ambos launchers verifican los mismos SHA y metadatos; MCP conserva `required:false` y la gracia global de Codex no se modifica. `Install` y `Update` comprueban Node en preflight; `Status`, `Uninstall` y `Purge` usan Rust directamente y funcionan sin Node.
 
-Cierra clientes 0.5 antes de actualizar. Mantenimiento, activación y purga cambian generaciones y exigen reconexión MCP; una conexión viva no prueba vigencia. La purga exige `-ConfirmProjectId` obtenido del ámbito verificado, conserva los demás proyectos y bloquea A mediante una cerca contra actores anteriores. `lifecycle reenable-project` requiere confirmación explícita y sesiones nuevas. `physical_cleanup_pending` reconoce las limitaciones de SQLite/WAL y de copias externas.
+Cierra clientes de versiones anteriores antes de actualizar. Mantenimiento, activación y purga cambian generaciones y exigen reconexión MCP; una conexión viva no prueba vigencia. La purga exige `-ConfirmProjectId` obtenido del ámbito verificado, conserva los demás proyectos y bloquea A mediante una cerca contra actores anteriores. `lifecycle reenable-project` requiere confirmación explícita y sesiones nuevas. `physical_cleanup_pending` reconoce las limitaciones de SQLite/WAL y de copias externas.
 
 El retiro nativo directo no llama al lifecycle asistido. Con sesiones cerradas y sin trabajo válido, la salida usa lease de 15 segundos e inactividad de 60; el fixture previsto admite hasta 90 segundos. La [validación de fase 6](history/phase6-validation.json) incluye evidencia propia de la app real tras la revisión de hooks y el reinicio confirmados por el usuario. Las pruebas propias de PS5.1 y Node acreditan bytes/argv/exit/CWD y eliminación de caché con el hijo vivo.
 
@@ -68,11 +81,11 @@ Los límites predeterminados son cuatro despachos por hora/proyecto, 18.000 cara
 
 ## Acceso progresivo y evidencia de fase 3
 
-Las nueve herramientas públicas son `memory_branches`, `memory_related`, `memory_search`, `memory_timeline`, `memory_get`, `memory_save`, `memory_update`, `memory_forget` y `memory_status`. `capture_event` está reservada a hooks y no aparece en los catálogos recibidos por el proveedor, tampoco en el ensayo Code Mode. Las fechas de recuerdos usan segundos Unix `[since,until)`; las de captura mantienen milisegundos. Los intervalos continúan con `cursor` y `limit`, sin repetir filtros. El detalle conjunto acepta de uno a cinco IDs únicos y devuelve todos o un error sin cuerpos parciales.
+Las diez herramientas públicas son `memory_code`, `memory_branches`, `memory_related`, `memory_search`, `memory_timeline`, `memory_get`, `memory_save`, `memory_update`, `memory_forget` y `memory_status`. `capture_event` y `hook_event` están reservadas a hooks y no aparecen en los catálogos recibidos por el proveedor, tampoco en el ensayo Code Mode. Las fechas de recuerdos usan segundos Unix `[since,until)`; las de captura mantienen milisegundos. Los intervalos continúan con `cursor` y `limit`, sin repetir filtros. El detalle conjunto acepta de uno a cinco IDs únicos y devuelve todos o un error sin cuerpos parciales.
 
 [Contratos](reference/contracts.schema.json) documenta también el máximo combinado de 7.500 caracteres visibles de un recuerdo y las claves de idempotencia no vacías. Las restricciones se validan en Rust aunque Codex transforme el schema que expone al proveedor. `memory_status` distingue cola preparada, observador deshabilitado y consumo no medido.
 
-La [validación consolidada](history/phase3-validation.json) reúne las 99 pruebas Rust, las suites finales y el cierre de revisión. [Acceso progresivo](history/phase3-progressive.json) acredita sesiones distintas, procedencia, filtros, cursores, límites, conflictos y aislamiento. [Coste](history/phase3-schema-cost.json) mide catálogos nativos y peticiones reales de Codex con controles sin MCP/MCP vacío/plugin; sus tokens `o200k_base` son tamaños de representación, no facturación ni ahorro. Code Mode completó discovery y `memory_search` real, sin acreditar captura o reinyección contextual.
+La [validación de Codebase Intelligence 0.10.0](testing/codebase-intelligence-phase3-0.10.0.md) añade contexto por tarea y memoria vigente a las conversaciones nuevas. La [validación histórica](history/phase3-validation.json) reúne las 99 pruebas Rust de aquella entrega y su cierre de revisión. [Acceso progresivo](history/phase3-progressive.json) acredita sesiones distintas, procedencia, filtros, cursores, límites, conflictos y aislamiento. [Coste](history/phase3-schema-cost.json) mide catálogos nativos y peticiones reales de Codex con controles sin MCP/MCP vacío/plugin; sus tokens `o200k_base` son tamaños de representación, no facturación ni ahorro. Code Mode completó discovery y `memory_search` real, sin acreditar captura o reinyección contextual.
 
 [Protocolo](history/phase3-protocol.json), [memoria explícita](history/phase3-mock.json), [paquete](history/phase3-package.json), [captura](history/phase3-capture.json), [worker](history/phase3-worker.json), [cierre abrupto](history/phase3-abort.json), [CLI](history/phase3-cli.json) y [latencia](history/phase3-latency.json) conservan resultados del mismo binario final. La latencia de las muestras varió; el informe documenta tanto la muestra final como el objetivo no alcanzado por el binario provisional. No hay garantía de latencia estable.
 

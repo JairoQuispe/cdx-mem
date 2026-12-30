@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:cdx-mem:contracts:v1",
   "title": "cdx-mem hybrid graph, manual, capture and progressive-access contracts",
-  "$comment": "Aligned with src/memory/model.rs, capture_model.rs and events.rs. x-maxUtf8Bytes is enforced by Rust; maxLength alone counts characters. Public tool arguments do not accept project_id. Envelope schema_version is documentation, not a SaveInput field. Event and batch schema_version=1 is independent from SQLite user_version=5. Memory Branches uses context schema 2.",
+  "$comment": "Aligned with src/memory/model.rs, capture_model.rs and events.rs. x-maxUtf8Bytes is enforced by Rust; maxLength alone counts characters. Public tool arguments do not accept project_id. Envelope schema_version is documentation, not a SaveInput field. Event and batch schema_version=1 is independent from SQLite user_version=6. Memory Branches uses context schema 2.",
   "$defs": {
     "SourceInput": {
       "type": "object",
@@ -1300,6 +1300,92 @@
           "minimum": 1
         }
       }
+    },
+    "CodeRequest": {
+      "description": "Read-only code queries. The host supplies project scope. Query and file fields are action-specific; code index is CLI-only.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "query"
+          ],
+          "properties": {
+            "action": {
+              "const": "context"
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096,
+              "pattern": "\\S",
+              "description": "Task text, exact symbol or relative path."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "default": 10
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "file",
+            "symbol"
+          ],
+          "properties": {
+            "action": {
+              "const": "impact"
+            },
+            "file": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096,
+              "pattern": "\\S",
+              "description": "Project-relative file. Absolute paths and parent traversal are rejected."
+            },
+            "symbol": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096,
+              "pattern": "\\S",
+              "description": "Simple or qualified symbol name."
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2,
+              "default": 2
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "const": "status"
+            }
+          }
+        }
+      ]
     }
   },
   "description": "Current Rust memory, hybrid graph and progressive-access contracts; Rust validation and actual MCP tool schemas are authoritative."

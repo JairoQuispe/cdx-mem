@@ -16,7 +16,7 @@ try {
     if ($taskMetadata.schema_version -ne 2 -or
         $taskMetadata.version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$' -or
         $taskMetadata.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or
-        $taskMetadata.worker_protocol -ne 2 -or $taskMetadata.memory_schema -notin @(3,4,5) -or
+        $taskMetadata.worker_protocol -ne 2 -or $taskMetadata.memory_schema -notin @(3,4,5,6) -or
         $taskMetadata.context_schema -notin @(1,2)) { throw 'Invalid runtime metadata.' }
     $taskHash = ([string]$taskMetadata.sha256).ToLowerInvariant()
     if ($taskMetadata.relay_abi -ne 1 -or $taskMetadata.relay_sha256 -notmatch '^[a-fA-F0-9]{64}$' -or

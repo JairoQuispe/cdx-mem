@@ -57,7 +57,7 @@
           {
             "type": "mcp_tool",
             "server": "cdx_mem",
-            "tool": "capture_event",
+            "tool": "hook_event",
             "timeout": 1,
             "input": {
               "event": {

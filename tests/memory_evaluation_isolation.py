@@ -24,7 +24,7 @@ from memory_worker import worker_state
 CANARIES = ("NATIVE_USER_CONFIG_CANARY", "NATIVE_PLUGIN_CONTEXT_CANARY", "NATIVE_MEMORY_CANARY", "NATIVE_INLINE_HOOK_CANARY")
 TRANSPORT_HEADER = "X-Evaluation-Transport-Canary"
 TRANSPORT_VALUE = "NATIVE_PROVIDER_HEADER_PRESERVED"
-PUBLIC_MEMORY = {"memory_search", "memory_timeline", "memory_get", "memory_save", "memory_update", "memory_forget", "memory_status", "memory_branches", "memory_related"}
+PUBLIC_MEMORY = {"memory_search", "memory_timeline", "memory_get", "memory_save", "memory_update", "memory_forget", "memory_status", "memory_branches", "memory_related", "memory_code"}
 NATIVE_RESOURCE_BROKERS = {"list_mcp_resources", "list_mcp_resource_templates", "read_mcp_resource"}
 
 
@@ -187,7 +187,10 @@ def verify(package, artifacts, cli):
                 require(not any(canary in serialized for canary in CANARIES), "An inherited canary entered actual input")
                 require(after == before, "An inherited MCP/hook process started")
                 memory_names = [tool for tool in tool_names if any(tool == public or tool.endswith("__" + public) for public in PUBLIC_MEMORY)]
-                require(len(memory_names) == (7 if name == "plugin" else 0) and set(tool_names) - set(memory_names) == NATIVE_RESOURCE_BROKERS,
+                expected_memory = PUBLIC_MEMORY if name == "plugin" else set()
+                require(len(memory_names) == len(expected_memory) and
+                        {tool.split("__")[-1] for tool in memory_names} == expected_memory and
+                        set(tool_names) - set(memory_names) == NATIVE_RESOURCE_BROKERS,
                         "Actual catalog includes an unexpected plugin/tool or lacks private memory tools")
                 require("--ignore-user-config" not in args and "--ignore-rules" in args, "Native user config was discarded")
                 prohibited = {"model", "model_provider", "model_reasoning_effort", "profile", "model_providers", "openai_base_url"}

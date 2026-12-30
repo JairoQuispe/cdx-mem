@@ -358,9 +358,248 @@ mod tests {
                 snapshot.as_object_mut().unwrap().remove("archived");
                 let restored: Memory = serde_json::from_value(snapshot).unwrap();
                 assert!(restored.branch.is_none() && !restored.archived);
-                assert_eq!(store.status(&scope).unwrap().schema_version, 5);
+                assert_eq!(store.status(&scope).unwrap().schema_version, SCHEMA_VERSION);
                 assert_eq!(store.search(&scope, "SQLite", 5).unwrap()[0].id, id);
             }
         }
+    }
+
+    #[test]
+    fn codebase_migration_from_v4_and_v5_is_atomic_and_preserves_memory_graph() {
+        let temp = tempfile::tempdir().unwrap();
+        let scope = Scope::resolve(temp.path()).unwrap();
+        for version in [4, 5] {
+            for fail in [false, true] {
+                let db = temp.path().join(format!("v{version}-{fail}.sqlite3"));
+                let conn = Connection::open(&db).unwrap();
+                conn.execute_batch(SCHEMA).unwrap();
+                conn.execute_batch(crate::memory::capture_store::SCHEMA_V2)
+                    .unwrap();
+                conn.execute_batch(crate::memory::observer_store::SCHEMA_V3)
+                    .unwrap();
+                graph::migrate(&conn).unwrap();
+                if version == 5 {
+                    branches::migrate(&conn).unwrap();
+                }
+                conn.execute(
+                    "INSERT INTO projects VALUES(?,?,'canonical_worktree',1)",
+                    params![scope.id(), scope.root().to_string_lossy()],
+                )
+                .unwrap();
+                let ids: Vec<_> = (1..=3).map(|n| format!("mem_{n:032x}")).collect();
+                for id in &ids {
+                    conn.execute("INSERT INTO memories(id,project_id,kind,title,text,files,created_at,updated_at,revision,replaces,root_id,state,request_hash,redacted) VALUES(?1,?2,'decision','Legacy SQLite','Keep SQLite across upgrades','[\"src/legacy.rs\"]',1,2,1,NULL,?1,'active',X'01',0)",params![id,scope.id()]).unwrap();
+                }
+                conn.execute(
+                    "INSERT INTO memory_sources VALUES(?,'legacy-session',NULL,NULL,'approved before upgrade')",
+                    [&ids[0]],
+                )
+                .unwrap();
+                conn.execute(
+                    "INSERT INTO graph_entities VALUES(?,'concept','storage')",
+                    [scope.id()],
+                )
+                .unwrap();
+                conn.execute(
+                    "INSERT INTO graph_memberships VALUES(?,?,'concept','storage')",
+                    params![scope.id(), ids[0]],
+                )
+                .unwrap();
+                conn.execute(
+                    "INSERT INTO graph_relations VALUES(?,?,?,'depends_on')",
+                    params![scope.id(), ids[1], ids[0]],
+                )
+                .unwrap();
+                if version == 5 {
+                    conn.execute(
+                        "UPDATE memories SET branch='feature/legacy' WHERE id=?",
+                        [&ids[2]],
+                    )
+                    .unwrap();
+                }
+                conn.pragma_update(None, "application_id", APPLICATION_ID)
+                    .unwrap();
+                conn.pragma_update(None, "user_version", version).unwrap();
+                if fail {
+                    conn.execute_batch("CREATE TABLE codebase_files(unexpected TEXT)")
+                        .unwrap();
+                }
+                drop(conn);
+
+                if fail {
+                    assert!(MemoryStore::open(&db).is_err());
+                    let conn = Connection::open(&db).unwrap();
+                    assert_eq!(
+                        conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                            .unwrap(),
+                        version
+                    );
+                    assert_eq!(
+                        conn.query_row(
+                            "SELECT COUNT(*) FROM sqlite_master WHERE name='codebase_state'",
+                            [],
+                            |r| r.get::<_, i64>(0)
+                        )
+                        .unwrap(),
+                        0
+                    );
+                    let columns = conn.query_row(
+                        "SELECT COUNT(*) FROM pragma_table_info('memories') WHERE name IN ('branch','archived')",
+                        [],
+                        |r| r.get::<_, i64>(0),
+                    ).unwrap();
+                    assert_eq!(columns, if version == 5 { 2 } else { 0 });
+                } else {
+                    let store = MemoryStore::open(&db).unwrap();
+                    let old = store.get(&scope, &ids[0]).unwrap().unwrap();
+                    assert_eq!(old.id, ids[0]);
+                    assert_eq!(old.revision, 1);
+                    assert_eq!(old.files, vec!["src/legacy.rs"]);
+                    assert_eq!(old.concepts, vec!["storage"]);
+                    assert_eq!(
+                        old.source.unwrap().evidence.as_deref(),
+                        Some("approved before upgrade")
+                    );
+                    let dependent = store.get(&scope, &ids[1]).unwrap().unwrap();
+                    assert_eq!(dependent.relations[0].memory_id, ids[0]);
+                    assert_eq!(
+                        store.search(&scope, "SQLite", 5).unwrap().len(),
+                        if version == 5 { 2 } else { 3 }
+                    );
+                    assert_eq!(store.status(&scope).unwrap().schema_version, 6);
+                    drop(store);
+                    // A second open must not repeat either migration.
+                    assert!(MemoryStore::open(&db).is_ok());
+                }
+                let conn = Connection::open(&db).unwrap();
+                assert_eq!(
+                    conn.query_row("SELECT COUNT(*) FROM memories", [], |r| r.get::<_, i64>(0))
+                        .unwrap(),
+                    3
+                );
+                assert_eq!(
+                    conn.query_row("SELECT COUNT(*) FROM graph_relations", [], |r| r
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    1
+                );
+                if version == 5 {
+                    assert_eq!(
+                        conn.query_row("SELECT branch FROM memories WHERE id=?", [&ids[2]], |r| {
+                            r.get::<_, String>(0)
+                        })
+                        .unwrap(),
+                        "feature/legacy"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn genuine_v090_fixture_preserves_user_tables_when_migrated_to_six() {
+        fn snapshot(conn: &Connection) -> Vec<(&'static str, Vec<Vec<rusqlite::types::Value>>)> {
+            [
+                "memories",
+                "memory_sources",
+                "graph_entities",
+                "graph_memberships",
+                "graph_relations",
+                "memory_branches",
+                "memory_fts",
+            ]
+            .into_iter()
+            .map(|table| {
+                let mut query = conn
+                    .prepare(&format!("SELECT * FROM {table} ORDER BY 1,2,3"))
+                    .unwrap();
+                let columns = query.column_count();
+                let rows = query
+                    .query_map([], |row| {
+                        (0..columns)
+                            .map(|column| row.get(column))
+                            .collect::<rusqlite::Result<Vec<rusqlite::types::Value>>>()
+                    })
+                    .unwrap()
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                    .unwrap();
+                (table, rows)
+            })
+            .collect()
+        }
+
+        let temp = tempfile::tempdir().unwrap();
+        let db = temp.path().join("from-0.9.0.sqlite3");
+        std::fs::write(
+            &db,
+            include_bytes!("../../tests/fixtures/memory-v5.sqlite3"),
+        )
+        .unwrap();
+        let conn = Connection::open(&db).unwrap();
+        assert_eq!(
+            conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            5
+        );
+        assert_eq!(
+            conn.query_row("SELECT COUNT(*) FROM memories", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            2
+        );
+        assert_eq!(
+            conn.query_row(
+                "SELECT COUNT(*) FROM memories WHERE branch IS NULL",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            1
+        );
+        assert_eq!(
+            conn.query_row(
+                "SELECT COUNT(*) FROM memories WHERE branch='fixture/legacy'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            1
+        );
+        assert_eq!(
+            conn.query_row(
+                "SELECT COUNT(*) FROM memory_fts WHERE memory_fts MATCH 'SQLite'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            2
+        );
+        let before = snapshot(&conn);
+        assert_eq!(before[4].1.len(), 1);
+        drop(conn);
+        drop(MemoryStore::open(&db).unwrap());
+        let conn = Connection::open(&db).unwrap();
+        assert_eq!(
+            conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            6
+        );
+        assert_eq!(snapshot(&conn), before);
+        assert_eq!(
+            conn.query_row(
+                "SELECT COUNT(*) FROM memory_fts WHERE memory_fts MATCH 'SQLite'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            2
+        );
+        assert_eq!(
+            conn.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+            0
+        );
     }
 }

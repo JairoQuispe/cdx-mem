@@ -22,7 +22,7 @@ from memory_protocol import (DEFAULT_BINARY, ROOT, McpClient, decode_result,
                              initialize_project, memory_record, require)
 
 PUBLIC = {"memory_save", "memory_search", "memory_timeline", "memory_get",
-          "memory_update", "memory_forget", "memory_status", "memory_related", "memory_branches"}
+          "memory_update", "memory_forget", "memory_status", "memory_related", "memory_branches", "memory_code"}
 INTERNAL = {"capture_event", "hook_event"}
 
 
@@ -232,7 +232,7 @@ def protocol(binary, base):
         expect_error(connection, "memory_get", {"id": old["id"]})
         require(records(connection.call("memory_search", {"query": "Update race"})) == [], "Forgotten update resurfaced")
     return {"passed": True, "public_tools": sorted(PUBLIC), "concurrent_writer_ids": simultaneous,
-            "checks": ["initialization_state", "nine_public_tools", "hidden_capture", "typed_errors", "normalized_file_filter",
+            "checks": ["initialization_state", "ten_public_tools", "hidden_capture", "typed_errors", "normalized_file_filter",
                        "unix_second_bounds", "bounded_index", "anchor_timeline", "atomic_ordered_batch_get", "cross_project_denial",
                        "cursor_scope_and_filter_binding", "cursor_insertion_fence", "updates_and_forget_visible", "concurrent_idempotency", "reopen",
                        "same_connection_host_scope_switch", "invalid_metadata_and_argument_denial", "atomic_foreign_id_rejection",
@@ -261,7 +261,7 @@ class ProgressiveTrial(SessionTrial):
                     exposed.update(child["name"] for child in tool.get("tools", []))
                 elif tool.get("type") == "function" and tool.get("name", "").split("__")[-1] in PUBLIC:
                     exposed.add(tool["name"].split("__")[-1])
-            require(exposed == PUBLIC, "Actual provider catalog does not expose exactly nine public memory tools")
+            require(exposed == PUBLIC, "Actual provider catalog does not expose exactly ten public memory tools")
             if self.name != "writer":
                 require(not any(marker in json.dumps(request) for marker in self.private_markers), "Fresh reader contains the expected detail before retrieval")
         output = None
@@ -305,6 +305,52 @@ class ProgressiveTrial(SessionTrial):
         return self.message(details[0]["text"])
 
 
+class CodeContextTrial(SessionTrial):
+    def __init__(self, name, checkpoint, artifacts, expected=None):
+        super().__init__(name, checkpoint, "", artifacts)
+        self.expected = expected
+
+    def item(self, request):
+        self.requests.append(request)
+        number = len(self.requests)
+        if number == 1:
+            tools = request.get("tools", [])
+            context_absent(tools)
+            require(not any(name in json.dumps(tools) for name in INTERNAL), "A code reader saw an internal receiver")
+            (self.artifacts / f"tools-{self.name}.json").write_text(json.dumps(tools, ensure_ascii=False, indent=2), encoding="utf-8")
+            if self.name == "code-writer":
+                return self.call(request, "memory_save", self.decision, number)
+            require("src/queue.rs" not in json.dumps(request), "The code reader already knew the target path")
+            return self.call(request, "memory_code", {"action": "context", "query": "¿Dónde se priorizan los pendientes al abrir un chat?"}, number)
+        require(number == 2, "Code context required an unexpected provider request")
+        outputs = [row["output"] for row in request.get("input", []) if row.get("type") == "function_call_output"
+                   and row.get("call_id") == f"memory_{self.name}_1"]
+        require(len(outputs) == 1, "The actual code result did not reach the next provider request")
+        output = outputs[0]
+        self.delivered.append(output)
+        (self.artifacts / f"delivered-{self.name}-1.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+        if self.name == "code-writer":
+            self.saved_record = find_record(output)
+            require(self.saved_record["files"] == ["src/queue.rs"], "The checkpoint lost its file association")
+            return self.message("CHECKPOINT_GUARDADO")
+        self.code_result = next((value for value in json_values(output) if isinstance(value, dict)
+                                and isinstance(value.get("results"), list) and "analyzed_files" in value), None)
+        require(self.code_result is not None and self.code_result["state"] == "ready" and
+                self.code_result["analyzed_files"] == 0 and len(self.code_result["results"]) <= 10,
+                "Code context did not return a bounded persisted result")
+        rows = self.code_result["results"]
+        if self.name == "code-empty":
+            require(rows == [], "A Spanish task with no supporting identifiers or memory should abstain")
+            return self.message("SIN_CONTEXTO")
+        require(rows and rows[0]["path"] == "src/queue.rs", "The checkpoint did not bridge the Spanish task to code")
+        require(all(row["start_line"] >= 1 and row["end_line"] >= row["start_line"] for row in rows),
+                "Code context omitted the ranges needed to read source bodies")
+        refs = rows[0].get("memory_refs", [])
+        require(any(ref["id"] == self.expected["id"] and ref["revision"] == self.expected["revision"] for ref in refs),
+                "The code explanation omitted the current checkpoint reference")
+        return self.message(rows[0]["path"])
+
+
 def mock_sessions(binary, base):
     base.mkdir()
     project, other = base / "project", base / "other-project"
@@ -346,13 +392,49 @@ def mock_sessions(binary, base):
             require(sessions["reader"]["final"] == seeds[0]["text"], "Final answer was not derived from the exact retrieved decision")
             require(trials["reader"].saved_record["source"]["session_id"] == sessions["writer"]["thread_id"], "Provenance differs from the actual writer thread")
             require(len(trials["reader"].requests) == 4, "Progressive reader did not execute exactly search, timeline, get")
+            source = project / "src"
+            source.mkdir()
+            (source / "lib.rs").write_text("mod queue; mod presentation;\n", encoding="utf-8")
+            (source / "queue.rs").write_text("pub fn resume_inbox() {}\n", encoding="utf-8")
+            (source / "presentation.rs").write_text("pub fn render_inbox() { crate::queue::resume_inbox(); }\n", encoding="utf-8")
+            env["CDX_MEM_DB"] = str(base / "code.sqlite3")
+            indexed = json.loads(run([binary, "--project", project, "code", "index"], env, project))
+            checkpoint = {"kind": "decision", "title": "Prioridad de pendientes al abrir un chat",
+                          "text": "Decidimos priorizar los pendientes al abrir un chat mediante la cola de inicio.",
+                          "files": ["src/queue.rs"], "idempotency_key": "code-checkpoint"}
+            for name in ("code-empty", "code-writer", "code-reader"):
+                prompt = ("Guarda este checkpoint explícito: " + json.dumps(checkpoint, ensure_ascii=False)
+                          if name == "code-writer" else "¿Dónde se priorizan los pendientes al abrir un chat?")
+                args = [str(cli), "exec", "--ephemeral", "--json", "--sandbox", "read-only", "--disable", "hooks",
+                        "--disable", "code_mode", "--cd", str(project), "-c", disabled_context_override()]
+                expected = trials["code-writer"].saved_record if name == "code-reader" else None
+                trials[name] = server.trial = CodeContextTrial(name, checkpoint, base, expected)
+                try:
+                    session = run_session(args, prompt, env, project, 90)
+                except Exception:
+                    if trials[name].failure:
+                        raise trials[name].failure
+                    raise
+                assert_no_other_tools(session, {"memory_save"} if name == "code-writer" else {"memory_code"})
+                save_session_evidence(base, name, session)
+                sessions[name] = session
+            require(len({session["thread_id"] for session in sessions.values()}) == 7, "A code conversation reused another thread")
+            require(trials["code-writer"].saved_record["source"]["session_id"] == sessions["code-writer"]["thread_id"],
+                    "The code checkpoint did not originate in the real writer thread")
+            after = json.loads(run([binary, "--project", project, "code", "status"], env, project))
+            require(after["generation"] == indexed["generation"], "A code read or checkpoint unexpectedly rebuilt the snapshot")
+            cli_context = json.loads(run([binary, "--project", project, "code", "context", "¿Dónde se priorizan los pendientes al abrir un chat?"], env, project))
+            require([row["path"] for row in cli_context["results"]] ==
+                    [row["path"] for row in trials["code-reader"].code_result["results"]], "CLI and real Codex received differently ordered code paths")
         finally:
             server.shutdown()
     return {"passed": True, "provider": "scripted_local_responses_no_model", "codex_version": cli_version, "installed_root": str(installed),
             "thread_ids": {name: row["thread_id"] for name, row in sessions.items()}, "selected_ids": trials["reader"].selected_ids,
             "checks": ["installed_package_unmodified", "new_reader_thread", "no_answer_in_reader_prompt", "actual_search_timeline_get_outputs",
                        "index_before_detail", "only_selected_details", "exact_final_from_mcp", "real_writer_provenance", "empty_and_other_project_controls",
-                       "nine_public_tools_in_real_request", "hidden_capture_not_in_real_request", "no_quota"]}
+                       "ten_public_tools_in_real_request", "hidden_capture_not_in_real_request", "fresh_code_threads",
+                       "spanish_code_abstention_without_checkpoint", "checkpoint_bridges_code_task", "actual_memory_code_output",
+                       "code_file_ranges", "current_memory_refs", "code_checkpoint_writer_provenance", "code_cli_mcp_parity", "no_code_reindex_on_read", "no_quota"]}
 
 
 def main():

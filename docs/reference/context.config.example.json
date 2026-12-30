@@ -1,6 +1,9 @@
 {
   "capture": { "enabled": true, "exclude_paths": [] },
   "observer": { "enabled": false },
+  "codebase": {
+    "enabled": true
+  },
   "context": {
     "enabled": true,
     "max_tokens": 1200,

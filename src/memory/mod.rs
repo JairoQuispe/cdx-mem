@@ -4,6 +4,10 @@ pub mod branches;
 pub mod capture_model;
 pub mod capture_runtime;
 pub mod capture_store;
+pub mod codebase;
+mod codebase_context;
+mod codebase_graph;
+mod codebase_rust;
 pub mod context;
 pub mod events;
 pub mod lifecycle;
@@ -17,6 +21,9 @@ pub mod retrieval;
 pub mod scope;
 pub mod store;
 pub mod worker;
+#[cfg(windows)]
+pub(crate) mod worker_host;
+mod worker_ipc;
 
 pub use model::SaveInput;
 pub use scope::Scope;

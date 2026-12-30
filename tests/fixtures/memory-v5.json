@@ -1,0 +1,17 @@
+{
+  "producer": "cdx-mem 0.9.0",
+  "binary_sha256": "5dc9a0b3b03ef3742151b14fe098eee79081f69c22493aa6d6b3d57054e24ac2",
+  "source_commit": "fe1148bbde580325e35d1c29aafd06bc56f037a4246aa0857b9418cdeaf964bf",
+  "fixture": "memory-v5.sqlite3",
+  "fixture_sha256": "45dc5d400af08d1524d89fc34b6259e0a499d11cdbbfae52807be0e5e82246e2",
+  "schema": 5,
+  "memories": 2,
+  "graph_relations": 1,
+  "scopes": [
+    "project",
+    "fixture/legacy"
+  ],
+  "synthetic_only": true,
+  "producer_script": "scripts/benchmarks/create-memory-v5-fixture.py",
+  "normalization": "No database rows or identifiers modified after export"
+}

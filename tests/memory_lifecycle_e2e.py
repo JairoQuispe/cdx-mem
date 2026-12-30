@@ -4,6 +4,7 @@ Legacy tests briefly keep a genuine 0.5 memory server alive. Run this suite alon
 because the migration guard deliberately refuses unattributed legacy processes.
 """
 import argparse
+from contextlib import closing
 import ctypes
 from ctypes import wintypes
 from hashlib import sha256
@@ -30,7 +31,7 @@ PRIOR_MODERN_PACKAGE = ROOT / "target/memory-checkpoint/903335d2e0/original-pack
 PRIOR_MODERN_VERSION = "0.7.0"
 PRIOR_MODERN_SHA256 = "5c5736b4cf1de9c47abda8566b54079b4e582ade9a42a5fda5785e4153ffbe69"
 PACKAGE = ROOT / "plugins/cdx-mem"
-CURRENT_VERSION = "0.9.0"
+CURRENT_VERSION = "0.10.0"
 MANAGER = ROOT / "manage-memory.ps1"
 MARKETPLACE = "memory-lifecycle-fixture"
 SELECTOR = "cdx-mem@" + MARKETPLACE
@@ -79,10 +80,10 @@ def hook_input(template, event):
 
 
 class Fixture:
-    def __init__(self, base, binary, codex_exe):
+    def __init__(self, base, binary, codex_exe, *, mock_port=1):
         self.base, self.binary = base, binary
         self.codex_exe = codex_exe
-        self.env = safe_mock_environment(base, 1)
+        self.env = safe_mock_environment(base, mock_port)
         self.home = Path(self.env["CODEX_HOME"])
         self.db = self.home / "memory/cdx-mem/memory.sqlite3"
         self.env["CDX_MEM_DB"] = str(self.db)
@@ -163,7 +164,7 @@ class Fixture:
         return client.call_result(name, arguments, metadata=metadata(project or self.project, session))
 
     def rows(self, *ids):
-        with sqlite3.connect("file:" + self.db.as_posix() + "?mode=ro", uri=True) as connection:
+        with closing(sqlite3.connect("file:" + self.db.as_posix() + "?mode=ro", uri=True)) as connection:
             return connection.execute("SELECT id,project_id,title,text FROM memories WHERE id IN (" + ",".join("?" for _ in ids) + ") ORDER BY id", ids).fetchall()
 
     def cleanup(self):
@@ -196,7 +197,10 @@ class Fixture:
     def hook(self, session, kind="SessionStart", **fields):
         event = {"hook_event_name": kind, "session_id": session, "cwd": str(self.project), **fields}
         package = self.active_package
-        hook = json.loads((package / "hooks/hooks.json").read_bytes())["hooks"][kind][0]["hooks"][0]
+        groups = json.loads((package / "hooks/hooks.json").read_bytes())["hooks"][kind]
+        require(len(groups) == 1 and len(groups[0]["hooks"]) == 1,
+                "Installed hook must have exactly one reviewed handler")
+        hook = groups[0]["hooks"][0]
         require((package / "bin/cdx-mem.cjs").read_bytes() == (PACKAGE / "bin/cdx-mem.cjs").read_bytes(), "Installed hook bootstrap changed")
         if hook["type"] == "mcp_tool":
             common = {"transcript_path": None, "model": "lifecycle-fixture", "permission_mode": "default"}
@@ -220,6 +224,7 @@ def hook_dispatch_self_check():
     from tempfile import TemporaryDirectory
     from types import SimpleNamespace
     from unittest.mock import MagicMock, Mock, patch
+    from memory_capture_e2e import HOOK_COMMAND, MCP_EVENTS, review_product_hooks
 
     def rejected(action):
         try:
@@ -238,6 +243,12 @@ def hook_dispatch_self_check():
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes((PACKAGE / relative).read_bytes())
         hooks = json.loads((installed / "hooks/hooks.json").read_bytes())
+        review_product_hooks(hooks["hooks"])
+        for kind in MCP_EVENTS:
+            duplicate = json.loads(json.dumps(hooks["hooks"]))
+            duplicate[kind][0]["hooks"].append({"type": "command", "commandWindows": HOOK_COMMAND + "-bootstrap",
+                                                  "async": True, "timeout": 2, "additionalContextLimit": 0})
+            rejected(lambda: review_product_hooks(duplicate))
         servers = json.loads((installed / ".mcp.json").read_bytes())
         servers["mcpServers"]["fixture_chosen"] = {"command": "not-executed-mcp", "args": ["chosen"],
                                                    "env": {"CHOSEN_SERVER": "yes"}}
@@ -253,8 +264,8 @@ def hook_dispatch_self_check():
         fixture.active_package, fixture.binary, fixture.db = installed, base / "unused.exe", base / "unused.sqlite3"
         fixture.project, fixture.env, fixture.clients = base / "project", {"FIXTURE_ONLY": "yes"}, []
         fixture.project.mkdir()
-        fixture.process = Mock(side_effect=AssertionError("MCP hook used command fallback"))
         opened, expected = [], {"continue": True}
+        fixture.process = Mock(side_effect=AssertionError("MCP probe used command fallback"))
 
         def make_client(*args, **kwargs):
             client = MagicMock()
@@ -268,18 +279,19 @@ def hook_dispatch_self_check():
             return client
 
         with patch(__name__ + ".McpClient", side_effect=make_client):
-            require(fixture.hook("stale-root") == expected, "Text-only MCP hook response was not decoded")
-            start = opened[-1][1].call_result.call_args
-            require(start.args[0] == hooks["hooks"]["SessionStart"][0]["hooks"][0]["tool"]
-                    and start.args[1]["event"]["source"] == "startup"
-                    and start.kwargs["metadata"] == metadata(fixture.project, "stale-root"), "Startup dispatch scope changed")
-            require(fixture.hook("stale-root", "UserPromptSubmit", turn_id="stale-turn", prompt="limón 🧪") == expected,
-                    "Prompt hook response changed")
-            prompt = opened[-1][1].call_result.call_args
-            require(prompt.args[1]["event"]["prompt"] == "limón 🧪"
-                    and prompt.args[1]["event"]["turn_id"] == "stale-turn"
-                    and prompt.kwargs["metadata"]["threadId"] == "stale-root", "Stale actor/turn was replaced")
-            fixture.hook("parent-root", "FixtureProbe", agent_id="child-actor", tool_input={"count": 3}, stop_hook_active=False)
+            for kind, fields in (("SessionStart", {"source": "startup"}),
+                                 ("UserPromptSubmit", {"turn_id": "stale-turn", "prompt": "limón 🧪"})):
+                require(fixture.hook("stale-root", kind, **fields) == expected, "Installed MCP hook response changed")
+                options, client = opened[-1]
+                spec = servers["mcpServers"]["cdx_mem"]
+                event = {"hook_event_name": kind, "session_id": "stale-root", "cwd": str(fixture.project),
+                         "model": "lifecycle-fixture", "transcript_path": None, "permission_mode": "default", **fields}
+                call = client.call_result.call_args
+                require(options["command"] == [spec["command"], *spec["args"]] and options["cwd"] == installed
+                        and call.args == ("hook_event", {"event": event})
+                        and call.kwargs["metadata"] == metadata(fixture.project, "stale-root"), "MCP scope/input changed")
+            require(fixture.hook("parent-root", "FixtureProbe", agent_id="child-actor", tool_input={"count": 3},
+                                 stop_hook_active=False) == expected, "Text-only MCP probe response was not decoded")
             options, client = opened[-1]
             require(options["command"] == ["not-executed-mcp", "chosen"] and options["env"]["CHOSEN_SERVER"] == "yes"
                     and options["cwd"] == installed and client.call_result.call_args.args ==
@@ -302,7 +314,8 @@ def hook_dispatch_self_check():
                     and event == {"hook_event_name": "SessionEnd", "session_id": "command-root",
                                   "cwd": str(fixture.project), "reason": "other"}
                     and command.kwargs["env"]["PLUGIN_ROOT"] == str(installed), "Command payload/flags changed")
-    return {"passed": True, "checks": 5, "native_subprocesses": 0, "real_model_inferences": 0}
+    return {"passed": True, "checks": 7, "reviewed_product_handlers": 9, "primary_mcp_hooks": 4,
+            "command_hooks": 5, "native_subprocesses": 0, "real_model_inferences": 0}
 
 
 class ProcessIdentity:
@@ -435,7 +448,7 @@ def launcher_bytes(fixture, installed, memories):
     memories["unicode"] = memory
 
 
-def modern_refresh(fixture, installed, memories):
+def modern_refresh_case(fixture, seed_memories):
     meta = json.loads((PRIOR_MODERN_PACKAGE / "bin/runtime.json").read_bytes())
     prior_payload = PRIOR_MODERN_PACKAGE / "bin/runtime" / (meta["version"] + "-" + meta["sha256"][:16]) / "codex-memory.exe"
     binding = (PRIOR_MODERN_PACKAGE / "bin/codex-memory.ps1").read_text(encoding="utf-8")
@@ -449,11 +462,20 @@ def modern_refresh(fixture, installed, memories):
     require(final_digest != PRIOR_MODERN_SHA256, "Modern update control uses an identical runtime")
     print("Modern prior-runtime exclusive window: install genuine prior package and open its MCP/worker", flush=True)
     set_package(fixture, source=PRIOR_MODERN_PACKAGE)
-    prior_install = fixture.manage("Update")
+    prior_install = fixture.manage("Install")
     installed = fixture.installed(prior_install)
     prior_runtime = Path(prior_install["runtimePath"]).resolve()
     require(sha256(prior_runtime.read_bytes()).hexdigest() == PRIOR_MODERN_SHA256, "Prior runtime deployment changed image")
     fixture.binary = prior_runtime
+    memories = {}
+    for key, memory in seed_memories.items():
+        project = fixture.projects["beta" if key == "beta" else "alpha"]
+        body = {"kind": memory["kind"], "title": memory["title"], "text": memory["text"],
+                "source": {"session_id": "modern-prior-" + key}, "idempotency_key": "modern-prior-" + key}
+        memories[key] = fixture.cli("save", project=project, data=body)["memory"]
+    with closing(sqlite3.connect("file:" + fixture.db.as_posix() + "?mode=ro", uri=True)) as connection:
+        prior_schema = connection.execute("PRAGMA user_version").fetchone()[0]
+    require(prior_schema == 4, "Prior data was not created by the genuine schema4 runtime")
     client = fixture.open_mcp(installed)
     decode_result(fixture.call(client, "memory_get", {"id": memories["alpha"]["id"]}))
     worker = fixture.worker("start")
@@ -487,14 +509,51 @@ def modern_refresh(fixture, installed, memories):
         fresh = fixture.open_mcp(installed)
         require(decode_result(fixture.call(fresh, "memory_get", {"id": memories["alpha"]["id"]}))["memory"]["text"] == memories["alpha"]["text"], "Fresh MCP could not read preserved data")
         fixture.close_mcp(fresh)
+        with closing(sqlite3.connect("file:" + fixture.db.as_posix() + "?mode=ro", uri=True)) as connection:
+            next_schema = connection.execute("PRAGMA user_version").fetchone()[0]
+        require(next_schema == 6, "Current runtime did not migrate the prior schema4 fixture to schema6")
         fixture.write("modern-refresh", {"passed": True, "prior_worker": owner.record, "prior_worker_exited": True,
                       "live_prior_update_refused": True, "old_client_closed_before_update": True, "update": updated,
                       "prior_runtime_sha256": PRIOR_MODERN_SHA256, "next_runtime_sha256": final_digest,
                       "prior_runtime": str(prior_runtime), "next_runtime": str(next_runtime), "replacement_worker": successor_record,
-                      "distinct_real_images": True, "prior_version": PRIOR_MODERN_VERSION, "next_version": CURRENT_VERSION})
+                      "distinct_real_images": True, "prior_version": PRIOR_MODERN_VERSION, "next_version": CURRENT_VERSION,
+                      "prior_schema": prior_schema, "next_schema": next_schema, "prior_runtime_created_data": True})
         return installed
     finally:
         owner.close()
+
+
+def modern_refresh(fixture, installed, memories):
+    # The genuine prior executable creates its own database; never reopen schema6 with0.7.
+    before = {"rows": fixture.rows(*[item["id"] for item in memories.values()]),
+              "config": (fixture.home / "config.toml").read_bytes(), "cache": tree_hash(installed),
+              "binary": fixture.binary, "old_runtime": fixture.old_runtime, "active_package": fixture.active_package,
+              "memories": json.dumps(memories, ensure_ascii=False, sort_keys=True)}
+    base = fixture.base / "modern-prior-profile"
+    base.mkdir()
+    prior = Fixture(base, fixture.binary, fixture.codex_exe)
+    error = None
+    try:
+        modern_refresh_case(prior, memories)
+    except BaseException as caught:
+        error = caught
+    finally:
+        cleanup_errors = prior.cleanup()
+        main_unchanged = (fixture.rows(*[item["id"] for item in memories.values()]) == before["rows"] and
+            (fixture.home / "config.toml").read_bytes() == before["config"] and tree_hash(installed) == before["cache"] and
+            (fixture.binary, fixture.old_runtime, fixture.active_package) ==
+                (before["binary"], before["old_runtime"], before["active_package"]) and
+            json.dumps(memories, ensure_ascii=False, sort_keys=True) == before["memories"])
+        report_path = prior.base / "modern-refresh.json"
+        report = json.loads(report_path.read_bytes()) if report_path.exists() else {"passed": False}
+        report.update(profile=str(prior.home), database=str(prior.db), cleanup_passed=not cleanup_errors,
+                      cleanup_errors=cleanup_errors, main_profile_unchanged=main_unchanged)
+        report["passed"] = report["passed"] and not cleanup_errors and main_unchanged
+        fixture.write("modern-refresh", report)
+    if error is not None:
+        raise error
+    require(report["passed"], "Isolated prior-runtime refresh or cleanup failed")
+    return installed
 
 
 def disabled_update(fixture, memories):
@@ -781,7 +840,7 @@ def native_remove_idle(fixture, installed):
 
 
 def project_counts(fixture, project_id):
-    with sqlite3.connect("file:" + fixture.db.as_posix() + "?mode=ro", uri=True) as connection:
+    with closing(sqlite3.connect("file:" + fixture.db.as_posix() + "?mode=ro", uri=True)) as connection:
         tables = [row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         counts = {}
         for table in tables:
@@ -895,10 +954,17 @@ def main():
     parser.add_argument("--binary", type=Path, default=DEFAULT_BINARY)
     parser.add_argument("--codex-exe", type=Path, default=codex_path(), help="Explicit native backend; never changes PATH or global configuration")
     parser.add_argument("--artifacts", type=Path, required=True)
+    parser.add_argument("--upgrade-package", type=Path, help="Run the 0.9 to current Codebase Intelligence acceptance instead of historical lifecycle controls")
     args = parser.parse_args()
     args.artifacts.mkdir(parents=True, exist_ok=False)
-    report = verify(args.binary.resolve(strict=True), args.artifacts.resolve(), args.codex_exe.resolve(strict=True))
+    if args.upgrade_package:
+        from memory_codebase_upgrade import verify_upgrade
+        report = verify_upgrade(args.binary.resolve(strict=True), args.artifacts.resolve(),
+                                args.codex_exe.resolve(strict=True), args.upgrade_package.resolve(strict=True))
+    else:
+        report = verify(args.binary.resolve(strict=True), args.artifacts.resolve(), args.codex_exe.resolve(strict=True))
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    require(report["passed"], "Lifecycle acceptance is incomplete; inspect result.json")
 
 
 if __name__ == "__main__":

@@ -576,6 +576,7 @@ struct ActiveInference {
     claim: ClaimedObservation,
     cancel: Arc<AtomicBool>,
     rx: mpsc::Receiver<ProviderOutcome>,
+    outcome: Option<ProviderOutcome>,
     join: Option<thread::JoinHandle<()>>,
 }
 impl Drop for ActiveInference {
@@ -588,6 +589,7 @@ impl Drop for ActiveInference {
 }
 pub struct ObserverRuntime {
     db: PathBuf,
+    store: Option<ObserverStore>,
     active: Option<ActiveInference>,
     last_scan: Option<Instant>,
 }
@@ -595,6 +597,7 @@ impl ObserverRuntime {
     pub fn new(db: &Path) -> Self {
         Self {
             db: db.to_owned(),
+            store: None,
             active: None,
             last_scan: None,
         }
@@ -603,38 +606,40 @@ impl ObserverRuntime {
         self.active.is_some()
     }
     pub fn tick(&mut self) -> Result<bool> {
+        if self.store.is_none() {
+            self.store = Some(ObserverStore::open_for_hook(&self.db)?);
+        }
+        let store = self.store.as_mut().expect("observer store");
         let mut activity = false;
-        if let Some(active) = &self.active {
+        if let Some(active) = &mut self.active {
             let policy = load_policy(&active.scope).unwrap_or_default();
             if !policy.enabled {
                 active.cancel.store(true, Ordering::Release);
-                ObserverStore::open(&self.db)?.configure(
-                    &active.scope,
-                    false,
-                    now_ms(),
-                    &policy.limits,
-                )?;
+                store.configure(&active.scope, false, now_ms(), &policy.limits)?;
             }
-            match active.rx.try_recv() {
-                Ok(outcome) => {
-                    let active = self.active.take().expect("active inference");
-                    finish(&self.db, &active.scope, &active.claim, outcome)?;
-                    drop(active);
-                    activity = true;
+            if active.outcome.is_none() {
+                match active.rx.try_recv() {
+                    Ok(outcome) => active.outcome = Some(outcome),
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        store.fail(
+                            &active.scope,
+                            &active.claim.id,
+                            &active.claim.claim_token,
+                            ObserverFailure::Unknown,
+                            &Default::default(),
+                        )?;
+                        self.active.take();
+                        activity = true;
+                    }
+                    Err(mpsc::TryRecvError::Empty) => {}
                 }
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    let active = self.active.take().expect("active inference");
-                    ObserverStore::open(&self.db)?.fail(
-                        &active.scope,
-                        &active.claim.id,
-                        &active.claim.claim_token,
-                        ObserverFailure::Unknown,
-                        &Default::default(),
-                    )?;
-                    drop(active);
-                    activity = true;
-                }
-                Err(mpsc::TryRecvError::Empty) => {}
+            }
+            if let Some(active) = &self.active
+                && let Some(outcome) = &active.outcome
+            {
+                finish(store, &active.scope, &active.claim, outcome)?;
+                self.active.take();
+                activity = true;
             }
         }
         if self.active.is_some()
@@ -645,7 +650,6 @@ impl ObserverRuntime {
             return Ok(activity);
         }
         self.last_scan = Some(Instant::now());
-        let mut store = ObserverStore::open(&self.db)?;
         store.recover_global_expired()?;
         for (id, root) in store.configured_projects()? {
             let Ok(scope) = Scope::resolve(&root) else {
@@ -745,25 +749,25 @@ fn start(
         claim,
         cancel,
         rx,
+        outcome: None,
         join: Some(join),
     })
 }
 fn finish(
-    db: &Path,
+    store: &mut ObserverStore,
     scope: &Scope,
     claim: &ClaimedObservation,
-    outcome: ProviderOutcome,
+    outcome: &ProviderOutcome,
 ) -> Result<()> {
-    let mut store = ObserverStore::open(db)?;
     let policy = load_policy(scope).unwrap_or_default();
     if !policy.enabled {
         store.configure(scope, false, now_ms(), &policy.limits)?;
     }
-    let usage = outcome.usage.unwrap_or_default();
+    let usage = outcome.usage.clone().unwrap_or_default();
     let failure = match outcome.category {
         ProviderCategory::Completed => {
-            if let Some(output) = outcome.output {
-                if let Err(reason) = validate_output(claim, &output) {
+            if let Some(output) = &outcome.output {
+                if let Err(reason) = validate_output(claim, output) {
                     Some(reason)
                 } else {
                     // Stale evidence, forget, disable or expiry can invalidate an
@@ -772,12 +776,12 @@ fn finish(
                         scope,
                         &claim.id,
                         &claim.claim_token,
-                        &output,
+                        output,
                         &usage,
                     ) {
                         Ok(_) => Ok(()),
                         Err(MemoryError::Conflict | MemoryError::NotFound) => {
-                            discarded(&mut store, scope, claim, &usage)
+                            discarded(store, scope, claim, &usage)
                         }
                         Err(MemoryError::InvalidInput(_)) => store.fail(
                             scope,
@@ -809,7 +813,7 @@ fn finish(
     ) {
         Ok(()) => Ok(()),
         Err(MemoryError::Conflict | MemoryError::NotFound) => {
-            discarded(&mut store, scope, claim, &usage)
+            discarded(store, scope, claim, &usage)
         }
         Err(e) => Err(e),
     }
@@ -837,7 +841,7 @@ pub fn run_once(db: &Path, scope: &Scope) -> Result<()> {
     if let Some(claim) = store.claim(scope, 120)? {
         let active = start(db, scope.clone(), claim, &policy)?;
         let result = active.rx.recv().map_err(|_| MemoryError::Storage)?;
-        finish(db, scope, &active.claim, result)?;
+        finish(&mut store, scope, &active.claim, &result)?;
     }
     Ok(())
 }

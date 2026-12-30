@@ -110,6 +110,12 @@
         },
         "observer": {
           "$ref": "#/$defs/ObserverPolicy"
+        },
+        "context": {
+          "$ref": "#/$defs/ContextPolicy"
+        },
+        "codebase": {
+          "$ref": "#/$defs/CodebasePolicy"
         }
       },
       "if": {
@@ -122,8 +128,22 @@
       },
       "else": {
         "if": {
-          "required": [
-            "observer"
+          "anyOf": [
+            {
+              "required": [
+                "observer"
+              ]
+            },
+            {
+              "required": [
+                "context"
+              ]
+            },
+            {
+              "required": [
+                "codebase"
+              ]
+            }
           ]
         },
         "then": {
@@ -131,6 +151,12 @@
           "properties": {
             "observer": {
               "$ref": "#/$defs/ObserverPolicy"
+            },
+            "context": {
+              "$ref": "#/$defs/ContextPolicy"
+            },
+            "codebase": {
+              "$ref": "#/$defs/CodebasePolicy"
             }
           }
         },
@@ -139,7 +165,7 @@
         }
       },
       "x-maxUtf8Bytes": 65536,
-      "description": "Project .codex/memory.json. Supports capture+observer, observer-only (default capture), and legacy direct capture-only settings. When capture is explicit the runtime preserves unrelated root metadata; an observer-only envelope permits no unrelated root keys. Design-only storage/retrieval/provider fields are not observer policy inputs."
+      "description": "Project .codex/memory.json. Supports capture, observer, context and codebase blocks, alone or combined, and legacy direct capture settings. An explicit capture block preserves unrelated root metadata; without capture only the three known envelope keys are accepted. Design-only storage/retrieval/provider fields are not observer policy inputs."
     },
     "EvidenceQuote": {
       "type": "object",
@@ -258,7 +284,10 @@
           "minItems": 1,
           "maxItems": 16,
           "uniqueItems": true,
-          "x-uniqueBy": ["event_id", "quote"],
+          "x-uniqueBy": [
+            "event_id",
+            "quote"
+          ],
           "items": {
             "$ref": "#/$defs/EvidenceQuote"
           }
@@ -307,6 +336,46 @@
       },
       "x-maxUtf8Bytes": 32768,
       "description": "Complete structured observer response, bounded to 32 KiB UTF-8. Empty memories is the valid result for trivial or unsupported material. A successful response does not bypass privacy, source validity, active-state or budget checks."
+    },
+    "ContextPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 2000,
+          "default": 1200
+        },
+        "max_index_tokens": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 500,
+          "default": 300
+        },
+        "max_memories": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 5
+        }
+      },
+      "description": "Automatic local context, independent of opt-in model observation. Approximate tokens use characters/3 and include the entire envelope; not provider usage or billing. Capture opt-out and observer identity also suppress delivery."
+    },
+    "CodebasePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "description": "Code indexing and automatic hints, enabled by default in Git repositories. False stops indexing and code deliveries. Capture, context and observer isolation also gate automatic work; non-Git projects are not indexed automatically."
     }
   }
 }

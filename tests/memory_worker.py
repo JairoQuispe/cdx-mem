@@ -5,6 +5,7 @@ the crash check kills a verified live worker and does not simulate a crash with 
 """
 
 import argparse
+from contextlib import closing
 import ctypes
 from ctypes import wintypes
 from hashlib import sha256
@@ -12,14 +13,13 @@ import json
 import os
 from pathlib import Path
 import math
-import shutil
 from statistics import median
 import sqlite3
 import subprocess
 import tempfile
 import time
 
-from memory_protocol import DEFAULT_BINARY, ROOT, McpClient, initialize_project, require
+from memory_protocol import DEFAULT_BINARY, ROOT, McpClient, decode_result, initialize_project, require
 from memory_e2e import safe_mock_environment
 
 
@@ -158,7 +158,7 @@ def verify(binary, base):
         require(len({batch["job_id"] for batch in batches}) == len(batches), "A recovered job produced duplicate batches")
         require(len(batches) == expected_jobs and sum(batch["job_id"] == claimed["job_id"] for batch in batches) == 1,
                 "The exact job claimed before the crash was lost or duplicated")
-        with sqlite3.connect(database) as connection:
+        with closing(sqlite3.connect(database)) as connection:
             attempts, state = connection.execute("SELECT attempts,state FROM capture_jobs WHERE id=?", (claimed["job_id"],)).fetchone()
         require(attempts >= 2 and state == "completed", "The interrupted lease was not reclaimed and completed")
         require(all(batch["state"] == "awaiting_provider" and batch["payload"]["context"]["captured_from"] == "visible_hooks"
@@ -183,7 +183,7 @@ def verify(binary, base):
         require(not stopped["enabled"] and not stopped["running"], "Manual stop did not persist")
 
         # Explicit time fixtures, not a claim that five minutes or 24 hours elapsed.
-        with sqlite3.connect(database) as connection:
+        with closing(sqlite3.connect(database)) as connection, connection:
             past = int(time.time() * 1000) - 1
             connection.execute("UPDATE capture_jobs SET expires_at_ms=?", (past,))
             connection.execute("UPDATE capture_batches SET expires_at_ms=?", (past,))
@@ -192,7 +192,7 @@ def verify(binary, base):
         call("worker", "start", env=idle_env)
 
         def retention_completed():
-            with sqlite3.connect(database) as connection:
+            with closing(sqlite3.connect(database)) as connection:
                 remaining = connection.execute("SELECT COUNT(*) FROM capture_events WHERE content_cleared=0").fetchone()[0]
                 job_payloads = connection.execute("SELECT COUNT(*) FROM capture_jobs WHERE payload!='{}' OR state!='expired'").fetchone()[0]
                 batch_payloads = connection.execute("SELECT COUNT(*) FROM capture_batches WHERE payload!='{}' OR state!='expired'").fetchone()[0]
@@ -205,7 +205,7 @@ def verify(binary, base):
         call("worker", "stop")
 
         lock_event = fixture_events(project, "locked-session", "LOCK")[1]
-        with sqlite3.connect(database, timeout=1) as connection:
+        with closing(sqlite3.connect(database, timeout=1)) as connection, connection:
             connection.execute("BEGIN IMMEDIATE")
             start = time.monotonic()
             require(call("hook", input_data=lock_event, timeout=5) == {}, "A storage lock changed hook behavior")
@@ -237,7 +237,8 @@ def verify(binary, base):
 
 
 def measure_hooks(binary, base):
-    """Component timings, not a claim about total Codex-session performance."""
+    """Internal MCP receiver diagnostics; excludes native dispatch and worker launch."""
+    from memory_capture_e2e import review_product_hooks
     project = base / "project"
     initialize_project(project)
     database = base / "memory.sqlite3"
@@ -249,9 +250,12 @@ def measure_hooks(binary, base):
     else:
         payload = package / "bin/cdx-mem.exe"
     require(sha256(binary.read_bytes()).digest() == sha256(payload.read_bytes()).digest(), "Stale benchmark package")
-    command = json.loads((package / "hooks/hooks.json").read_text())["hooks"]["SessionStart"][0]["hooks"][0]["commandWindows"]
-    powershell = shutil.which("pwsh")
-    require(powershell, "PowerShell is required for the Windows command hook benchmark")
+    configured = json.loads((package / "hooks/hooks.json").read_text())["hooks"]
+    review_product_hooks(configured)
+    hooks = [hook for entry in configured["SessionStart"] for hook in entry["hooks"]]
+    require(len(hooks) == 1 and hooks[0]["type"] == "mcp_tool" and
+            hooks[0]["server"] == "cdx_mem" and hooks[0]["tool"] == "hook_event",
+            "The package must retain its single reviewed MCP hook")
     env = {**safe_mock_environment(base, 1), "CDX_MEM_DB": str(database), "PLUGIN_ROOT": str(package),
            "CDX_MEM_CAPTURE": "1", "CDX_MEM_OBSERVER": "", "CDX_MEM_WORKER_BACKGROUND": ""}
     json_command(binary, database, project, "worker", "stop", env=env)
@@ -259,52 +263,43 @@ def measure_hooks(binary, base):
     for number in range(8):
         event = {"hook_event_name": "SessionStart", "session_id": f"latency-cold-{number}", "cwd": str(project), "source": "startup"}
         started = time.perf_counter()
-        completed = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", command],
-                                   input=json.dumps(event), cwd=project, env=env, capture_output=True,
-                                   text=True, encoding="utf-8", errors="replace", timeout=5)
-        cold.append((time.perf_counter() - started) * 1000)
-        require(completed.returncode == 0 and json.loads(completed.stdout) == {}, "Cold command hook failed")
+        with McpClient(binary, database, project, True, env=env) as client:
+            result = client.request("tools/call", {"name": "hook_event", "arguments": {"event": event},
+                                    "_meta": {"threadId": event["session_id"], "codex/sandbox-state": {"sandboxCwd": project.as_uri()}}})
+            elapsed = (time.perf_counter() - started) * 1000
+            require(decode_result(result) == {}, "Cold MCP hook failed")
+            require(elapsed <= 5000, "Cold MCP hook exceeded the existing five-second component budget")
+            cold.append(elapsed)
     warm = _measure_warm_mcp(binary, database, project, env)
     events = capture_value(json_command(binary, database, project, "capture", "events", "--limit", "100", env=env), "events")
     require(len(events) == len(cold) + len(warm), "A latency sample did not durably capture its event")
     summary = lambda values: {"samples": len(values), "p50_ms": round(median(values), 3),
                               "p95_ms": round(sorted(values)[math.ceil(len(values) * .95) - 1], 3), "values_ms": [round(x, 3) for x in values]}
     report = {"suite": "memory_hook_component_latency", "provider": "none", "passed": True,
-              "binary_sha256": sha256(binary.read_bytes()).hexdigest(), "powershell_executable": powershell,
-              "cold_powershell_command_windows": summary(cold), "warm_native_mcp_stdio": summary(warm),
+              "binary_sha256": sha256(binary.read_bytes()).hexdigest(), "transport": "internal_mcp_receiver", "tool": "hook_event",
+              "configured_hook_transport": "mcp_tool", "qualifies_native_handler_latency": False,
+              "hook_event_name": "SessionStart",
+              "cold_native_mcp_stdio": summary(cold), "warm_native_mcp_stdio": summary(warm),
               "first_mcp_capture_ms": round(warm[0], 3), "percentile_method": "p50 sample median; p95 nearest rank",
               "durable_events_verified": len(events), "worker_disabled_for_isolation": True,
-              "limitations": ["Warm samples measure native stdio RPC with fixture host metadata, not the complete Codex dispatcher.",
-                              "Cold samples launch the exact commandWindows string via the reported PowerShell executable.",
+              "limitations": ["These samples diagnose the internal hook_event receiver over native stdio RPC. The installed hooks are measured separately by memory_codebase_hook_latency.py.",
+                              "Cold samples include MCP process startup, initialization and the first internal SessionStart response; shutdown is excluded.",
                               "Worker startup, model processing and total session overhead are outside these component timings."]}
     (base / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
 def _measure_warm_mcp(binary, database, project, env):
-    names = ("CDX_MEM_DB", "PLUGIN_ROOT", "CDX_MEM_CAPTURE", "CDX_MEM_OBSERVER", "CDX_MEM_WORKER_BACKGROUND")
-    previous = {name: os.environ.get(name) for name in names}
     durations = []
-    try:
-        for name in names:
-            os.environ[name] = env[name]
-        with McpClient(binary, database, project) as client:
-            for number in range(20):
-                event = {"hook_event_name": "PostToolUse", "session_id": "latency-hot-session", "turn_id": "latency-hot-turn",
-                         "cwd": str(project), "tool_use_id": f"latency-hot-{number}", "tool_name": "Bash",
-                         "tool_input": {"command": "Write-Output BENCH_VISIBLE_MARKER"},
-                         "tool_response": {"exit_code": 0, "output": "BENCH_VISIBLE_MARKER"}}
-                started = time.perf_counter()
-                result = client.request("tools/call", {"name": "capture_event", "arguments": {"event": event},
-                                        "_meta": {"threadId": "latency-hot-session", "codex/sandbox-state": {"sandboxCwd": project.as_uri()}}})
-                durations.append((time.perf_counter() - started) * 1000)
-                require(not result.get("isError", False), "Warm MCP capture failed")
-    finally:
-        for name, value in previous.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
+    with McpClient(binary, database, project, True, env=env) as client:
+        for number in range(20):
+            event = {"hook_event_name": "SessionStart", "session_id": f"latency-hot-{number}",
+                     "cwd": str(project), "source": "startup"}
+            started = time.perf_counter()
+            result = client.request("tools/call", {"name": "hook_event", "arguments": {"event": event},
+                                    "_meta": {"threadId": event["session_id"], "codex/sandbox-state": {"sandboxCwd": project.as_uri()}}})
+            durations.append((time.perf_counter() - started) * 1000)
+            require(decode_result(result) == {}, "Warm MCP hook failed")
     return durations
 
 

@@ -175,6 +175,8 @@ fn own_tool(name: &str) -> bool {
         "memory_forget",
         "memory_status",
         "memory_timeline",
+        "memory_branches",
+        "memory_code",
         "capture_event",
         "hook_event",
     ]
@@ -215,6 +217,7 @@ pub(super) fn sensitive_target(input: &Value, policy: &CapturePolicy) -> bool {
         "id_rsa",
         "credentials.json",
         "secrets.json",
+        ".hook-ipc",
         "credentials\\",
         "secrets\\",
     ]
@@ -469,6 +472,10 @@ mod tests {
             "memory_related",
             "memory.memory_related",
             "mcp__memory__memory_related",
+            "memory_code",
+            "memory.memory_code",
+            "mcp__memory__memory_code",
+            "memory_branches",
             "hook_event",
             "memory.hook_event",
             "mcp__memory__hook_event",
@@ -508,11 +515,21 @@ mod tests {
     }
     #[test]
     fn exclusions_keep_only_metadata_and_oversized_unicode_is_bounded() {
-        let mut value = base("PostToolUse");
-        value["tool_name"] = json!("Bash");
-        value["tool_input"] = json!({"command":"Get-Content .env"});
-        value["tool_response"] = json!("RAW_SECRET");
-        assert!(!admitted(value).payload.to_string().contains("RAW_SECRET"));
+        for path in [
+            ".env",
+            "memory.hook-ipc.json",
+            "memory.hook-ipc-instance.tmp",
+        ] {
+            let mut value = base("PostToolUse");
+            value["tool_name"] = json!("Bash");
+            value["tool_input"] = json!({"command":format!("Get-Content {path}")});
+            value["tool_response"] = json!("RAW_SECRET");
+            assert!(sensitive_target(
+                &json!({"files":[path]}),
+                &CapturePolicy::default()
+            ));
+            assert!(!admitted(value).payload.to_string().contains("RAW_SECRET"));
+        }
         let mut prompt = base("UserPromptSubmit");
         prompt["prompt"] = json!("á".repeat(40_000));
         let event = admitted(prompt);

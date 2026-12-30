@@ -3,6 +3,7 @@
 UTF-8 bytes and o200k_base text counts are not provider billing or savings.
 """
 import argparse
+from contextlib import closing
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -80,7 +81,10 @@ class CatalogTrial:
                 self.probe["reason"] = "Actual mock-model catalog does not expose one custom exec tool."
                 return SessionTrial.message(self, "CODEMODE_NOT_AVAILABLE")
             self.executor = executors[0]
-            code = 'text("MEMORY_DISCOVERY:"+JSON.stringify(ALL_TOOLS.filter(x=>x.name.includes("cdx_mem"))));'
+            # Discovery probes bindings only; full descriptions are measured from native and initial catalogs.
+            code = ('const own=new Set(' + canonical(sorted(PUBLIC | INTERNAL)) + ');'
+                    'text("MEMORY_DISCOVERY:"+JSON.stringify(ALL_TOOLS.filter(x=>own.has(x.name.split(/__|\\./).pop()))'
+                    '.map(x=>({name:x.name,callable:typeof tools[x.name]==="function"}))));')
             return call_item(*self.executor, number, code=code)
         outputs = [row["output"] for row in request.get("input", [])
                    if row.get("type") in ("function_call_output", "custom_tool_call_output") and row.get("call_id") == f"schema_call_{number - 1}"]
@@ -96,9 +100,11 @@ class CatalogTrial:
             names = [row["name"] for row in discovered]
             require(not any(name.endswith(internal) for name in names for internal in INTERNAL),
                     "CodeMode disclosed an app-only tool")
-            found = [name for name in names if name.endswith("memory_search")]
-            require(len(found) == 1 and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", found[0]), "Discovery did not provide one callable memory_search")
-            code = f'text("MEMORY_RESULT:"+JSON.stringify(await tools.{found[0]}({{query:"catalogo"}})));'
+            require(len(names) == len(PUBLIC) and {re.split(r"__|\.", name)[-1] for name in names} == PUBLIC,
+                    "CodeMode discovery did not expose exactly the ten public memory tools")
+            found = [row for row in discovered if re.split(r"__|\.", row["name"])[-1] == "memory_search"]
+            require(len(found) == 1 and found[0].get("callable") is True, "Discovery did not provide one callable memory_search")
+            code = 'text("MEMORY_RESULT:"+JSON.stringify(await tools[' + canonical(found[0]["name"]) + ']({query:"catalogo"})));'
             return call_item(*self.executor, number, code=code)
         require(number == 3 and records(marked_json(output, "MEMORY_RESULT:")) == [], "CodeMode did not complete a real empty memory search")
         self.probe["completed"] = True
@@ -116,7 +122,7 @@ class AppOnlyTrial(CatalogTrial):
         self.session_id, self.turn_id = None, None
 
     def arguments(self, target):
-        with sqlite3.connect(self.database) as connection:
+        with closing(sqlite3.connect(self.database)) as connection, connection:
             rows = connection.execute(
                 "SELECT session_id,turn_id,body FROM capture_events WHERE kind='UserPromptSubmit'"
             ).fetchall()
@@ -287,7 +293,7 @@ def app_only_rejections(binary, base):
                 payload = public_calls[0]["result"].get("structured_content", public_calls[0]["result"].get("structuredContent"))
                 require(isinstance(payload, dict) and payload.get("memories") == [], "Public binding did not read the real empty database")
                 require(result["thread_id"] == trial.session_id, "The forgery did not use the actual native session")
-                with sqlite3.connect(database) as connection:
+                with closing(sqlite3.connect(database)) as connection, connection:
                     events = connection.execute("SELECT id,kind,body FROM capture_events").fetchall()
                     counts = {kind: sum(row[1] == kind for row in events) for kind in {row[1] for row in events}}
                     hits = [{"id": row[0], "kind": row[1], "target": target}
@@ -335,8 +341,11 @@ def measure(binary, tokenizer, base):
     with McpClient(binary, base / "native.sqlite3", native_project) as client:
         native = client.request("tools/list")
     public = [tool for tool in native["tools"] if tool["name"] in PUBLIC]
-    require({tool["name"] for tool in public} == PUBLIC, "Native catalog is not the eight-tool API")
+    require({tool["name"] for tool in public} == PUBLIC, "Native catalog is not the ten-tool API")
     require({tool["name"] for tool in native["tools"]} == PUBLIC | INTERNAL, "Unexpected native entries")
+    code = next(tool for tool in public if tool["name"] == "memory_code")
+    require(code["annotations"]["readOnlyHint"] is True and code["annotations"]["destructiveHint"] is False,
+            "memory_code is not advertised as a read-only operation")
     (base / "native-tools-list.json").write_text(json.dumps(native, ensure_ascii=False, indent=2), encoding="utf-8")
     samples["native_public_catalog"] = canonical({"tools": public})
     samples["native_hidden_capture"] = canonical(next(tool for tool in native["tools"] if tool["name"] == "capture_event"))
@@ -366,6 +375,8 @@ def measure(binary, tokenizer, base):
             try:
                 result = run_session(args, "Consulta el catálogo de memoria si está disponible; responde al terminar.", env, project, 60)
             except Exception:
+                (directory / "failed-probe.json").write_text(
+                    json.dumps({"probe": trial.probe, "delivered": trial.delivered}, ensure_ascii=False, indent=2), encoding="utf-8")
                 if trial.failure:
                     raise trial.failure
                 raise
@@ -385,7 +396,7 @@ def measure(binary, tokenizer, base):
         require(all(name not in canonical(tools) for name in INTERNAL), "App-only tool entered the model catalog")
         if mode == "plugin":
             names = {tool["name"].split("__")[-1] for tool, _ in references(own)}
-            require(names == PUBLIC, f"Provider catalog differs from the eight public tools: {names}")
+            require(names == PUBLIC, f"Provider catalog differs from the ten public tools: {names}")
         for component, value in (("tools", tools), ("memory_tool_component", own),
                                  ("instructions", first.get("instructions", "")), ("initial_input", first.get("input", []))):
             samples[f"{mode}.{component}"] = canonical(value)
@@ -423,7 +434,7 @@ def measure(binary, tokenizer, base):
                             "Mock model metadata can affect the tool catalog; only captured requests are measured.",
                             "Initial input and request bodies contain fixture paths and identifiers; their difference is not a pure plugin overhead delta.",
                             "Token counts are not additive across JSON boundaries; marginal and isolated-component counts can differ.",
-                             "CodeMode is verified only if discovery and the MCP roundtrip complete; a flag alone is not evidence.",
+                             "CodeMode is verified only if compact name/binding discovery and the MCP roundtrip complete; discovery does not measure lazy descriptions. Full native and initial request catalogs remain the schema-cost samples.",
                              "App-only rejection scenarios are separate from schema-cost contrasts and do not authenticate arbitrary local MCP clients."]}
 
 

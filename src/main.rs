@@ -37,6 +37,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Indexar código y localizar símbolos del proyecto.
+    Code {
+        #[command(subcommand)]
+        action: CodeAction,
+    },
     /// Inspect branches, read their history or explicitly promote a memory.
     Branches {
         #[command(subcommand)]
@@ -54,6 +59,9 @@ enum Command {
     },
     /// Recibir un evento visible de Codex por stdin, sin bloquear su ejecución.
     Hook,
+    /// Ensure an allowed worker for a visible hook; never capture or emit context.
+    #[command(hide = true)]
+    HookBootstrap,
     /// Inspeccionar captura y lotes durables de este proyecto.
     Capture {
         #[command(subcommand)]
@@ -151,6 +159,30 @@ enum Command {
 }
 
 #[derive(Subcommand)]
+enum CodeAction {
+    /// Construir el índice local del árbol Git actual.
+    Index,
+    /// Consultar la vigencia y los recuentos del índice.
+    Status,
+    /// Buscar símbolos y rutas sin volver a analizar archivos.
+    Context {
+        query: String,
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+    },
+    /// Mostrar llamadas entrantes y pruebas próximas a una función.
+    Impact {
+        file: String,
+        #[arg(long)]
+        symbol: String,
+        #[arg(long, default_value_t = 2)]
+        depth: usize,
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+    },
+}
+
+#[derive(Subcommand)]
 enum BranchAction {
     Status,
     History {
@@ -219,6 +251,12 @@ enum CaptureAction {
 enum WorkerAction {
     Start,
     Run,
+    #[cfg(windows)]
+    #[command(hide = true)]
+    ScheduledRun {
+        #[arg(long)]
+        input: PathBuf,
+    },
     Stop,
     Status,
 }
@@ -318,9 +356,15 @@ fn run(cli: Cli) -> Result<()> {
     if let Command::Worker { action } = cli.command {
         let background = matches!(action, WorkerAction::Run)
             && memory::env_var("CDX_MEM_WORKER_BACKGROUND").as_deref() == Ok("1");
+        #[cfg(windows)]
+        let background = background || matches!(action, WorkerAction::ScheduledRun { .. });
         let result = match action {
             WorkerAction::Start => worker::start(&db)?,
             WorkerAction::Run => worker::run(&db)?,
+            #[cfg(windows)]
+            WorkerAction::ScheduledRun { input } => {
+                memory::worker_host::scheduled_run(&db, &input)?
+            }
             WorkerAction::Stop => worker::stop(&db)?,
             WorkerAction::Status => worker::status(&db)?,
         };
@@ -330,6 +374,33 @@ fn run(cli: Cli) -> Result<()> {
         return Ok(());
     }
     let scope = Scope::resolve(&cli.project)?;
+    if let Command::Code { action } = cli.command {
+        use memory::codebase::CodeRequest;
+        let mut codebase = memory::codebase::CodebaseStore::open(&db)?;
+        let value = match action {
+            CodeAction::Index => codebase.index(&scope)?,
+            CodeAction::Status => codebase.query(&scope, &CodeRequest::Status {})?,
+            CodeAction::Context { query, limit } => {
+                codebase.query(&scope, &CodeRequest::Context { query, limit })?
+            }
+            CodeAction::Impact {
+                file,
+                symbol,
+                depth,
+                limit,
+            } => codebase.query(
+                &scope,
+                &CodeRequest::Impact {
+                    file,
+                    symbol,
+                    depth,
+                    limit,
+                },
+            )?,
+        };
+        println!("{}", serde_json::to_string(&value)?);
+        return Ok(());
+    }
     if let Command::Observer { action } = cli.command {
         use memory::{observer, observer_store::ObserverStore};
         let mut store = ObserverStore::open(&db)?;
@@ -389,12 +460,17 @@ fn run(cli: Cli) -> Result<()> {
         println!("{value}");
         return Ok(());
     }
-    if matches!(cli.command, Command::Hook) {
+    if matches!(cli.command, Command::Hook | Command::HookBootstrap) {
         let mut bytes = Vec::new();
         io::stdin()
             .take(events::MAX_HOOK_BYTES as u64 + 1)
             .read_to_end(&mut bytes)?;
-        capture_runtime::hook(&db, &scope, &bytes);
+        if matches!(cli.command, Command::HookBootstrap) {
+            capture_runtime::hook_bootstrap(&db, &scope, &bytes)?;
+            println!("{{}}");
+        } else {
+            capture_runtime::hook(&db, &scope, &bytes);
+        }
         return Ok(());
     }
     if let Command::Capture { action } = cli.command {
@@ -530,6 +606,8 @@ fn run(cli: Cli) -> Result<()> {
         }
         Command::Serve { .. } => unreachable!(),
         Command::Hook
+        | Command::HookBootstrap
+        | Command::Code { .. }
         | Command::Lifecycle { .. }
         | Command::Capture { .. }
         | Command::Worker { .. }
