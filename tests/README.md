@@ -1,5 +1,9 @@
 # Pruebas
 
+Las [notas de 0.11.0](../docs/testing/release-0.11.0.md) registran el artefacto, la validación de publicación y sus límites. `build.ps1 -Test` ejecuta la suite integrada sobre el paquete generado.
+
+Las pruebas de lifecycle requieren cerrar los clientes de versiones anteriores de cdx-mem. La protección de migración puede bloquearlas incluso con una base temporal si no puede atribuir esos procesos a un ámbito compatible.
+
 `py -3 -B tests/memory_codebase_languages.py` prueba las configuraciones reales de Odoo y escritorio, claves/tipos/rutas JSON, PowerShell, Markdown, Java, C# y MSBuild por CLI y MCP. Comprueba privacidad, exclusiones, cambios incrementales y reconstrucción de cachés de hechos versiones 1 y 2. Las fixtures de escala siguen contando exactamente los archivos generados; Rust, JSON y Markdown cuentan como analizados. Un ensayo de 64 archivos verifica funcionamiento y no acredita escala 10k/100k.
 
 Codebase Intelligence se comprueba con `py -3 -B tests/memory_codebase.py`: `--suite quick` es el valor por defecto. Conserva las 15 comprobaciones de CLI y añade un smoke de MCP, hooks, compactación e incrementalidad de 0 y 3 archivos, contrastado con una reconstrucción limpia. La fixture `fixtures/memory-v5.sqlite3` fue creada con el ejecutable real 0.9.0; su procedencia está en el JSON contiguo. Las pruebas Rust verifican su migración conservando datos y relaciones.

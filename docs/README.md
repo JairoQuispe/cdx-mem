@@ -2,6 +2,9 @@
 
 | Ubicación | Uso |
 |---|---|
+| [Versión 0.11.0](testing/release-0.11.0.md) | Cambios, compatibilidad, empaquetado y validación del índice para Odoo y proyectos de escritorio. |
+| [Lenguajes y filtros](testing/codebase-languages-0.10.0.md) | Evidencia del desarrollo previo a 0.11.0 para Python/Odoo, TypeScript, JavaScript, HTML y CSS. |
+| [JSON y formatos adicionales](testing/codebase-extra-formats-0.10.0.md) | Evidencia del desarrollo previo a 0.11.0 para JSON, PowerShell, Markdown, Java, C# y MSBuild. |
 | [Plan de Codebase Intelligence 0.10.0](plan-codebase-intelligence-0.10.0.md) | Plan y criterios implementados para indexar repositorios grandes, seleccionar contexto y analizar el impacto de cambios en Rust. |
 | [Evidencia de Fase 0 de Codebase Intelligence](testing/codebase-intelligence-phase0-0.10.0.md) | Referencia 0.9.0 congelada, corpus reservado y repositorios de 10.000 y 100.000 archivos verificados. |
 | [Evidencia de Fase 1 de Codebase Intelligence](testing/codebase-intelligence-phase1-0.10.0.md) | Índice Rust persistente por CLI, esquema 6, migraciones y purga comprobados. |
@@ -33,6 +36,8 @@ La regresión de compatibilidad se ejecuta con `py -3.13 -B tests/memory_rename.
 
 Las Fases 1 a 5 de 0.10.0 añaden el [índice de código incremental, contexto por tarea, pistas automáticas y análisis de impacto](reference/codebase-contract.md) con SQLite en esquema 6. El catálogo MCP tiene diez herramientas públicas, incluida `memory_code`.
 
+0.11.0 amplía el análisis estructural a Odoo y proyectos de escritorio e incorpora filtros de rutas. Mantiene memoria 6, contexto 2 y worker 2; reconstruye los hechos sintácticos incompatibles durante la siguiente indexación. Consulta el [contrato vigente](reference/codebase-contract.md) y los ejemplos de [Odoo](reference/codebase.odoo.config.example.json) y [escritorio](reference/codebase.desktop.config.example.json).
+
 ## Memory Checkpoint en 0.8.0
 
 La [guía de uso](../README.md#retomar-el-trabajo-con-memory-checkpoint) describe la consolidación explícita por MCP. [El contrato de contexto](reference/context-contract.md#continuidad-entre-sesiones-en-080) cubre la invocación corta y la prioridad de pendientes. Ese hito mantuvo memoria 4 y contexto 1. La versión 0.9 añade los ámbitos de rama descritos arriba. Vuelve a compilar si cambias el `SKILL.md` de `memory-checkpoint` porque el hook usa la misma guía integrada en el ejecutable.
@@ -49,7 +54,7 @@ cdx-mem 0.7.0 añade búsqueda híbrida FTS5 y grafo sobre el paquete 0.6, que i
 
 La [validación de fase 7](history/fase7-memoria.md) añade 206 pruebas Rust, nueve grupos lifecycle por CLI/backend y comprobación real del detalle automático desde el compositor de escritorio sobre el core `da26269e`. Sus métricas distinguen handlers de hooks, arranque completo, recuperación léxica y costes desconocidos; no se acredita ahorro ni recuperación semántica general.
 
-`build.ps1` compila memoria. `build.ps1 -BinaryPath RUTA` permite empaquetar un ejecutable 0.10.0 ya revisado sin ejecutar Cargo. `bin/runtime.json` schema 2 vincula versión, SHA256 completo del ejecutable, DLL del relay y fuente. El launcher estable `bin/cdx-mem.ps1` verifica esa identidad y ejecuta una copia inmutable fuera de la caché, bajo `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/cdx-mem.exe`, con `relay-<sha16>.dll` en el mismo directorio. La DLL .NET Framework se compila durante el build con Windows PowerShell 5.1 y el arranque solo la carga. La compatibilidad declarada es worker 2, memoria 6, contexto 2 y lifecycle 1.
+`build.ps1` compila memoria. `build.ps1 -BinaryPath RUTA` permite empaquetar un ejecutable 0.11.0 ya revisado sin ejecutar Cargo. `bin/runtime.json` schema 2 vincula versión, SHA256 completo del ejecutable, DLL del relay y fuente. El launcher estable `bin/cdx-mem.ps1` verifica esa identidad y ejecuta una copia inmutable fuera de la caché, bajo `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/cdx-mem.exe`, con `relay-<sha16>.dll` en el mismo directorio. La DLL .NET Framework se compila durante el build con Windows PowerShell 5.1 y el arranque solo la carga. La compatibilidad declarada es worker 2, memoria 6, contexto 2 y lifecycle 1.
 
 `build.ps1 -Test` compila el auxiliar `examples/memory-token-counts.rs` para medir los catálogos con `o200k_base`. Para ejecutar `tests/memory_schema_cost.py` por separado, compílalo antes con `cargo build --release --locked --example memory-token-counts`. El auxiliar no se distribuye con el plugin.
 

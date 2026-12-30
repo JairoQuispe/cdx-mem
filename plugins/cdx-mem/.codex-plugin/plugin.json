@@ -1,14 +1,14 @@
 {
   "name": "cdx-mem",
-  "version": "0.10.0",
-  "description": "Memoria local por proyecto y rama Git, con ámbito compartido, FTS5, grafo, contexto automático y captura durable.",
+  "version": "0.11.0",
+  "description": "Memoria local por proyecto y rama Git, con FTS5, grafo, contexto automático e índice estructural para Odoo y proyectos de escritorio.",
   "mcpServers": "./.mcp.json",
   "hooks": "./hooks/hooks.json",
   "skills": "./skills/",
   "interface": {
     "displayName": "cdx-mem",
     "shortDescription": "Guarda y recupera decisiones entre sesiones.",
-    "longDescription": "Guarda el progreso con $memory-checkpoint y retoma el trabajo en la rama Git activa. Combina recuerdos de rama con conocimiento compartido, promoción explícita e historial de ramas archivadas. Búsqueda FTS5 y grafo con conceptos y dependencias. Captura visible, procedencia, corrección, olvido y extracción automática opcional con aislamiento verificado. Contexto automático y reinyección tras compactación.",
+    "longDescription": "Guarda el progreso con $memory-checkpoint y retoma el trabajo en la rama Git activa. Combina recuerdos de rama con conocimiento compartido, promoción explícita e historial de ramas archivadas. Búsqueda FTS5 y grafo con conceptos y dependencias. Captura visible, procedencia, corrección, olvido y extracción automática opcional con aislamiento verificado. Contexto automático y reinyección tras compactación. Índice estructural local para Rust, Python, XML de Odoo, TypeScript, JavaScript, HTML, CSS, JSON, PowerShell, Markdown, Java, C# y proyectos MSBuild, con filtros de inclusión y exclusión por proyecto.",
     "category": "Productivity",
     "defaultPrompt": [
       "Recupera las decisiones previas relevantes para este proyecto."

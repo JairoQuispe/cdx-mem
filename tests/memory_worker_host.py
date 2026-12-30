@@ -24,6 +24,7 @@ from memory_e2e import safe_mock_environment
 from memory_lifecycle_e2e import ProcessIdentity, metadata
 from memory_protocol import DEFAULT_BINARY, McpClient, decode_result, initialize_project, require
 from memory_worker import json_command, wait_until, worker_state
+from memory_worker_ipc import read_manifest_when_available
 
 
 class ContainedJob:
@@ -136,7 +137,8 @@ def run(binary, base):
         report["worker"] = identity.record
         report["owned_windows"] = owned_windows(identity.record["pid"])
         require(not any(window["visible"] for window in report["owned_windows"]), "Worker has a visible owned window")
-        manifest = json.loads(db.with_suffix(".hook-ipc.json").read_text())
+        manifest = wait_until(lambda: read_manifest_when_available(db.with_suffix(".hook-ipc.json")),
+                              "scheduled worker endpoint publication", seconds=10)
         require(manifest["options"]["context"] == "0", "Scheduled environment lost new-over-legacy precedence")
         require(Path(manifest["home"]).samefile(Path(env["CODEX_HOME"])), "Scheduled worker used a different CODEX_HOME")
         report["window_observation_limit"] = "EnumWindows covers windows owned by this PID; console-host windows require a separate probe."

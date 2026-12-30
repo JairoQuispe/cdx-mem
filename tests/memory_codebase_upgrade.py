@@ -167,7 +167,7 @@ def verify_upgrade(binary, base, codex_exe, baseline):
     require(old["version"] == "0.9.0" and old["memory_schema"] == 5 and old["sha256"] == BASELINE_SHA256 and
             sha256(old_payload.read_bytes()).hexdigest() == BASELINE_SHA256, "Frozen 0.9 package identity differs")
     current = json.loads((PACKAGE / "bin/runtime.json").read_bytes())
-    require(current["version"] == "0.10.0" and current["memory_schema"] == 6 and
+    require(current["version"] == "0.11.0" and current["memory_schema"] == 6 and
             current["context_schema"] == current["worker_protocol"] == 2 and
             sha256(binary.read_bytes()).hexdigest() == current["sha256"], "Candidate/package identity differs")
     report = {"suite": "memory_codebase_upgrade", "passed": False, "state": "running",
@@ -214,7 +214,7 @@ def verify_upgrade(binary, base, codex_exe, baseline):
                 updated = fixture.manage("Update")
                 fixture.binary = Path(updated["runtimePath"])
                 installed = fixture.installed(updated)
-                require(installed != installed_old and updated["packageVersion"] == "0.10.0" and
+                require(installed != installed_old and updated["packageVersion"] == current["version"] and
                         sha256(fixture.binary.read_bytes()).hexdigest() == current["sha256"], "Update did not activate the candidate")
                 require(snapshot(fixture, memories) == before, "Update changed memories or explicit graph relations")
                 require(fixture.cli("related", "--id", memories["alpha"]["id"]) == related,

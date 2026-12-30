@@ -1,4 +1,4 @@
-# Índice de código de 0.10.0
+# Índice de código de 0.11.0
 
 La CLI ofrece `code index`, `code status`, `code context CONSULTA --limit N` y `code impact ARCHIVO --symbol NOMBRE --depth N --limit N`. El proyecto se resuelve mediante `Scope`; la base se selecciona con las opciones habituales. El worker actualiza el índice de forma incremental y `code index` permite reconciliarlo explícitamente. Contexto selecciona rutas por tarea, nombres o memoria vigente e impacto consulta referencias inversas. Los cuerpos se leen después mediante las herramientas de archivos del agente.
 
@@ -154,4 +154,4 @@ La captura desactivada, `CDX_MEM_CAPTURE=0`, el contexto desactivado, `CDX_MEM_C
 
 La purga elimina los datos de código, la cola, el staging y los cachés del proyecto y conserva los demás proyectos. Las claves foráneas y los guards de generación mantienen el vínculo entre archivos, FTS y aristas. Un escritor con ticket anterior a la purga no puede publicar después de purgar ni después de rehabilitar el proyecto.
 
-El paquete declara 0.10.0, memoria 6, contexto 2 y worker 2. Los launchers y el gestor admiten también los esquemas anteriores para administrar actualizaciones. Las comprobaciones existentes de clientes impiden migrar o purgar con runtimes antiguos no atribuibles. Compilar no actualiza la instalación activa.
+El paquete declara 0.11.0, memoria 6, contexto 2 y worker 2. Los launchers y el gestor admiten también los esquemas anteriores para administrar actualizaciones. Las comprobaciones existentes de clientes impiden migrar o purgar con runtimes antiguos no atribuibles. Compilar no actualiza la instalación activa.

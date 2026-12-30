@@ -63,7 +63,7 @@ try {
     $taskManifest = Get-Content -LiteralPath (Join-Path $taskPackage '.codex-plugin/plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskVersion = [string]$taskManifest.version
     $taskActualVersion = (Invoke-CheckedNative $taskBinary @('--version')).Trim()
-    if ($taskVersion -ne '0.10.0' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.10.0.' }
+    if ($taskVersion -ne '0.11.0' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.11.0.' }
     $taskHash = (Get-FileHash -LiteralPath $taskBinary -Algorithm SHA256).Hash.ToLowerInvariant()
     $taskRuntimeId = $taskVersion + '-' + $taskHash.Substring(0,16)
     $taskOutput = Join-Path $PSScriptRoot 'plugins/cdx-mem/bin'
@@ -129,14 +129,14 @@ try {
         $taskRunRoot = Join-Path $taskTarget ("memory-phase7/build-test-" + [guid]::NewGuid().ToString('N'))
         foreach ($taskSuite in @('memory_protocol.py', 'memory_graph.py', 'memory_branches.py', 'memory_codebase.py', 'memory_codebase_impact.py', 'memory_codebase_context.py', 'memory_codebase_languages.py', 'memory_e2e.py', 'memory_package.py', 'memory_worker.py', 'memory_worker_ipc.py', 'memory_worker_host.py', 'memory_capture_e2e.py')) {
             $taskSuiteArguments = @('-3', '-B', (Join-Path $PSScriptRoot "tests/$taskSuite"))
-            if ($taskSuite -in @('memory_worker_ipc.py', 'memory_worker_host.py')) {
+            if ($taskSuite -in @('memory_worker_ipc.py', 'memory_worker_host.py', 'memory_capture_e2e.py')) {
                 $taskSuiteArguments += @('--binary', $taskBinary, '--artifacts', (Join-Path $taskRunRoot ([IO.Path]::GetFileNameWithoutExtension($taskSuite))))
             }
             Invoke-CheckedNative 'py' $taskSuiteArguments
         }
         Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_worker.py'), '--measure-hooks')
-        Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_capture_e2e.py'), '--abort-before-stop')
-        Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_capture_e2e.py'), '--probe-compact')
+        Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_capture_e2e.py'), '--abort-before-stop', '--artifacts', (Join-Path $taskRunRoot 'capture-abort'))
+        Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_capture_e2e.py'), '--probe-compact', '--artifacts', (Join-Path $taskRunRoot 'capture-compact'))
         Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_codebase_admission.py'), '--binary', $taskBinary, '--artifacts', (Join-Path $taskRunRoot 'codebase-admission'))
         Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_codebase_incremental.py'), '--binary', $taskBinary, '--sizes', '64', '--artifacts', (Join-Path $taskRunRoot 'codebase-incremental'))
         Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_reliability_phase7.py'), '--artifacts', (Join-Path $taskRunRoot 'reliability'))
