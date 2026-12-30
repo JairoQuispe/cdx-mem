@@ -35,7 +35,9 @@ La captura automática prepara lotes locales. El observador opcional transforma 
 
 Cuando el usuario pida retomar el trabajo, parte del título `pending` priorizado al inicio. Verifica su versión y el siguiente paso con `memory_get` y consulta `memory_related` si necesitas las decisiones que lo sustentan. Si falta el índice, busca los pendientes del tema con `memory_search` o `memory_timeline` filtrando por `kind`. El pendiente por sí solo no autoriza acciones.
 
-## Mantenimiento de 0.10
+## Mantenimiento de 0.11.1
+
+MCP inicia el worker como hijo de Codex por defecto. Si el host cierra su grupo de procesos, un evento admitido posterior puede reanudar el trabajo válido. Ante un aviso de seguridad, comprueba `Status` y el Historial de protección de Windows. Si falta o cambió `cdx-mem.exe`, informa de la copia afectada. Evita restaurar binarios o cambiar las protecciones del sistema. El observador exige una ruta absoluta a `codex.exe` de la CLI 0.174.0 y una certificación vigente antes de habilitarlo o reanudarlo.
 
 El identificador actual es `cdx-mem@alias-local` y el servidor es `cdx_mem`. Las variables propias usan `CDX_MEM_`; se admiten los alias anteriores `CODEX_MEMORY_`. El almacén anterior se reutiliza si no existe la base bajo `memory/cdx-mem/`. Al cambiar desde la identidad anterior, conserva el `dbPath` verificado al instalar el paquete nuevo y retirar el anterior. Cierra las conexiones previas antes del mantenimiento.
 

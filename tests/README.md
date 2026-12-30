@@ -1,5 +1,7 @@
 # Pruebas
 
+En 0.11.1, `py -3 -B tests/memory_runtime_integrity.py` comprueba en un perfil temporal la pérdida o alteración de los ejecutables. `tests/memory_launcher.ps1` prueba también la ausencia del ejecutable instalado con la copia externa intacta. El grupo `positive` de `tests/memory_observer_e2e.py` comprueba que fallar la validación del proveedor no cambia la política ni la época.
+
 Las [notas de 0.11.0](../docs/testing/release-0.11.0.md) registran el artefacto, la validación de publicación y sus límites. `build.ps1 -Test` ejecuta la suite integrada sobre el paquete generado.
 
 Las pruebas de lifecycle requieren cerrar los clientes de versiones anteriores de cdx-mem. La protección de migración puede bloquearlas incluso con una base temporal si no puede atribuir esos procesos a un ámbito compatible.
@@ -41,7 +43,7 @@ Calidad exige recall@10 medio de al menos 90 % en las 20 positivas, cero pistas 
 
 La latencia nativa usa Codex CLI 0.174.0 y exige 20 muestras por clase y p95 ≤ 750 ms para inicio, consulta y reinyección tras compactar. Se mide la llamada MCP completa del handler instalado, incluida la admisión del worker cuando hace falta. Se exige una declaración por evento y se rechazan comandos auxiliares añadidos a los eventos medidos. Las trazas de los comandos de compactación se calibran contra sus duraciones nativas. `--samples 1` sirve sólo para diagnóstico.
 
-El arranque de Windows se verifica con `py -3 -B tests/memory_worker_host.py --binary target/release/cdx-mem.exe --artifacts <carpeta-nueva>`, incluido en `build.ps1 -Test`. La prueba encierra su servidor MCP en un Job sin separación, exige que el worker sobreviva a la terminación de ese Job con el mismo PID e instante de creación y comprueba parada, entorno, ausencia de ventana y limpieza de tarea y archivo temporal. El caso ignorado `scheduler_recovers_only_old_same_database_private_orphans_without_running_them` registra tareas propias sin ejecutarlas y comprueba la recuperación. Debe ejecutarse explícitamente al cambiar ese componente.
+El arranque de Windows se verifica con `py -3 -B tests/memory_worker_host.py --binary target/release/cdx-mem.exe --artifacts <carpeta-nueva>`, incluido en `build.ps1 -Test`. La prueba comprueba que el hijo predeterminado pertenece al Job de MCP, termina con él y se recupera en una sesión nueva sin duplicar capturas. El caso autónomo explícito conserva el PID y el instante de creación tras el cierre del Job. Ambos verifican parada, entorno, ausencia de ventana y limpieza. El caso ignorado `scheduler_recovers_only_old_same_database_private_orphans_without_running_them` registra tareas propias sin ejecutarlas y comprueba la recuperación. Debe ejecutarse explícitamente al cambiar ese componente.
 
 Cada sesión empieza con un índice listo y el worker en marcha. Se espera el aviso de disponibilidad de `cdx_mem` antes del turno para comprobar las diez herramientas públicas. La espera cuenta en el tiempo desde el arranque de la aplicación hasta el proveedor. Se informan por separado la disponibilidad de MCP y la espera del índice. Los perfiles son desechables y el proveedor es local y simulado. La prueba deja fuera la GUI, la autenticación real y el envío de un turno antes de que MCP esté disponible.
 

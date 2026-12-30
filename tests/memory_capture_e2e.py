@@ -438,6 +438,7 @@ def capture_package(base, binary, abort_before_stop=False):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             if abort_before_stop:
+                env["CDX_MEM_WORKER_HOST"] = "scheduled"
                 return _capture_aborted_sequence(base, binary, installed, env, home, project, server, args)
             sessions = []
             for label in ("a", "b"):

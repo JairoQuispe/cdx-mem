@@ -253,6 +253,12 @@ enum WorkerAction {
     Run,
     #[cfg(windows)]
     #[command(hide = true)]
+    ChildRun {
+        #[arg(long)]
+        launch: String,
+    },
+    #[cfg(windows)]
+    #[command(hide = true)]
     ScheduledRun {
         #[arg(long)]
         input: PathBuf,
@@ -357,10 +363,16 @@ fn run(cli: Cli) -> Result<()> {
         let background = matches!(action, WorkerAction::Run)
             && memory::env_var("CDX_MEM_WORKER_BACKGROUND").as_deref() == Ok("1");
         #[cfg(windows)]
-        let background = background || matches!(action, WorkerAction::ScheduledRun { .. });
+        let background = background
+            || matches!(
+                action,
+                WorkerAction::ChildRun { .. } | WorkerAction::ScheduledRun { .. }
+            );
         let result = match action {
             WorkerAction::Start => worker::start(&db)?,
             WorkerAction::Run => worker::run(&db)?,
+            #[cfg(windows)]
+            WorkerAction::ChildRun { launch } => memory::worker_host::child_run(&db, &launch)?,
             #[cfg(windows)]
             WorkerAction::ScheduledRun { input } => {
                 memory::worker_host::scheduled_run(&db, &input)?
@@ -405,6 +417,27 @@ fn run(cli: Cli) -> Result<()> {
         use memory::{observer, observer_store::ObserverStore};
         let mut store = ObserverStore::open(&db)?;
         let mut policy = observer::load_policy(&scope)?;
+        let probe = || memory::provider::ProviderRequest {
+            input: json!({"schema_version":1,"events":[],"consolidation_candidates":[]}),
+            timeout_ms: 15000,
+            model: None,
+            provider: None,
+            cancel: None,
+        };
+        if matches!(action, ObserverAction::Enable | ObserverAction::Resume) {
+            let options = observer::provider_options(&db)?;
+            if options.certificate.is_none()
+                || !memory::provider::PreparedProvider::prepare(&options, &probe())
+                    .map_err(|e| format!("Observer preflight failed: {}", e.reason))?
+                    .isolation()
+                    .native_catalog_certified
+            {
+                return Err(
+                    "Run 'observer certify' successfully before enabling or resuming the observer."
+                        .into(),
+                );
+            }
+        }
         let value = match action {
             ObserverAction::Status => json!({"observer":store.status(&scope)?}),
             ObserverAction::Jobs { limit } => json!({"jobs":store.jobs(&scope,limit)?}),
@@ -436,15 +469,8 @@ fn run(cli: Cli) -> Result<()> {
             }
             ObserverAction::Certify => {
                 let options = observer::provider_options(&db)?;
-                let request = memory::provider::ProviderRequest {
-                    input: json!({"schema_version":1,"events":[],"consolidation_candidates":[]}),
-                    timeout_ms: 15000,
-                    model: None,
-                    provider: None,
-                    cancel: None,
-                };
                 let certificate =
-                    memory::observer_certify::certify(&options, &request).map_err(|e| {
+                    memory::observer_certify::certify(&options, &probe()).map_err(|e| {
                         format!("Observer isolation certification failed: {}", e.reason)
                     })?;
                 let path = memory::env_var_os("CDX_MEM_OBSERVER_CERTIFICATE")

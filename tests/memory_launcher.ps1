@@ -31,7 +31,7 @@ class Probe {
 [IO.File]::WriteAllText((Join-Path $Artifacts 'probe.cs'), $taskSource)
 [IO.File]::WriteAllText((Join-Path $Artifacts 'compile.ps1'), 'param($Source,$Destination); $ErrorActionPreference="Stop"; Add-Type -Path $Source -OutputAssembly $Destination -OutputType ConsoleApplication')
 $taskProbe = Join-Path $Artifacts 'probe.exe'
-& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $Artifacts 'compile.ps1') -Source (Join-Path $Artifacts 'probe.cs') -Destination $taskProbe
+& powershell.exe -NoProfile -NonInteractive -File (Join-Path $Artifacts 'compile.ps1') -Source (Join-Path $Artifacts 'probe.cs') -Destination $taskProbe
 if ($LASTEXITCODE -ne 0) { throw 'Cannot compile the local .NET Framework probe.' }
 $taskHash = (Get-FileHash -LiteralPath $taskProbe -Algorithm SHA256).Hash.ToLowerInvariant()
 $taskId = '0.6.0-' + $taskHash.Substring(0,16)
@@ -42,7 +42,7 @@ Copy-Item -LiteralPath $taskProbe -Destination (Join-Path $taskBin 'cdx-mem.exe'
 $taskRelaySource = Join-Path $taskWorkspace 'scripts/memory/relay.cs'
 $taskRelaySourceHash = (Get-FileHash -LiteralPath $taskRelaySource -Algorithm SHA256).Hash.ToLowerInvariant()
 $taskFixtureRelay = Join-Path $Artifacts ('CdxMem.Relay.' + $taskRelaySourceHash.Substring(0,16) + '.dll')
-& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $taskWorkspace 'scripts/memory/build-relay.ps1') -Source $taskRelaySource -Destination $taskFixtureRelay
+& powershell.exe -NoProfile -NonInteractive -File (Join-Path $taskWorkspace 'scripts/memory/build-relay.ps1') -Source $taskRelaySource -Destination $taskFixtureRelay
 if ($LASTEXITCODE -ne 0) { throw 'Cannot compile the local relay.' }
 $taskRelayHash = (Get-FileHash -LiteralPath $taskFixtureRelay -Algorithm SHA256).Hash.ToLowerInvariant()
 $taskRelayName = 'relay-' + $taskRelayHash.Substring(0,16) + '.dll'
@@ -73,7 +73,7 @@ function Start-Probe {
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
     $info.WorkingDirectory = $taskProject
-    [string[]]$taskPrefix = if ($Transport -eq 'Node') { @((Join-Path $taskPackage 'bin/cdx-mem.cjs')) } else { @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',(Join-Path $taskPackage 'bin/cdx-mem.ps1')) }
+    [string[]]$taskPrefix = if ($Transport -eq 'Node') { @((Join-Path $taskPackage 'bin/cdx-mem.cjs')) } else { @('-NoProfile','-NonInteractive','-File',(Join-Path $taskPackage 'bin/cdx-mem.ps1')) }
     foreach ($argument in $taskPrefix + $Arguments) { $info.ArgumentList.Add($argument) }
     $info.Environment['CODEX_HOME'] = $taskHome
     $info.Environment['MEMORY_LAUNCHER_PROBE_ARGS'] = $taskArgumentFile
@@ -101,6 +101,20 @@ try {
     if ([string]::Join("`n",$taskObserved[3..($taskObserved.Length-1)]) -ne [string]::Join("`n",$taskArgs)) { throw 'Windows argument quoting changed.' }
     $taskCases += ($Transport.ToLowerInvariant() + '_raw_utf8_large_stdio_exit_argv_and_cwd')
     $taskChild.Dispose(); $taskChild = $null
+
+    $taskBundledProbe = Join-Path $taskBin 'cdx-mem.exe'
+    $taskHeldProbe = Join-Path $taskBin 'fixture-held.exe'
+    [IO.File]::Move($taskBundledProbe,$taskHeldProbe)
+    try {
+        $taskChild = Start-Probe @('--version')
+        $taskChild.StandardInput.Close()
+        if (-not $taskChild.WaitForExit(10000) -or $taskChild.ExitCode -ne 1 -or [IO.File]::Exists($taskBundledProbe)) {
+            throw 'Launcher must refuse a missing package executable even with a valid external copy.'
+        }
+        $taskChild.Dispose(); $taskChild = $null
+        $taskCases += 'missing_package_executable_refused'
+    }
+    finally { [IO.File]::Move($taskHeldProbe,$taskBundledProbe) }
 
     $taskChild = Start-Probe @('serve')
     $taskChild.StandardInput.BaseStream.WriteByte(65)

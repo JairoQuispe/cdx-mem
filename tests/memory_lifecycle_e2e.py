@@ -31,7 +31,7 @@ PRIOR_MODERN_PACKAGE = ROOT / "target/memory-checkpoint/903335d2e0/original-pack
 PRIOR_MODERN_VERSION = "0.7.0"
 PRIOR_MODERN_SHA256 = "5c5736b4cf1de9c47abda8566b54079b4e582ade9a42a5fda5785e4153ffbe69"
 PACKAGE = ROOT / "plugins/cdx-mem"
-CURRENT_VERSION = "0.11.0"
+CURRENT_VERSION = "0.11.1"
 MANAGER = ROOT / "manage-memory.ps1"
 MARKETPLACE = "memory-lifecycle-fixture"
 SELECTOR = "cdx-mem@" + MARKETPLACE
@@ -430,7 +430,7 @@ def legacy_upgrade(fixture):
 
 
 def launcher_bytes(fixture, installed, memories):
-    prefix = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(installed / "bin/cdx-mem.ps1")]
+    prefix = ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(installed / "bin/cdx-mem.ps1")]
     body = {"kind": "finding", "title": "E/S Unicode café 決定 🧠", "text": "Cuerpo exacto: línea uno\nlínea dos \\\"quoted\\\" / fin🧠",
             "idempotency_key": "unicode-stdio", "source": {"session_id": "unicode-stdio"}}
     saved = fixture.process([*prefix, "--db", fixture.db, "--project", fixture.project, "save"], cwd=installed, data=json.dumps(body, ensure_ascii=False).encode())

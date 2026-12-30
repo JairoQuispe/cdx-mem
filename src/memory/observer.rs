@@ -509,14 +509,25 @@ pub fn provider_options(db: &Path) -> Result<ProviderOptions> {
                 .unwrap_or(Path::new("."))
                 .join("observer-runtime")
         });
-    let codex_executable = if let Some(path) =
-        super::env_var_os("CDX_MEM_CODEX_EXE").filter(|s| !s.is_empty())
-    {
-        PathBuf::from(path)
-    } else {
-        let paths = std::env::var_os("PATH").unwrap_or_default();
-        std::env::split_paths(&paths).map(|p|p.join("codex.exe")).find(|p|p.is_file()).or_else(||std::env::var_os("APPDATA").map(PathBuf::from).map(|p|p.join("npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe")).filter(|p|p.is_file())).ok_or(MemoryError::InvalidInput("Set CDX_MEM_CODEX_EXE to the installed Codex executable."))?
-    };
+    // Empty or relative PATH entries would let the project supply its own provider.
+    let codex_executable = super::env_var_os("CDX_MEM_CODEX_EXE")
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            let paths = std::env::var_os("PATH").unwrap_or_default();
+            let npm = std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join(
+                "npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin",
+            ));
+            std::env::split_paths(&paths)
+                .chain(npm)
+                .filter(|p| p.is_absolute())
+                .map(|p| p.join("codex.exe"))
+                .find(|p| p.is_file())
+        })
+        .filter(|p| p.is_absolute() && p.file_name().is_some_and(|s| s.eq_ignore_ascii_case("codex.exe")))
+        .ok_or(MemoryError::InvalidInput(
+            "Set CDX_MEM_CODEX_EXE to the absolute path of the installed codex.exe.",
+        ))?;
     let certificate_path = super::env_var_os("CDX_MEM_OBSERVER_CERTIFICATE")
         .map(PathBuf::from)
         .unwrap_or_else(|| runtime_dir.join("certificate.json"));

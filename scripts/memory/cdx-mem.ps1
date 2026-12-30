@@ -41,9 +41,9 @@ try {
     $taskRuntimeDirectory = [IO.Path]::Combine($taskRuntimeRoot,$taskRuntimeId)
     $taskRuntimeBinary = [IO.Path]::Combine($taskRuntimeDirectory,'cdx-mem.exe')
     $taskRuntimeRelay = [IO.Path]::Combine($taskRuntimeDirectory,$taskRelayName)
+    if (-not [IO.File]::Exists($taskBundledBinary) -or (Get-RuntimeHash $taskBundledBinary) -ne $taskHash) { throw 'Invalid bundled runtime.' }
     [void][IO.Directory]::CreateDirectory($taskRuntimeRoot)
     if (-not [IO.Directory]::Exists($taskRuntimeDirectory)) {
-        if (-not [IO.File]::Exists($taskBundledBinary) -or (Get-RuntimeHash $taskBundledBinary) -ne $taskHash) { throw 'Invalid bundled runtime.' }
         if (-not [IO.File]::Exists($taskBundledRelay) -or (Get-RuntimeHash $taskBundledRelay) -ne $taskRelayHash) { throw 'Invalid bundled relay.' }
         $taskStage = [IO.Path]::Combine($taskRuntimeRoot,('.stage-' + [guid]::NewGuid().ToString('N')))
         try {

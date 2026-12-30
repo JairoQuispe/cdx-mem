@@ -51,10 +51,10 @@ paquete y cambia su directorio al runtime externo antes de iniciar Rust con
 stdio heredado. No deja una imagen ejecutable ni un directorio abierto en la
 caché. Se mantiene `required:false` y no se cambia la gracia global de Codex.
 
-La CLI y la publicación del gestor conservan el launcher PowerShell. Este cambia la ubicación de
+El gestor publica el runtime de esquema 2 con el mismo launcher Node de MCP. Verifica la copia instalada sin ejecutarla. El launcher PowerShell de la CLI cambia la ubicación de
 PowerShell y el directorio Win32 al runtime externo. Ambos launchers verifican
-primero la copia externa existente y solo leen/copían el payload del paquete
-al publicarlo; el destino vuelve a comprobarse antes de ejecutar. Conservan el
+el ejecutable del paquete incluso cuando ya existe una copia externa.
+El destino vuelve a comprobarse antes de ejecutar. Conservan el
 proyecto original mediante `--project`; los hooks verifican el `cwd` de su
 evento y MCP exige el proyecto de los metadatos del host.
 
@@ -176,4 +176,4 @@ Memory Branches eleva memoria a schema 5 y contexto a 2. La actualización asist
 
 Codebase Intelligence eleva memoria a schema 6 sin cambiar contexto 2, worker 2 ni relay ABI 1. El gestor y los launchers admiten memoria 3, 4, 5 y 6 para administrar la transición. La migración conserva los recuerdos y relaciones; el índice de código se reconstruye con el nuevo runtime. Actualizar el paquete no cierra por sí solo los servidores MCP de versiones anteriores.
 
-Los nueve handlers del paquete 0.10 se reparten entre cuatro receptores MCP y cinco comandos. En Windows, el arranque desde MCP usa una tarea temporal del usuario con privilegios mínimos, que se retira al comenzar. Los comandos solicitan breakaway únicamente donde el Job del host lo permite. Ambos caminos conservan los controles de generación, identidad y parada descritos en el [contrato de código](codebase-contract.md). Los hooks modificados requieren la revisión nativa de confianza al actualizar el paquete real. Las pruebas con perfiles temporales no conceden esa confianza al perfil del usuario.
+Los nueve handlers se reparten entre cuatro receptores MCP y cinco comandos. En Windows, MCP inicia el worker en su propio grupo de procesos por defecto. Los comandos solicitan separación únicamente donde el Job del host lo permite. Ambos caminos conservan los controles de generación, identidad y parada descritos en el [contrato de código](codebase-contract.md). Los hooks modificados requieren la revisión nativa de confianza al actualizar el paquete real. Las pruebas con perfiles temporales no conceden esa confianza al perfil del usuario.

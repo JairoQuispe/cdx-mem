@@ -108,7 +108,7 @@ dependencies = [
 
 [[package]]
 name = "cdx-mem"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "blake3",
  "clap",

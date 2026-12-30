@@ -1,4 +1,6 @@
-# cdx-mem 0.11.0 para Codex en Windows
+# cdx-mem 0.11.1 para Codex en Windows
+
+**Actualización para Windows.** Desde 0.11.1 el worker que arranca MCP queda bajo el control del host. El gestor verifica las dos copias del ejecutable y el observador comprueba el certificado antes de activar la extracción. Si Windows quitó `cdx-mem.exe`, consulta [cómo verificar y actualizar el paquete](docs/reference/windows-defender.md).
 
 El paquete y el ejecutable se llaman `cdx-mem`. El identificador de instalación es `cdx-mem@alias-local`, el servidor MCP es `cdx_mem` y las variables propias usan el prefijo `CDX_MEM_`. La skill se invoca como `$cdx-mem:memory-checkpoint` o con la forma corta `$memory-checkpoint`.
 
@@ -112,7 +114,7 @@ La recuperación es léxica. El conjunto independiente de diez paráfrasis posit
 
 Para compilar y gestionar requiere Windows, PowerShell 7.3 o posterior y Rust/MSVC 1.101 o posterior; la CLI conserva Windows PowerShell 5.1. MCP y hooks requieren Node.js 22 o posterior y usan un bootstrap sin npm ni red. `Install` y `Update` verifican Node; `Status`, `Uninstall` y `Purge` funcionan sin Node mediante Rust directo. La CLI de referencia es Codex 0.174.0. Cierra las conversaciones/MCP de versiones anteriores antes de actualizar y abre sesiones nuevas después de migrar el esquema. El gestor verifica la parada del worker antes de reemplazar el paquete.
 
-El arranque automático desde MCP requiere el servicio Programador de tareas y una sesión iniciada del usuario. Registra una tarea temporal con privilegios mínimos, sin contraseña ni triggers, y la retira al comenzar. Las rutas de base, ejecutable y directorio de trabajo no pueden contener `%` en ese arranque. Ver [contrato del worker](docs/reference/codebase-contract.md).
+Por defecto MCP inicia el worker como hijo directo, sin tareas programadas. Si Windows cierra el grupo de procesos de Codex, el siguiente evento admitido permite retomar el trabajo pendiente. El modo autónomo anterior es opcional. Ver [contrato del worker](docs/reference/codebase-contract.md).
 
 ```powershell
 .\build.ps1

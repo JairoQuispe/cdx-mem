@@ -1,11 +1,12 @@
-//! Explicit, same-user Windows scheduling of an autonomous worker.
+//! Windows MCP workers inherit the host Job unless the user opts into Task Scheduler.
 //!
-//! Only a cold launch touches Task Scheduler. A ticket is private, single-use,
-//! bounded, and pinned to the existing database and activation; no task has a
-//! trigger or credentials. Scheduler acceptance is not worker readiness.
+//! Both launch modes pin the existing database, executable and activation.
+//! Only scheduled launches write private, single-use tickets.
 use super::{Scope, lifecycle, worker};
 use rusqlite::Connection;
 use std::path::Path;
+#[cfg(windows)]
+pub(crate) use windows::child_run;
 
 pub(super) fn ensure(db: &Path, scope: &Scope, conn: &Connection) -> worker::Result<bool> {
     #[cfg(windows)]
@@ -728,6 +729,45 @@ mod windows {
         Ok(())
     }
 
+    fn child_command(mut ticket: Ticket) -> io::Result<Command> {
+        let mut command = Command::new(&ticket.executable);
+        // Keep proxy URLs and other environment values out of the command line.
+        command.env_clear();
+        for (name, value) in std::mem::take(&mut ticket.environment) {
+            if let Some(value) = value {
+                command.env(name, value);
+            }
+        }
+        for name in [
+            "SYSTEMROOT",
+            "WINDIR",
+            "SYSTEMDRIVE",
+            "COMSPEC",
+            "PATHEXT",
+            "PROCESSOR_ARCHITECTURE",
+            "HOMEDRIVE",
+            "HOMEPATH",
+            "USERNAME",
+            "USERDOMAIN",
+        ] {
+            if let Some(value) = std::env::var_os(name) {
+                command.env(name, value);
+            }
+        }
+        command
+            .arg("--db")
+            .arg(&ticket.database)
+            .args(["worker", "child-run", "--launch"])
+            .arg(serde_json::to_string(&ticket)?)
+            .env("CDX_MEM_WORKER_BACKGROUND", "1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .inherit_handles(false);
+        Ok(command)
+    }
+
     pub(super) fn ensure(db: &Path, scope: &Scope, conn: &Connection) -> worker::Result<bool> {
         let control = conn
             .query_row(
@@ -746,28 +786,10 @@ mod windows {
             let executable = std::env::current_exe()?.canonicalize()?;
             let directory = std::env::current_dir()?.canonicalize()?;
             let db_file = open_existing(&database, FILE_SHARE_READ | FILE_SHARE_WRITE)?;
-            let mut exe_file = open_existing(&executable, FILE_SHARE_READ | FILE_SHARE_DELETE)?;
-            no_task_expansion(&database)?;
-            no_task_expansion(&executable)?;
-            no_task_expansion(&directory)?;
-            let recovery_started = Instant::now();
-            let pending = recover_pending(
-                &database,
-                (recovery_started + Duration::from_millis(250)).min(deadline),
-            )
-            .unwrap_or(true);
-            if pending {
-                super::super::capture_runtime::diagnostic(
-                    &database,
-                    "worker_host_cleanup_pending",
-                    recovery_started.elapsed().as_secs_f64() * 1000.0,
-                    "mcp",
-                );
-            }
-            let nonce = hex(&super::super::worker_ipc::nonce::<16>()?);
-            let ticket = Ticket {
+            let mut exe_file = open_existing(&executable, FILE_SHARE_READ)?;
+            let mut ticket = Ticket {
                 protocol: 1,
-                nonce,
+                nonce: String::new(),
                 runtime_version: env!("CARGO_PKG_VERSION").to_owned(),
                 database,
                 database_id: identity(&db_file)?,
@@ -779,6 +801,28 @@ mod windows {
                 fence,
                 environment: environment()?,
             };
+            if std::env::var("CDX_MEM_WORKER_HOST").as_deref() != Ok("scheduled") {
+                drop(child_command(ticket)?.spawn()?);
+                return Ok(true);
+            }
+            no_task_expansion(&ticket.database)?;
+            no_task_expansion(&ticket.executable)?;
+            no_task_expansion(&ticket.directory)?;
+            let recovery_started = Instant::now();
+            let pending = recover_pending(
+                &ticket.database,
+                (recovery_started + Duration::from_millis(250)).min(deadline),
+            )
+            .unwrap_or(true);
+            if pending {
+                super::super::capture_runtime::diagnostic(
+                    &ticket.database,
+                    "worker_host_cleanup_pending",
+                    recovery_started.elapsed().as_secs_f64() * 1000.0,
+                    "mcp",
+                );
+            }
+            ticket.nonce = hex(&super::super::worker_ipc::nonce::<16>()?);
             let input = ticket
                 .database
                 .with_extension(format!("hook-ipc.worker-host-{}.json", ticket.nonce));
@@ -827,6 +871,48 @@ mod windows {
         result.map_err(|_| fail())
     }
 
+    fn validate_origin(ticket: &Ticket) -> io::Result<()> {
+        if ticket.protocol != 1
+            || ticket.runtime_version != env!("CARGO_PKG_VERSION")
+            || std::env::current_exe()?.canonicalize()? != ticket.executable
+            || std::env::current_dir()?.canonicalize()? != ticket.directory
+        {
+            return Err(io::Error::other("Worker launch identity changed"));
+        }
+        Ok(())
+    }
+
+    fn pin_launch(db: &Path, ticket: &Ticket) -> worker::Result<(File, File)> {
+        let database = open_existing(&ticket.database, FILE_SHARE_READ | FILE_SHARE_WRITE)
+            .map_err(|_| fail())?;
+        let mut executable = open_existing(&ticket.executable, FILE_SHARE_READ | FILE_SHARE_DELETE)
+            .map_err(|_| fail())?;
+        if db.canonicalize().map_err(|_| fail())? != ticket.database
+            || identity(&database).map_err(|_| fail())? != ticket.database_id
+            || identity(&executable).map_err(|_| fail())? != ticket.executable_id
+            || executable_digest(&mut executable).map_err(|_| fail())? != ticket.executable_digest
+            || Scope::resolve(&ticket.scope)?.id() != ticket.fence.project_id
+        {
+            return Err(fail());
+        }
+        let conn = Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(super::super::model::MemoryError::from)?;
+        if !lifecycle::worker_launch_allowed_on(&conn, &ticket.fence)? {
+            return Err(super::super::model::MemoryError::Conflict.into());
+        }
+        Ok((database, executable))
+    }
+
+    pub(crate) fn child_run(db: &Path, launch: &str) -> worker::Result<worker::WorkerStatus> {
+        let ticket: Ticket = serde_json::from_str(launch).map_err(|_| fail())?;
+        if !ticket.nonce.is_empty() || !ticket.environment.is_empty() {
+            return Err(fail());
+        }
+        validate_origin(&ticket).map_err(|_| fail())?;
+        let _pins = pin_launch(db, &ticket)?;
+        worker::run_for_launch(db, &ticket.fence)
+    }
+
     pub(super) fn scheduled_run(db: &Path, input: &Path) -> worker::Result<worker::WorkerStatus> {
         let validation = (|| -> io::Result<(Ticket, File)> {
             let mut file = open_existing(input, FILE_SHARE_READ)?;
@@ -840,14 +926,11 @@ mod windows {
             }
             let ticket: Ticket = serde_json::from_slice(&bytes)?;
             task_name(&ticket.nonce)?;
-            if ticket.protocol != 1
-                || ticket.runtime_version != env!("CARGO_PKG_VERSION")
-                || input
-                    != ticket
-                        .database
-                        .with_extension(format!("hook-ipc.worker-host-{}.json", ticket.nonce))
-                || std::env::current_exe()?.canonicalize()? != ticket.executable
-                || std::env::current_dir()?.canonicalize()? != ticket.directory
+            validate_origin(&ticket)?;
+            if input
+                != ticket
+                    .database
+                    .with_extension(format!("hook-ipc.worker-host-{}.json", ticket.nonce))
             {
                 return Err(io::Error::other("Worker launch identity changed"));
             }
@@ -866,26 +949,7 @@ mod windows {
             // made this delayed launch stale. Deletion does not stop this action.
             delete_owned(&ticket, input).map_err(|_| fail())?;
             definition_removed = true;
-            let _database = open_existing(&ticket.database, FILE_SHARE_READ | FILE_SHARE_WRITE)
-                .map_err(|_| fail())?;
-            let mut _executable =
-                open_existing(&ticket.executable, FILE_SHARE_READ | FILE_SHARE_DELETE)
-                    .map_err(|_| fail())?;
-            if db.canonicalize().map_err(|_| fail())? != ticket.database
-                || identity(&_database).map_err(|_| fail())? != ticket.database_id
-                || identity(&_executable).map_err(|_| fail())? != ticket.executable_id
-                || executable_digest(&mut _executable).map_err(|_| fail())?
-                    != ticket.executable_digest
-                || Scope::resolve(&ticket.scope)?.id() != ticket.fence.project_id
-            {
-                return Err(fail());
-            }
-            let conn = Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-                .map_err(super::super::model::MemoryError::from)?;
-            if !lifecycle::worker_launch_allowed_on(&conn, &ticket.fence)? {
-                return Err(super::super::model::MemoryError::Conflict.into());
-            }
-            drop(conn);
+            let _pins = pin_launch(db, &ticket)?;
             apply_environment(&ticket.environment).map_err(|_| fail())?;
             drop(file);
             fs::remove_file(input).map_err(|_| fail())?;
@@ -931,6 +995,30 @@ mod windows {
                 .database
                 .with_extension(format!("hook-ipc.worker-host-{}.json", ticket.nonce));
             (ticket, input)
+        }
+
+        #[test]
+        fn child_launch_keeps_environment_out_of_argv_and_preserves_the_fence() {
+            let (mut ticket, _) = fixture();
+            ticket.nonce.clear();
+            ticket
+                .environment
+                .insert("HTTP_PROXY".into(), Some("private-proxy".into()));
+            let command = child_command(ticket).unwrap();
+            let args: Vec<_> = command.get_args().collect();
+            assert_eq!(args[3], "child-run");
+            assert!(
+                args.iter()
+                    .all(|arg| !arg.to_string_lossy().contains("private-proxy"))
+            );
+            assert!(
+                command.get_envs().any(|(key, value)| key == "HTTP_PROXY"
+                    && value == Some(OsStr::new("private-proxy")))
+            );
+            let launch: Ticket = serde_json::from_str(args[5].to_str().unwrap()).unwrap();
+            assert!(launch.environment.is_empty() && launch.nonce.is_empty());
+            assert_eq!(launch.fence.generation, 7);
+            assert_eq!(launch.fence.project_generation, 3);
         }
 
         #[test]

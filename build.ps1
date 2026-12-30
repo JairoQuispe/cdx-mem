@@ -28,7 +28,7 @@ function Get-BuildRelay {
     $taskCompile = Join-Path $CacheRoot ('.compile-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $taskCompile | Out-Null
     $taskCompiled = Join-Path $taskCompile $taskAssemblyName
-    Invoke-CheckedNative 'powershell.exe' @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',
+    Invoke-CheckedNative 'powershell.exe' @('-NoProfile','-NonInteractive','-File',
         (Join-Path $PSScriptRoot 'scripts/memory/build-relay.ps1'),'-Source',$Source,'-Destination',$taskCompiled)
     $taskDllHash = (Get-FileHash -LiteralPath $taskCompiled -Algorithm SHA256).Hash.ToLowerInvariant()
     @{abi=1;sha256=$taskDllHash;source_sha256=$taskSourceHash;target='Windows PowerShell 5.1 .NET Framework'} |
@@ -63,7 +63,7 @@ try {
     $taskManifest = Get-Content -LiteralPath (Join-Path $taskPackage '.codex-plugin/plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskVersion = [string]$taskManifest.version
     $taskActualVersion = (Invoke-CheckedNative $taskBinary @('--version')).Trim()
-    if ($taskVersion -ne '0.11.0' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.11.0.' }
+    if ($taskVersion -ne '0.11.1' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.11.1.' }
     $taskHash = (Get-FileHash -LiteralPath $taskBinary -Algorithm SHA256).Hash.ToLowerInvariant()
     $taskRuntimeId = $taskVersion + '-' + $taskHash.Substring(0,16)
     $taskOutput = Join-Path $PSScriptRoot 'plugins/cdx-mem/bin'
@@ -120,6 +120,7 @@ try {
     if (Test-Path -LiteralPath $taskLegacyBinary -PathType Leaf) { Remove-Item -LiteralPath $taskLegacyBinary }
     Write-Output ('cdx-mem ' + $taskVersion + ' SHA256 ' + $taskHash)
     if ($Test) {
+        Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_runtime_integrity.py'))
         Invoke-CheckedNative 'pwsh.exe' @('-NoProfile','-File',(Join-Path $PSScriptRoot 'tests/memory_launcher.ps1'))
         Invoke-CheckedNative 'pwsh.exe' @('-NoProfile','-File',(Join-Path $PSScriptRoot 'tests/memory_launcher.ps1'),'-Transport','Node')
         Invoke-CheckedNative 'cargo' @('fmt', '--check')

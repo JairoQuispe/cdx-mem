@@ -490,6 +490,27 @@ class ObserverFixture:
 
 
 def positive(fixture):
+    fixture.policy(enabled=False)
+    config = fixture.project / ".codex/memory.json"
+    before = config.read_bytes()
+    control = fixture.status()["control"]
+    stale = fixture.runtime / "stale.json"
+    certificate = json.loads(Path(fixture.env["CDX_MEM_OBSERVER_CERTIFICATE"]).read_bytes())
+    stale.write_text(json.dumps({**certificate, "profile_hash": "0" * 64}), encoding="utf-8")
+    for action, overrides, reason in (
+        ("enable", {"CDX_MEM_OBSERVER_CERTIFICATE": str(fixture.runtime / "missing.json")}, "observer certify"),
+        ("resume", {"CDX_MEM_OBSERVER_CERTIFICATE": str(stale)}, "observer certify"),
+        ("enable", {"CDX_MEM_CODEX_EXE": "codex.exe"}, "absolute path"),
+        ("enable", {"CDX_MEM_CODEX_EXE": str(fixture.project / "codex.exe")}, "provider_executable_unavailable"),
+    ):
+        result = subprocess.run([fixture.binary, "--db", fixture.db, "--project", fixture.project, "observer", action],
+                                cwd=fixture.project, env={**fixture.env, **overrides}, capture_output=True, timeout=35)
+        require(result.returncode != 0 and reason.encode() in result.stderr, f"Wrong preflight result: {result.stderr}")
+        require(config.read_bytes() == before and fixture.status()["control"] == control,
+                "A failed observer preflight changed project policy or durable state")
+    fixture.call("observer", "enable", timeout=35)
+    require(fixture.status()["control"]["enabled"] and not fixture.server.state.http_post_attempts,
+            "Enabling the certified observer failed or dispatched a generation")
     first, events, _ = fixture.case("decision_solution")
     memories = fixture.memories()
     require({row["text"] for row in memories} == {DECISION, SOLUTION}, "Decision and solution were not both extracted")

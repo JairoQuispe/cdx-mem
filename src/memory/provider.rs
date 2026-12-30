@@ -113,6 +113,19 @@ fn transport_error() -> ProviderOutcome {
         "app_server_transport_unavailable",
     )
 }
+fn executable_error(_error: std::io::Error, fallback: ProviderOutcome) -> ProviderOutcome {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::{ERROR_VIRUS_DELETED, ERROR_VIRUS_INFECTED};
+        if matches!(
+            _error.raw_os_error().map(|code| code as u32),
+            Some(ERROR_VIRUS_INFECTED | ERROR_VIRUS_DELETED)
+        ) {
+            return isolation_error("provider_executable_blocked_by_antivirus");
+        }
+    }
+    fallback
+}
 
 fn output_schema() -> Value {
     let id = json!({"type":"string","pattern":"^evt_[0-9a-fA-F]{32}$"});
@@ -711,8 +724,9 @@ impl PreparedProvider {
             return Err(isolation_error("fixture_endpoint_must_be_loopback"));
         }
         let directory = RuntimeDirectory::create(&options.runtime_dir)?;
-        let executable_path = fs::canonicalize(&options.codex_executable)
-            .map_err(|_| isolation_error("provider_executable_unavailable"))?;
+        let unavailable =
+            |e| executable_error(e, isolation_error("provider_executable_unavailable"));
+        let executable_path = fs::canonicalize(&options.codex_executable).map_err(unavailable)?;
         let mut executable_options = fs::OpenOptions::new();
         executable_options.read(true);
         #[cfg(windows)]
@@ -722,11 +736,9 @@ impl PreparedProvider {
         }
         let mut executable = executable_options
             .open(&executable_path)
-            .map_err(|_| isolation_error("provider_executable_unavailable"))?;
+            .map_err(unavailable)?;
         let mut hasher = blake3::Hasher::new();
-        hasher
-            .update_reader(&mut executable)
-            .map_err(|_| isolation_error("provider_executable_unavailable"))?;
+        hasher.update_reader(&mut executable).map_err(unavailable)?;
         let executable_hash = hasher.finalize().to_hex().to_string();
         let cwd = &directory.0;
         let home = env
@@ -1662,17 +1674,17 @@ mod platform {
         System::{
             IO::CancelSynchronousIo,
             JobObjects::{
-                AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+                CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
                 JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
                 SetInformationJobObject, TerminateJobObject,
             },
             Pipes::CreatePipe,
             Threading::{
-                CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW,
+                CREATE_NO_WINDOW, CREATE_UNICODE_ENVIRONMENT, CreateProcessW,
                 DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT, GetProcessTimes,
                 InitializeProcThreadAttributeList, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-                PROCESS_INFORMATION, ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW,
-                UpdateProcThreadAttribute, WaitForSingleObject,
+                PROC_THREAD_ATTRIBUTE_JOB_LIST, PROCESS_INFORMATION, STARTF_USESTDHANDLES,
+                STARTUPINFOEXW, UpdateProcThreadAttribute, WaitForSingleObject,
             },
         },
     };
@@ -1769,16 +1781,34 @@ mod platform {
                 return Err(transport_error());
             }
             let handles = [child_input.0, child_output.0, nul.as_raw_handle()];
+            let job = Handle(unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) });
+            if job.0.is_null() {
+                return Err(isolation_error("process_job_unavailable"));
+            }
+            let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if unsafe {
+                SetInformationJobObject(
+                    job.0,
+                    JobObjectExtendedLimitInformation,
+                    (&limits as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                    std::mem::size_of_val(&limits) as u32,
+                )
+            } == 0
+            {
+                return Err(isolation_error("process_job_unavailable"));
+            }
+            let jobs = [job.0];
             let mut size = 0;
             unsafe {
-                InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut size);
+                InitializeProcThreadAttributeList(std::ptr::null_mut(), 2, 0, &mut size);
             }
             if size == 0 {
                 return Err(transport_error());
             }
             let mut storage = vec![0_u128; size.div_ceil(std::mem::size_of::<u128>())];
             let attributes = storage.as_mut_ptr().cast();
-            if unsafe { InitializeProcThreadAttributeList(attributes, 1, 0, &mut size) } == 0 {
+            if unsafe { InitializeProcThreadAttributeList(attributes, 2, 0, &mut size) } == 0 {
                 return Err(transport_error());
             }
             struct Attributes(*mut c_void);
@@ -1804,18 +1834,16 @@ mod platform {
             {
                 return Err(transport_error());
             }
-            let job = Handle(unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) });
-            if job.0.is_null() {
-                return Err(isolation_error("process_job_unavailable"));
-            }
-            let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
-            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            // Windows assigns the job at creation, with no uncontained child if the parent exits.
             if unsafe {
-                SetInformationJobObject(
-                    job.0,
-                    JobObjectExtendedLimitInformation,
-                    (&limits as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
-                    std::mem::size_of_val(&limits) as u32,
+                UpdateProcThreadAttribute(
+                    attributes,
+                    0,
+                    PROC_THREAD_ATTRIBUTE_JOB_LIST as usize,
+                    jobs.as_ptr().cast(),
+                    std::mem::size_of_val(&jobs),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
                 )
             } == 0
             {
@@ -1847,29 +1875,30 @@ mod platform {
             }
             environment.push(0);
             let mut info: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
-            // The suspended child receives only three explicitly whitelisted handles.
+            let application = wide(executable.as_os_str());
+            let directory = wide(cwd.as_os_str());
             if unsafe {
                 CreateProcessW(
-                    wide(executable.as_os_str()).as_ptr(),
+                    application.as_ptr(),
                     command.as_mut_ptr(),
                     std::ptr::null(),
                     std::ptr::null(),
                     1,
-                    EXTENDED_STARTUPINFO_PRESENT
-                        | CREATE_SUSPENDED
-                        | CREATE_NO_WINDOW
-                        | CREATE_UNICODE_ENVIRONMENT,
+                    EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
                     environment.as_ptr().cast(),
-                    wide(cwd.as_os_str()).as_ptr(),
+                    directory.as_ptr(),
                     &startup.StartupInfo,
                     &mut info,
                 )
             } == 0
             {
-                return Err(transport_error());
+                return Err(executable_error(
+                    std::io::Error::last_os_error(),
+                    transport_error(),
+                ));
             }
             let process = Handle(info.hProcess);
-            let primary = Handle(info.hThread);
+            let _primary = Handle(info.hThread);
             let mut creation: FILETIME = unsafe { std::mem::zeroed() };
             let mut exit = creation;
             let mut kernel = creation;
@@ -1878,25 +1907,16 @@ mod platform {
                 GetProcessTimes(process.0, &mut creation, &mut exit, &mut kernel, &mut user)
             } != 0;
             let birth = ((creation.dwHighDateTime as u64) << 32) | creation.dwLowDateTime as u64;
-            if !identity || birth == 0 || unsafe { AssignProcessToJobObject(job.0, process.0) } == 0
-            {
-                unsafe {
-                    windows_sys::Win32::System::Threading::TerminateProcess(process.0, 1);
-                    WaitForSingleObject(process.0, 5000);
-                }
+            if !identity || birth == 0 {
                 return Err(isolation_error("process_job_unavailable"));
             }
-            let mut owned = Self {
+            let owned = Self {
                 process,
                 job,
                 pid: info.dwProcessId,
                 birth,
                 terminated: false,
             };
-            if unsafe { ResumeThread(primary.0) } == u32::MAX {
-                owned.terminate();
-                return Err(transport_error());
-            }
             Ok((owned, parent_output.into_file(), parent_input.into_file()))
         }
         pub fn terminate(&mut self) {
@@ -1951,6 +1971,27 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    #[test]
+    fn only_explicit_antivirus_errors_block_the_provider() {
+        use std::io::Error;
+        for code in [225, 226] {
+            let outcome = executable_error(Error::from_raw_os_error(code), transport_error());
+            assert_eq!(outcome.reason, "provider_executable_blocked_by_antivirus");
+            assert_eq!(outcome.category, ProviderCategory::UnsupportedIsolation);
+            assert!(!outcome.dispatched);
+        }
+        for code in [2, 5] {
+            for fallback in [
+                transport_error(),
+                isolation_error("provider_executable_unavailable"),
+            ] {
+                let outcome = executable_error(Error::from_raw_os_error(code), fallback.clone());
+                assert_eq!(outcome.category, fallback.category);
+                assert_eq!(outcome.reason, fallback.reason);
+            }
+        }
+    }
     #[test]
     fn mcp_disable_list_uses_effective_registrations_only() {
         let mut names = std::collections::BTreeSet::new();

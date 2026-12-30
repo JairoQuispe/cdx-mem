@@ -229,6 +229,8 @@ async function main() {
   const bundled = path.join(bin, 'runtime', runtimeId);
   const bundledExe = path.join(bundled, 'cdx-mem.exe');
   const bundledRelay = path.join(bundled, meta.relay_file);
+  // Do not run the external copy when the installed executable has been removed.
+  verify(bundledExe, meta.sha256);
   let args = process.argv.slice(2);
   let hookInput, hookAttempted = false;
   const bootstrap = args[0] === 'hook-bootstrap';
@@ -240,7 +242,6 @@ async function main() {
       // A resident worker uses its own already verified image. Validate every
       // bundled payload before sending it an event, and materialize the CLI
       // runtime only if this pre-submission fast path actually needs fallback.
-      verify(bundledExe, meta.sha256);
       verify(bundledRelay, meta.relay_sha256);
       // A concurrent MCP launcher may have published the runtime meanwhile.
       // Existing runtimes retain the same corruption/relay-repair checks below.
@@ -256,7 +257,6 @@ async function main() {
   if (!fs.existsSync(runtime)) {
     const stage = fs.mkdtempSync(path.join(runtimeRoot, '.stage-'));
     try {
-      verify(bundledExe, meta.sha256);
       verify(bundledRelay, meta.relay_sha256);
       fs.copyFileSync(bundledExe, path.join(stage, 'cdx-mem.exe'), fs.constants.COPYFILE_EXCL);
       fs.copyFileSync(bundledRelay, path.join(stage, meta.relay_file), fs.constants.COPYFILE_EXCL);
@@ -295,5 +295,9 @@ async function main() {
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { if (!child.killed) child.kill(signal); });
 }
 main().catch(error => {
-  fail('cdx-mem bootstrap could not verify its local runtime.');
+  if (error.code === 'ENOENT' && path.basename(error.path || '') === 'cdx-mem.exe') {
+    fail('cdx-mem.exe missing. Check the installation and Windows Security protection history.');
+  } else {
+    fail('cdx-mem bootstrap could not verify its local runtime.');
+  }
 });

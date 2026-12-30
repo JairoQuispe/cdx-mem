@@ -53,8 +53,14 @@ function Invoke-ManagementProcess {
             throw 'management_process_timeout'
         }
         $taskText = $taskOut.GetAwaiter().GetResult()
-        $null = $taskErr.GetAwaiter().GetResult()
-        if ($taskProcess.ExitCode -ne 0) { throw 'management_process_failed' }
+        $taskErrorText = $taskErr.GetAwaiter().GetResult()
+        if ($taskProcess.ExitCode -ne 0) {
+            if ($taskErrorText.Trim() -cin @(
+                'cdx-mem: Close unverified legacy memory clients before migration or purge.',
+                'cdx-mem: Close memory clients from the previous runtime before schema migration.'
+            )) { throw 'previous_clients_active' }
+            throw 'management_process_failed'
+        }
         return $taskText
     }
     finally { $taskProcess.Dispose() }
@@ -73,8 +79,13 @@ function Invoke-Lifecycle {
     }
     return $taskValue
 }
+function Assert-RuntimeBinary {
+    param([string]$Path,[string]$Digest,[string]$Location)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "${Location}_runtime_missing" }
+    if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $Digest) { throw "${Location}_runtime_hash_mismatch" }
+}
 function Get-PackageRuntime {
-    param([string]$Package)
+    param([string]$Package,[string]$Location='package')
     $taskManifest = Get-Content -LiteralPath (Join-Path $Package '.codex-plugin/plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskMeta = Get-Content -LiteralPath (Join-Path $Package 'bin/runtime.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($taskManifest.name -ne 'cdx-mem' -or $taskManifest.version -ne $taskMeta.version -or
@@ -84,8 +95,7 @@ function Get-PackageRuntime {
     $taskDigest = ([string]$taskMeta.sha256).ToLowerInvariant()
     $taskId = [string]$taskMeta.version + '-' + $taskDigest.Substring(0,16)
     $taskBinary = Join-Path $Package ('bin/runtime/' + $taskId + '/cdx-mem.exe')
-    if (-not (Test-Path -LiteralPath $taskBinary -PathType Leaf) -or
-        (Get-FileHash -LiteralPath $taskBinary -Algorithm SHA256).Hash.ToLowerInvariant() -ne $taskDigest) { throw 'invalid_package_hash' }
+    Assert-RuntimeBinary $taskBinary $taskDigest $Location
     $taskRelayHash = $null
     $taskRelayName = $null
     if ($taskMeta.schema_version -eq 2) {
@@ -100,12 +110,18 @@ function Get-PackageRuntime {
             -not (Test-Path -LiteralPath $taskSourcePath -PathType Leaf) -or
             (Get-FileHash -LiteralPath $taskRelayPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $taskRelayHash -or
             (Get-FileHash -LiteralPath $taskSourcePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $taskMeta.relay_source_sha256) { throw 'invalid_relay_hash' }
+        $taskBinding = $taskMeta.version + ':' + $taskDigest + ':' + $taskRelayHash
+        $taskLauncherPath = Join-Path $Package 'bin/cdx-mem.ps1'
+        $taskLauncherBinding = '$taskRuntimeBinding = ''' + $taskBinding + ''' # RUNTIME_BINDING'
+        if (-not (Test-Path -LiteralPath $taskLauncherPath -PathType Leaf) -or
+            -not ([IO.File]::ReadAllLines($taskLauncherPath) -ccontains $taskLauncherBinding)) { throw 'invalid_powershell_launcher_binding' }
         $taskNodePath = Join-Path $Package 'bin/cdx-mem.cjs'
-        $taskNodeBinding = 'const RUNTIME_BINDING = ''' + $taskMeta.version + ':' + $taskDigest + ':' + $taskRelayHash + '''; // RUNTIME_BINDING'
+        $taskNodeBinding = 'const RUNTIME_BINDING = ''' + $taskBinding + '''; // RUNTIME_BINDING'
         if (-not (Test-Path -LiteralPath $taskNodePath -PathType Leaf) -or
             -not ([IO.File]::ReadAllLines($taskNodePath) -ccontains $taskNodeBinding)) { throw 'invalid_node_bootstrap_binding' }
-        if ($Action -in @('Install','Update')) {
-            $taskNodeVersion = (Invoke-ManagementProcess 'node.exe' @('--version')).Trim()
+        if ($Location -eq 'package' -and $Action -in @('Install','Update')) {
+            $script:taskNodeExe = (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+            $taskNodeVersion = (Invoke-ManagementProcess $taskNodeExe @('--version')).Trim()
             if ($taskNodeVersion -notmatch '^v(\d+)\.\d+\.\d+' -or [int]$Matches[1] -lt 22) { throw 'node_22_required' }
         }
     }
@@ -115,19 +131,26 @@ function Get-PackageRuntime {
 }
 function Publish-Runtime {
     param($PackageRuntime)
-    $taskLauncher = Join-Path $PackageRuntime.package 'bin/cdx-mem.ps1'
-    $taskVersion = Invoke-ManagementProcess 'powershell.exe' @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$taskLauncher,'--version')
-    if ($taskVersion.Trim() -notin @(('cdx-mem ' + $PackageRuntime.version),('codex-memory ' + $PackageRuntime.version)) -or
-        -not (Test-Path -LiteralPath $PackageRuntime.runtime -PathType Leaf) -or
-        (Get-FileHash -LiteralPath $PackageRuntime.runtime -Algorithm SHA256).Hash.ToLowerInvariant() -ne $PackageRuntime.sha256) {
-        throw 'runtime_identity_mismatch'
+    if (Test-Path -LiteralPath (Split-Path -Parent $PackageRuntime.runtime)) {
+        Assert-RuntimeBinary $PackageRuntime.runtime $PackageRuntime.sha256 'external'
     }
+    if ($PackageRuntime.schemaVersion -eq 2) {
+        $taskVersion = Invoke-ManagementProcess $taskNodeExe @((Join-Path $PackageRuntime.package 'bin/cdx-mem.cjs'),'--version')
+    } else {
+        $taskLauncher = Join-Path $PackageRuntime.package 'bin/cdx-mem.ps1'
+        $taskVersion = Invoke-ManagementProcess 'powershell.exe' @('-NoProfile','-NonInteractive','-File',$taskLauncher,'--version')
+    }
+    if ($taskVersion.Trim() -notin @(('cdx-mem ' + $PackageRuntime.version),('codex-memory ' + $PackageRuntime.version))) { throw 'runtime_identity_mismatch' }
+    Assert-PublishedRuntime $PackageRuntime
+}
+function Assert-PublishedRuntime {
+    param($PackageRuntime)
+    Assert-RuntimeBinary $PackageRuntime.runtime $PackageRuntime.sha256 'external'
     if ($PackageRuntime.schemaVersion -eq 2) {
         $taskPublishedRelay = Join-Path (Split-Path -Parent $PackageRuntime.runtime) $PackageRuntime.relayFile
         if (-not (Test-Path -LiteralPath $taskPublishedRelay -PathType Leaf) -or
             (Get-FileHash -LiteralPath $taskPublishedRelay -Algorithm SHA256).Hash.ToLowerInvariant() -ne $PackageRuntime.relayHash) { throw 'published_relay_mismatch' }
     }
-    return $PackageRuntime
 }
 function Get-CachePackages {
     $taskCache = Join-Path $CodexHome 'plugins/cache'
@@ -288,13 +311,23 @@ try {
     $taskPluginId = 'cdx-mem@' + $taskMarketplaceName
     $taskBefore = @(Get-CachePackages)
     $taskRuntime = $null
-    if ($taskSourcePackage -and ($Action -in @('Install','Update') -or -not $taskPriorRecord)) { $taskCandidate = Get-PackageRuntime $taskSourcePackage }
-    if ($Action -notin @('Install','Update') -and $taskPriorRecord -and (Test-Path -LiteralPath $taskPriorRecord.runtimePath -PathType Leaf)) {
-        if ((Get-FileHash -LiteralPath $taskPriorRecord.runtimePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $taskPriorRecord.sha256) { throw 'invalid_retained_runtime' }
+    $taskNativeStatus = $Action -eq 'Status' -and $taskBefore.Count -eq 1 -and -not $taskPriorRecord
+    if ($taskSourcePackage -and ($Action -in @('Install','Update') -or (-not $taskPriorRecord -and -not $taskNativeStatus))) { $taskCandidate = Get-PackageRuntime $taskSourcePackage }
+    if ($Action -notin @('Install','Update') -and $taskPriorRecord -and ($taskPriorRecord.installed -or (Test-Path -LiteralPath $taskPriorRecord.runtimePath -PathType Leaf))) {
+        Assert-RuntimeBinary $taskPriorRecord.runtimePath $taskPriorRecord.sha256 'external'
+        if ($Action -eq 'Status' -and $taskPriorRecord.installed -and $taskBefore.Count -gt 0) {
+            Assert-CachePath $taskPriorRecord.installedPath
+            $taskCached = Get-PackageRuntime $taskPriorRecord.installedPath 'cached'
+            if ($taskCached.sha256 -ne $taskPriorRecord.sha256) { throw 'cached_runtime_hash_mismatch' }
+        }
         $taskRuntime = $taskPriorRecord.runtimePath
+    } elseif ($taskNativeStatus) {
+        $taskCached = Get-PackageRuntime $taskBefore[0].path 'cached'
+        Assert-PublishedRuntime $taskCached
+        $taskRuntime = $taskCached.runtime
     } elseif ($taskCandidate) { $taskRuntime = $taskCandidate.binary
     } elseif ($taskBefore.Count -eq 1) {
-        $taskCandidate = Get-PackageRuntime $taskBefore[0].path; $taskRuntime = $taskCandidate.binary
+        $taskCandidate = Get-PackageRuntime $taskBefore[0].path 'cached'; $taskRuntime = $taskCandidate.binary
     }
     if (-not $taskRuntime) { throw 'reviewed_runtime_required' }
     $taskNativeBefore = $null
@@ -359,7 +392,7 @@ try {
         [IO.Directory]::CreateDirectory($taskManagementDirectory) | Out-Null
         $taskManagementLock = [IO.File]::Open((Join-Path $taskManagementDirectory 'management.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
         $taskPhase = 'stage_runtime'
-        $taskCandidate = Publish-Runtime $taskCandidate
+        Publish-Runtime $taskCandidate
         $taskRuntime = $taskCandidate.runtime
         $taskBackup = Backup-CachePackages $taskBefore
         if ($taskPriorMarketplace -and $taskNativeBefore) {
@@ -384,8 +417,9 @@ try {
         if ($taskInstalled.pluginId -ne $taskPluginId -or -not $taskInstalled.installedPath -or $taskInstalled.version -ne $taskCandidate.version) { throw 'native_install_identity_mismatch' }
         Assert-CachePath $taskInstalled.installedPath
         $taskPhase = 'verify_installed'
-        $taskVerified = Publish-Runtime (Get-PackageRuntime $taskInstalled.installedPath)
+        $taskVerified = Get-PackageRuntime $taskInstalled.installedPath 'cached'
         if ($taskVerified.sha256 -ne $taskCandidate.sha256 -or -not (Test-PackageCopy $taskSourcePackage $taskInstalled.installedPath)) { throw 'installed_package_mismatch' }
+        Assert-PublishedRuntime $taskVerified
         $taskRecord = @{version=1;installed=$true;pluginId=$taskPluginId;marketplaceName=$taskMarketplaceName;
             marketplaceRoot=$MarketplaceRoot;installedPath=$taskInstalled.installedPath;runtimePath=$taskVerified.runtime;
             runtimeId=$taskVerified.id;packageVersion=$taskVerified.version;sha256=$taskVerified.sha256;dbPath=$DatabasePath}
@@ -404,6 +438,8 @@ try {
     }
 }
 catch {
+    $taskReason = $_.Exception.Message
+    $taskCause = $_.Exception.GetBaseException()
     if ($taskPrepared -and -not $taskActivated -and -not $taskActivationAttempted) {
         try {
             if ($taskNativeChanged) {
@@ -442,6 +478,19 @@ catch {
     $taskOutcome = @{ok=$false;action=$Action;error=$taskPhase;message='Management did not complete.';
         rolledBack=$taskRolledBack;rollbackFailed=$taskRollbackFailed;backupPath=($taskBackup.path);dataPreserved=$true;
         maintenanceToken=$(if ($taskPrepared -and -not $taskRolledBack) { $taskPrepared.token } else { $null })}
+    if ($taskReason -ceq 'previous_clients_active') {
+        $taskOutcome.reason = $taskReason
+        $taskOutcome.message = 'Cierra los clientes anteriores de cdx-mem y consulta lifecycle.legacy_clients con Status.'
+    } elseif ($taskCause -is [ComponentModel.Win32Exception] -and $taskCause.NativeErrorCode -in @(225,226)) {
+        $taskOutcome.reason = 'antivirus_blocked'
+        $taskOutcome.message = 'Windows bloqueó el inicio del proceso. Revisa el Historial de protección de Seguridad de Windows.'
+    } elseif ($taskReason -cmatch '^(package|cached|external)_runtime_(missing|hash_mismatch)\z') {
+        $taskOutcome.reason = $taskReason
+        $taskOutcome.message = 'Comprueba la integridad de cdx-mem.exe y revisa el Historial de protección de Seguridad de Windows.'
+    } elseif ($taskReason -cin @('installed_plugin_required','invalid_powershell_launcher_binding','invalid_node_bootstrap_binding','invalid_package_metadata',
+            'invalid_relay_hash','published_relay_mismatch','installed_package_mismatch','runtime_identity_mismatch','node_22_required')) {
+        $taskOutcome.reason = $taskReason
+    }
 }
 finally { if ($taskManagementLock) { $taskManagementLock.Dispose() } }
 if ($taskLastProject) { $taskOutcome.project = $taskLastProject }

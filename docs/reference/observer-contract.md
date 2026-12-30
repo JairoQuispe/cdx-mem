@@ -39,7 +39,9 @@ La condición efectiva es `instructionSources=[]`. Codex 0.174 carga instruccion
 
 Si es necesario, usar `model_catalog_json` privado con el mismo slug/proveedor y capacidades de herramientas eliminadas, aplicado al arranque. No confundir flags deseados con aislamiento efectivo: comprobar versión/configuración/modelo, instructionSources, estado MCP y request.tools real en las pruebas locales. Cualquier RPC de herramienta recibido se deniega, cancela e invalida el resultado. No persistir razonamiento ni leer transcritos.
 
-El app-server y sus descendientes pertenecen a un Job Object Windows con kill-on-close, asignado antes de ejecutar el hijo. El proceso worker posee el handle; su muerte debe terminar los hijos. Registrar PID/nacimiento del hijo para verificarlo, sin matar procesos ajenos ni presentar una limpieza del harness como garantía del producto.
+El app-server y sus descendientes pertenecen a un Job Object Windows con kill-on-close, asignado al crear el hijo mediante `PROC_THREAD_ATTRIBUTE_JOB_LIST` en Windows 10 o posterior. El worker posee el handle y su muerte termina los hijos. El proceso se identifica por PID e instante de creación.
+
+Desde 0.11.1, `observer enable` y `observer resume` comprueban el certificado contra el perfil efectivo antes de cambiar la política o la época. La preparación no envía `thread/sample`. El proveedor vuelve a verificar el aislamiento antes del despacho. El ejecutable debe ser un `codex.exe` de ruta absoluta. Se ignoran las entradas relativas o vacías de PATH.
 
 ## Salida y evidencia
 
