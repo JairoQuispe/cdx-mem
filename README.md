@@ -1,12 +1,12 @@
-# cdx-mem 0.11.3 para Codex en Windows
+# cdx-mem 0.11.4 para Codex en Windows
 
 **Actualizaciones desde [GitHub Releases](https://github.com/JairoQuispe/cdx-mem/releases/latest).** En el equipo que quieres actualizar, usa `$cdx-mem:memory-check-updates` para comparar versiones o `$cdx-mem:memory-update-plugin` para descargar, verificar y aplicar el ZIP de Windows x64. Ambas acciones se ejecutan a petición. Los hooks y el servidor MCP siguen funcionando sin consultar GitHub.
 
-**Para llevar la versión 0.11.3 a otro equipo**, copia el [ZIP de Windows x64](https://github.com/JairoQuispe/cdx-mem/releases/download/v0.11.3/cdx-mem-0.11.3-windows-x64.zip) y comprueba su integridad en PowerShell desde la carpeta de destino.
+**Para llevar la versión 0.11.4 a otro equipo**, copia el [ZIP de Windows x64](https://github.com/JairoQuispe/cdx-mem/releases/download/v0.11.4/cdx-mem-0.11.4-windows-x64.zip) y su [archivo SHA-256](https://github.com/JairoQuispe/cdx-mem/releases/download/v0.11.4/cdx-mem-0.11.4-windows-x64.zip.sha256). Comprueba su integridad en PowerShell desde la carpeta de destino.
 
 ```powershell
-$zip = '.\cdx-mem-0.11.3-windows-x64.zip'
-$sha256 = 'fc45883f97aed813d32d1f306e9073445178ce5087a7b8409368969cf2be9020'
+$zip = '.\cdx-mem-0.11.4-windows-x64.zip'
+$sha256 = ((Get-Content -LiteralPath ($zip + '.sha256') -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -ne $sha256) {
     throw 'El ZIP no coincide con la publicación. Descárgalo de nuevo.'
 }
@@ -159,7 +159,7 @@ Pide a Codex guardar una decisión con `memory_save`; en otra conversación del 
 
 Revisa los hooks en `/hooks` de la CLI o **Settings → Hooks** de la aplicación y abre una conversación nueva para cargar la versión instalada. La captura conserva prompts y respuestas visibles, resultados de herramientas, errores y eventos de sesión admitidos. Devuelve el control sin esperar inferencia. Sin activar el observador, los lotes quedan en `awaiting_provider` y puedes crear recuerdos con `memory_save`. La [validación de escritorio de 0.8.0](docs/testing/lifecycle-and-gui.md) distingue los casos manuales comprobados de los pendientes. La [prueba histórica de fase 7](target/memory-phase7/desktop-final-gui-da26269e/root-gui-verification.json) conserva una petición humana con detalle automático y respuesta correcta sin herramientas; su recuerdo temporal se retiró después. La evidencia anterior del índice al inicio se conserva en [fase 6](docs/history/fase6-memoria.md).
 
-El observador está desactivado por defecto. Consulta su [configuración y comandos](docs/README.md): `observer certify` comprueba aislamiento con respuestas locales sintéticas; `observer enable` autoriza la extracción automática de eventos nuevos y `observer disable` la detiene. Cuota, autenticación, aislamiento o consumo desconocido producen una pausa durable. Los tokens reservados no representan un límite duro de facturación.
+El observador está desactivado por defecto y requiere **Codex CLI 0.174.0 o posterior**. Ejecuta `observer certify` para comprobar el aislamiento con respuestas locales sintéticas. Repite la certificación si cambias el ejecutable de Codex. Consulta la [configuración y los comandos](docs/README.md) antes de activar la extracción automática de eventos nuevos con `observer enable`. Puedes detenerla con `observer disable`. Cuota, autenticación, aislamiento o consumo desconocido producen una pausa durable. Los tokens reservados no representan un límite duro de facturación.
 
 El servidor del paquete exige el directorio de proyecto que Codex proporciona en los metadatos `codex/sandbox-state`. Nunca utiliza la carpeta de caché del plugin como sustituto. En Windows, la identidad del proyecto se basa en volumen e identificador de directorio: los worktrees y directorios distintos permanecen separados incluso con nombres que solo difieren en mayúsculas.
 

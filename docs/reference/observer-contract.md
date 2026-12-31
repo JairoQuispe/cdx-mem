@@ -43,6 +43,8 @@ El app-server y sus descendientes pertenecen a un Job Object Windows con kill-on
 
 Desde 0.11.1, `observer enable` y `observer resume` comprueban el certificado contra el perfil efectivo antes de cambiar la política o la época. La preparación no envía `thread/sample`. El proveedor vuelve a verificar el aislamiento antes del despacho. El ejecutable debe ser un `codex.exe` de ruta absoluta. Se ignoran las entradas relativas o vacías de PATH.
 
+El mínimo es **Codex CLI 0.174.0** según la precedencia de SemVer. Por ejemplo, `0.174.0-rc.1` queda por debajo del mínimo y `0.180.0-alpha.5.1` lo supera. El servidor inicial y el aislado deben anunciar la misma versión en `initialize`. Esa versión y la huella del ejecutable forman parte del perfil certificado. Un cambio de ejecutable requiere repetir `observer certify`, incluso si la nueva versión supera el mínimo.
+
 ## Salida y evidencia
 
 JSON estricto versionado, con hasta cinco candidatos: tipo, título, texto, archivos, evidencia y reemplazo/consolidación opcional. La evidencia incluye IDs de eventos del lote y citas exactas presentes en material visible admitido; también puede referir al prompt contextual mediante su ID guardado. No se aceptan IDs ajenos, fuentes borradas/caducadas ni citas inventadas.

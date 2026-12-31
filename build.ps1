@@ -63,7 +63,7 @@ try {
     $taskManifest = Get-Content -LiteralPath (Join-Path $taskPackage '.codex-plugin/plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskVersion = [string]$taskManifest.version
     $taskActualVersion = (Invoke-CheckedNative $taskBinary @('--version')).Trim()
-    if ($taskVersion -ne '0.11.3' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.11.3.' }
+    if ($taskVersion -ne '0.11.4' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.11.4.' }
     $taskHash = (Get-FileHash -LiteralPath $taskBinary -Algorithm SHA256).Hash.ToLowerInvariant()
     $taskRuntimeId = $taskVersion + '-' + $taskHash.Substring(0,16)
     $taskOutput = Join-Path $PSScriptRoot 'plugins/cdx-mem/bin'

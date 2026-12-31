@@ -404,6 +404,8 @@ class ObserverFixture:
             self.server.state.pending.remove(pending)
         self.server.state.check()
         certificate = result["certificate"]
+        cli = subprocess.check_output([self.env["CDX_MEM_CODEX_EXE"], "--version"], env=self.env, text=True, timeout=10).strip()
+        require(cli == "codex-cli " + certificate["cli_version"], "Certificate does not match the actual Codex CLI")
         require(certificate["profile_version"] == 2 and certificate["observed_tools_empty"] and certificate["observed_canaries_absent"] and
                 certificate["model"] == self.model and certificate["provider"] == "openai", "Native isolation certificate mismatch")
         require(Path(self.env["CDX_MEM_OBSERVER_CERTIFICATE"]).is_file(), "Certify did not persist its certificate")
@@ -497,9 +499,13 @@ def positive(fixture):
     stale = fixture.runtime / "stale.json"
     certificate = json.loads(Path(fixture.env["CDX_MEM_OBSERVER_CERTIFICATE"]).read_bytes())
     stale.write_text(json.dumps({**certificate, "profile_hash": "0" * 64}), encoding="utf-8")
+    wrong_version = fixture.runtime / "wrong-version.json"
+    other_cli = "0.175.0" if certificate["cli_version"] == "0.174.0" else "0.174.0"
+    wrong_version.write_text(json.dumps({**certificate, "cli_version": other_cli}), encoding="utf-8")
     for action, overrides, reason in (
         ("enable", {"CDX_MEM_OBSERVER_CERTIFICATE": str(fixture.runtime / "missing.json")}, "observer certify"),
         ("resume", {"CDX_MEM_OBSERVER_CERTIFICATE": str(stale)}, "observer certify"),
+        ("enable", {"CDX_MEM_OBSERVER_CERTIFICATE": str(wrong_version)}, "observer certify"),
         ("enable", {"CDX_MEM_CODEX_EXE": "codex.exe"}, "absolute path"),
         ("enable", {"CDX_MEM_CODEX_EXE": str(fixture.project / "codex.exe")}, "provider_executable_unavailable"),
     ):

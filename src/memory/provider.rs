@@ -1,5 +1,6 @@
 //! Isolated Codex app-server sampling from a private static seed. No fallback or replay.
 use super::observer_model::{ObservationOutput, ProviderUsage};
+use semver::Version;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -16,7 +17,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-const CLI_VERSION: &str = "0.174.0";
+const MIN_CLI_VERSION: Version = Version::new(0, 174, 0);
 const FRAME_BYTES: usize = 1024 * 1024;
 const OUTPUT_BYTES: usize = 32 * 1024;
 const INPUT_BYTES: usize = 128 * 1024;
@@ -210,7 +211,7 @@ fn seed_hash(path: &Path) -> PResult<blake3::Hash> {
     }
     Ok(blake3::hash(&bytes))
 }
-fn create_private_seed(directory: &Path) -> PResult<(PathBuf, String, String)> {
+fn create_private_seed(directory: &Path, cli_version: &str) -> PResult<(PathBuf, String, String)> {
     let thread_id = seed_uuid(directory, "thread");
     let turn_id = seed_uuid(directory, "turn");
     let path = directory.join("private-static-seed.jsonl");
@@ -221,7 +222,7 @@ fn create_private_seed(directory: &Path) -> PResult<(PathBuf, String, String)> {
         (
             "session_meta",
             json!({"session_id":thread_id,"id":thread_id,"timestamp":stamp,"cwd":directory,
-            "originator":"cdx-mem-private-observer","cli_version":CLI_VERSION,"source":"cli",
+            "originator":"cdx-mem-private-observer","cli_version":cli_version,"source":"cli",
                 "model_provider":OPENAI_ALIAS,"history_mode":"legacy","dynamic_tools":[],"multi_agent_version":"disabled"}),
         ),
         (
@@ -403,7 +404,20 @@ fn prepare_request(
         })?;
     rpc.request(method, params, remaining)
 }
-fn initialize(rpc: &mut Rpc, deadline: Instant, stage: &'static str) -> PResult<()> {
+fn supported_cli_version(version: &str) -> bool {
+    version.len() <= 160
+        && Version::parse(version).is_ok_and(|v| v.cmp_precedence(&MIN_CLI_VERSION).is_ge())
+}
+fn app_server_version(agent: &str) -> PResult<&str> {
+    // Only the first product identifies the server. Later tokens may describe other software.
+    agent
+        .split_whitespace()
+        .next()
+        .and_then(|product| product.strip_prefix("cdx-mem-observer/"))
+        .filter(|version| supported_cli_version(version))
+        .ok_or_else(|| isolation_error("unsupported_app_server_version"))
+}
+fn initialize(rpc: &mut Rpc, deadline: Instant, stage: &'static str) -> PResult<String> {
     let response = prepare_request(
         rpc,
         "initialize",
@@ -413,14 +427,9 @@ fn initialize(rpc: &mut Rpc, deadline: Instant, stage: &'static str) -> PResult<
     let agent = response["userAgent"]
         .as_str()
         .ok_or_else(|| isolation_error("app_server_version_unverified"))?;
-    if !agent.split_whitespace().any(|part| {
-        part.strip_suffix(')')
-            .unwrap_or(part)
-            .ends_with(&format!("/{CLI_VERSION}"))
-    }) {
-        return Err(isolation_error("unsupported_app_server_version"));
-    }
-    rpc.send(&json!({"method":"initialized","params":{}}))
+    let version = app_server_version(agent)?;
+    rpc.send(&json!({"method":"initialized","params":{}}))?;
+    Ok(version.to_owned())
 }
 fn cached_auth(rpc: &mut Rpc, deadline: Instant) -> PResult<String> {
     let status = prepare_request(
@@ -585,17 +594,23 @@ fn local_endpoint(endpoint: &str) -> bool {
         .or_else(|| authority.strip_prefix("[::1]:"));
     port.is_some_and(|port| port.parse::<u16>().is_ok_and(|value| value > 0))
 }
-fn openai_alias(base_url: Option<&str>) -> Value {
+fn openai_alias(base_url: Option<&str>, cli_version: &str) -> Value {
     let mut definition = json!({"name":"OpenAI","wire_api":"responses",
         "requires_openai_auth":true,"supports_websockets":false,"supports_standalone_web_search":true,
         "request_max_retries":0,"stream_max_retries":0,
-        "http_headers":{"version":CLI_VERSION},"env_http_headers":{"OpenAI-Organization":"OPENAI_ORGANIZATION","OpenAI-Project":"OPENAI_PROJECT"}});
+        "http_headers":{"version":cli_version},"env_http_headers":{"OpenAI-Organization":"OPENAI_ORGANIZATION","OpenAI-Project":"OPENAI_PROJECT"}});
     if let Some(url) = base_url.filter(|url| !url.is_empty()) {
         definition["base_url"] = json!(url);
     }
     definition
 }
-fn profile_hash(metadata: &Value, model: &str, provider: &str, executable: &str) -> String {
+fn profile_hash(
+    metadata: &Value,
+    model: &str,
+    provider: &str,
+    executable: &str,
+    cli_version: &str,
+) -> String {
     let mut config = base_config(Path::new("private-runtime"));
     config
         .as_object_mut()
@@ -605,8 +620,8 @@ fn profile_hash(metadata: &Value, model: &str, provider: &str, executable: &str)
         .as_object_mut()
         .expect("private config object")
         .remove("log_dir");
-    let value = json!({"version":PROFILE_VERSION,"cli":CLI_VERSION,"executable_blake3":executable,"metadata":metadata,"model":model,
-        "provider":provider,"runtime_definition":openai_alias(None),"config":config,"schema":output_schema(),"instructions":OBSERVER_INSTRUCTIONS});
+    let value = json!({"version":PROFILE_VERSION,"cli":cli_version,"executable_blake3":executable,"metadata":metadata,"model":model,
+        "provider":provider,"runtime_definition":openai_alias(None,cli_version),"config":config,"schema":output_schema(),"instructions":OBSERVER_INSTRUCTIONS});
     blake3::hash(value.to_string().as_bytes())
         .to_hex()
         .to_string()
@@ -614,7 +629,7 @@ fn profile_hash(metadata: &Value, model: &str, provider: &str, executable: &str)
 fn certified(certificate: Option<&IsolationCertificate>, report: &IsolationReport) -> bool {
     certificate.is_some_and(|certificate| {
         certificate.profile_version == PROFILE_VERSION
-            && certificate.cli_version == CLI_VERSION
+            && certificate.cli_version == report.cli_version
             && certificate.profile_hash == report.profile_hash
             && certificate.model == report.model
             && certificate.provider == report.provider
@@ -661,6 +676,7 @@ pub struct PreparedProvider {
     prepare_deadline: Instant,
 }
 struct Preparation {
+    cli_version: String,
     directory: RuntimeDirectory,
     env: BTreeMap<String, String>,
     config: Value,
@@ -753,7 +769,7 @@ impl PreparedProvider {
         let mut config = base_config(cwd);
         let mut bootstrap = Rpc::launch(&executable_path, &arguments(&config)?, &env, cwd)?;
         bootstrap.cancel = request.cancel.clone();
-        initialize(
+        let cli_version = initialize(
             &mut bootstrap,
             deadline,
             "bootstrap_initialize_transport_unavailable",
@@ -828,6 +844,7 @@ impl PreparedProvider {
             options,
             request,
             Preparation {
+                cli_version,
                 directory,
                 env,
                 config,
@@ -850,6 +867,7 @@ impl PreparedProvider {
         preparation: Preparation,
     ) -> PResult<Self> {
         let Preparation {
+            cli_version,
             directory,
             mut env,
             mut config,
@@ -870,7 +888,7 @@ impl PreparedProvider {
             .map_err(|_| isolation_error("private_catalog_unavailable"))?;
         config["model_catalog_json"] = json!(catalog);
         let base = options.test_endpoint.as_deref().or(native_base.as_deref());
-        config["model_providers"] = json!({OPENAI_ALIAS:openai_alias(base)});
+        config["model_providers"] = json!({OPENAI_ALIAS:openai_alias(base,&cli_version)});
         config["model_provider"] = json!(OPENAI_ALIAS);
         config["model"] = json!(model);
         if options.test_endpoint.is_some() {
@@ -901,11 +919,14 @@ impl PreparedProvider {
         }
         let mut rpc = Rpc::launch(&executable_path, &arguments(&config)?, &env, cwd)?;
         rpc.cancel = request.cancel.clone();
-        initialize(
+        let isolated_version = initialize(
             &mut rpc,
             deadline,
             "isolated_initialize_transport_unavailable",
         )?;
+        if isolated_version != cli_version {
+            return Err(isolation_error("app_server_version_mismatch"));
+        }
         let checked = prepare_request(
             &mut rpc,
             "config/read",
@@ -949,7 +970,7 @@ impl PreparedProvider {
         if runtime_auth != expected_auth {
             return Err(isolation_error("provider_authentication_identity_mismatch"));
         }
-        let (seed_path, expected_thread_id, seed_turn_id) = create_private_seed(cwd)?;
+        let (seed_path, expected_thread_id, seed_turn_id) = create_private_seed(cwd, &cli_version)?;
         let start = prepare_request(
             &mut rpc,
             "thread/resume",
@@ -1012,8 +1033,14 @@ impl PreparedProvider {
         }
         let mut report = IsolationReport {
             profile_version: PROFILE_VERSION,
-            cli_version: CLI_VERSION.into(),
-            profile_hash: profile_hash(&metadata, &model, &provider, &executable_hash),
+            profile_hash: profile_hash(
+                &metadata,
+                &model,
+                &provider,
+                &executable_hash,
+                &cli_version,
+            ),
+            cli_version,
             executable_blake3: executable_hash,
             model,
             provider,
@@ -1332,7 +1359,7 @@ pub fn certificate_from_report(
     cutoff_http_attempts: u32,
 ) -> PResult<IsolationCertificate> {
     if report.profile_version != PROFILE_VERSION
-        || report.cli_version != CLI_VERSION
+        || !supported_cli_version(&report.cli_version)
         || report.executable_blake3.len() != 64
         || !report.instruction_sources_empty
         || !report.mcp_inactive
@@ -1356,7 +1383,7 @@ pub fn certificate_from_report(
     }
     Ok(IsolationCertificate {
         profile_version: PROFILE_VERSION,
-        cli_version: CLI_VERSION.into(),
+        cli_version: report.cli_version.clone(),
         profile_hash: report.profile_hash.clone(),
         model: report.model.clone(),
         provider: report.provider.clone(),
@@ -2083,19 +2110,50 @@ mod tests {
         assert_eq!(filtered["context_window"], model["context_window"]);
         assert!(filtered["apply_patch_tool_type"].is_null());
         assert_eq!(filtered["experimental_supported_tools"], json!([]));
-        let hash = profile_hash(&filtered, "chosen-model", "openai", "exe-a");
+        let hash = profile_hash(&filtered, "chosen-model", "openai", "exe-a", "0.174.0");
         assert_ne!(
             hash,
-            profile_hash(&filtered, "chosen-model", "openai", "exe-b")
+            profile_hash(&filtered, "chosen-model", "openai", "exe-b", "0.174.0")
         );
         assert_ne!(
             hash,
-            profile_hash(&filtered, "other-model", "openai", "exe-a")
+            profile_hash(&filtered, "other-model", "openai", "exe-a", "0.174.0")
+        );
+        assert_ne!(
+            hash,
+            profile_hash(&filtered, "chosen-model", "openai", "exe-a", "0.175.0")
         );
     }
     #[test]
+    fn app_server_requires_a_verified_semantic_version_at_or_above_the_floor() {
+        for version in [
+            "0.174.0",
+            "0.174.0+build.1",
+            "0.174.1",
+            "0.180.0-alpha.5.1",
+            "1.0.0",
+        ] {
+            let agent = format!("cdx-mem-observer/{version} (Windows 10.0; x86_64) terminal/0.1.0");
+            assert_eq!(app_server_version(&agent).unwrap(), version);
+        }
+        for agent in [
+            "",
+            "other/0.180.0",
+            "cdx-mem-observer/0.99.0",
+            "cdx-mem-observer/0.174.0-rc.1",
+            "cdx-mem-observer/0.173.99 terminal/0.180.0",
+            "cdx-mem-observer/0.174",
+            "cdx-mem-observer/0.175.0junk",
+            "cdx-mem-observer/0.175.0.1",
+        ] {
+            assert_eq!(
+                app_server_version(agent).unwrap_err().reason,
+                "unsupported_app_server_version"
+            );
+        }
+    }
+    #[test]
     fn supported_native_catalog_normalizes_only_ignored_async_compaction() {
-        assert_eq!(CLI_VERSION, "0.174.0");
         let absent = json!({"slug":"chosen-model","context_window":200000,
             "future_model_field":{"retained":true},
             "model_messages":{"instructions_template":"Native instructions",
@@ -2112,14 +2170,15 @@ mod tests {
             filtered["model_messages"]["future_message_field"],
             absent["model_messages"]["future_message_field"]
         );
-        let hash = profile_hash(&filtered, "chosen-model", "openai", "exe-a");
+        let hash = profile_hash(&filtered, "chosen-model", "openai", "exe-a", "0.174.0");
         assert_eq!(
             hash,
             profile_hash(
                 &filter_model(&present).unwrap(),
                 "chosen-model",
                 "openai",
-                "exe-a"
+                "exe-a",
+                "0.174.0"
             )
         );
         for path in ["instructions_template", "future_message_field"] {
@@ -2131,7 +2190,8 @@ mod tests {
                     &filter_model(&changed).unwrap(),
                     "chosen-model",
                     "openai",
-                    "exe-a"
+                    "exe-a",
+                    "0.174.0"
                 )
             );
         }
@@ -2143,7 +2203,8 @@ mod tests {
                 &filter_model(&changed).unwrap(),
                 "chosen-model",
                 "openai",
-                "exe-a"
+                "exe-a",
+                "0.174.0"
             )
         );
     }
@@ -2221,7 +2282,8 @@ mod tests {
     #[test]
     fn private_seed_contains_only_static_bootstrap_and_prompt_carries_complete_schema() {
         let directory = tempfile::tempdir().unwrap();
-        let (path, thread, turn) = create_private_seed(directory.path()).unwrap();
+        let version = "0.180.0-alpha.5.1";
+        let (path, thread, turn) = create_private_seed(directory.path(), version).unwrap();
         assert_eq!(thread.len(), 36);
         assert_eq!(turn.len(), 36);
         assert_ne!(thread, turn);
@@ -2241,7 +2303,10 @@ mod tests {
             serde_json::from_str(fs::read_to_string(&path).unwrap().lines().next().unwrap())
                 .unwrap();
         assert_eq!(first["payload"]["multi_agent_version"], "disabled");
-        assert_eq!(openai_alias(None)["supports_websockets"], false);
+        assert_eq!(first["payload"]["cli_version"], version);
+        let alias = openai_alias(None, version);
+        assert_eq!(alias["http_headers"]["version"], version);
+        assert_eq!(alias["supports_websockets"], false);
         assert_eq!(PROFILE_VERSION, 2);
     }
     #[test]
