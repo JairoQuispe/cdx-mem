@@ -2,6 +2,18 @@
 
 **Actualizaciones desde [GitHub Releases](https://github.com/JairoQuispe/cdx-mem/releases/latest).** En el equipo que quieres actualizar, usa `$cdx-mem:memory-check-updates` para comparar versiones o `$cdx-mem:memory-update-plugin` para descargar, verificar y aplicar el ZIP de Windows x64. Ambas acciones se ejecutan a petición. Los hooks y el servidor MCP siguen funcionando sin consultar GitHub.
 
+**Para llevar la versión 0.11.3 a otro equipo**, copia el [ZIP de Windows x64](https://github.com/JairoQuispe/cdx-mem/releases/download/v0.11.3/cdx-mem-0.11.3-windows-x64.zip) y comprueba su integridad en PowerShell desde la carpeta de destino.
+
+```powershell
+$zip = '.\cdx-mem-0.11.3-windows-x64.zip'
+$sha256 = 'fc45883f97aed813d32d1f306e9073445178ce5087a7b8409368969cf2be9020'
+if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -ne $sha256) {
+    throw 'El ZIP no coincide con la publicación. Descárgalo de nuevo.'
+}
+```
+
+Si la comprobación termina sin errores, extrae el ZIP completo en una carpeta permanente. Cierra Codex y sigue la sección «Instalar o actualizar» de `INSTALAR.md`. Usa `Update` para una instalación existente o `Install` para una nueva.
+
 **Si tienes 0.11.2 o anterior**, descarga [manage-memory.ps1](https://github.com/JairoQuispe/cdx-mem/releases/latest/download/manage-memory.ps1) y verifica su SHA-256 con la publicación. Cierra Codex y ejecuta desde la carpeta de descarga en PowerShell 7.3 o posterior.
 
 ```powershell
