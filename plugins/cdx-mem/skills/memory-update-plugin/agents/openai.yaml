@@ -1,0 +1,4 @@
+interface:
+  display_name: "Actualizar cdx-mem"
+  short_description: "Descarga y verifica la versión estable de cdx-mem"
+  default_prompt: "Usa $memory-update-plugin para actualizar cdx-mem en este equipo."

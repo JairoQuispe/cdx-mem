@@ -38,8 +38,9 @@ def installed_package(home, *, env=None, project=None):
     installed = manifests[0].parent.parent
     manifest = json.loads(manifests[0].read_bytes())
     require(manifest.get("mcpServers") == "./.mcp.json" and manifest.get("skills") == "./skills/", "Wrong manifest")
-    for path in ("skills/memory-checkpoint/SKILL.md", "skills/memory-checkpoint/agents/openai.yaml"):
-        require((installed / path).read_bytes() == (PACKAGE / path).read_bytes(), "Installed checkpoint skill changed")
+    for path in (PACKAGE / "skills").rglob("*"):
+        if path.is_file():
+            require((installed / path.relative_to(PACKAGE)).read_bytes() == path.read_bytes(), "Installed skill changed")
     spec = json.loads((installed / ".mcp.json").read_bytes())
     require(spec == json.loads((PACKAGE / ".mcp.json").read_bytes()), "Installed MCP declaration was changed")
     server = spec.get("mcpServers", {}).get("cdx_mem", {})

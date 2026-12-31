@@ -1,5 +1,7 @@
 # Pruebas
 
+Tras compilar, `py -3 -B tests/memory_remote_update.py` comprueba las actualizaciones en un perfil temporal. Usa el paquete real y sustituye GitHub, la CLI de Codex y las llamadas de mantenimiento en una copia del gestor. Verifica que consultar no descargue el ZIP, que no se reinstale ni se retroceda, que se respeten los plugins desactivados y que se rechacen versiones preliminares, orígenes inesperados, huellas incorrectas y rutas externas. Simula el bloqueo por clientes activos y la activación correcta. `tests/memory_package.py` comprueba que Codex instale todas las skills.
+
 En 0.11.1, `py -3 -B tests/memory_runtime_integrity.py` comprueba en un perfil temporal la pérdida o alteración de los ejecutables. `tests/memory_launcher.ps1` prueba también la ausencia del ejecutable instalado con la copia externa intacta. El grupo `positive` de `tests/memory_observer_e2e.py` comprueba que fallar la validación del proveedor no cambia la política ni la época.
 
 Las [notas de 0.11.0](../docs/testing/release-0.11.0.md) registran el artefacto, la validación de publicación y sus límites. `build.ps1 -Test` ejecuta la suite integrada sobre el paquete generado.

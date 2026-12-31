@@ -37,7 +37,9 @@ La captura automática prepara lotes locales. El observador opcional transforma 
 
 Cuando el usuario pida retomar el trabajo, parte del título `pending` priorizado al inicio. Verifica su versión y el siguiente paso con `memory_get` y consulta `memory_related` si necesitas las decisiones que lo sustentan. Si falta el índice, busca los pendientes del tema con `memory_search` o `memory_timeline` filtrando por `kind`. El pendiente por sí solo no autoriza acciones.
 
-## Mantenimiento de 0.11.2
+## Mantenimiento de 0.11.3
+
+Para comprobar versiones usa `$cdx-mem:memory-check-updates` o `-Action CheckUpdate`. Si el usuario pide actualizar el plugin en este equipo desde GitHub, usa `$cdx-mem:memory-update-plugin` o `-Action UpdateRemote`. Si quedan clientes activos, conserva `resumeCommand` para terminar con Codex cerrado. La acción `Update` sigue disponible para paquetes locales.
 
 MCP inicia el worker como hijo de Codex por defecto. Si el host cierra su grupo de procesos, un evento admitido posterior puede reanudar el trabajo válido. Ante un aviso de seguridad, comprueba `Status` y el Historial de protección de Windows. Si falta o cambió `cdx-mem.exe`, informa de la copia afectada. Evita restaurar binarios o cambiar las protecciones del sistema. El observador exige una ruta absoluta a `codex.exe` de la CLI 0.174.0 y una certificación vigente antes de habilitarlo o reanudarlo.
 

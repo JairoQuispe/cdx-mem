@@ -1,8 +1,29 @@
-# cdx-mem 0.11.2 para Windows x64
+# cdx-mem 0.11.3 para Windows x64
 
-La versión 0.11.2 añade un límite de reintentos a las indicaciones de `memory_code`. Mientras se actualiza el índice, Codex puede comprobar el estado una vez y repetir la consulta original si recibe `ready`. La actualización desde 0.11.1 conserva el esquema de memoria 6.
+## Actualizar desde GitHub
 
-Si ya tienes el plugin, cierra Codex y sus clientes anteriores y sigue los pasos de [Instalar o actualizar](#instalar-o-actualizar).
+La primera actualización desde 0.11.2 o anterior se puede hacer con un solo archivo. Descarga [manage-memory.ps1](https://github.com/JairoQuispe/cdx-mem/releases/latest/download/manage-memory.ps1) en una carpeta propia y compara `Get-FileHash .\manage-memory.ps1 -Algorithm SHA256` con la huella de la [publicación estable](https://github.com/JairoQuispe/cdx-mem/releases/latest) antes de ejecutarlo. Conserva una copia de seguridad de tu base con los clientes cerrados. En PowerShell 7.3 o posterior, desde esa carpeta, usa el perfil de la instalación existente.
+
+```powershell
+pwsh -NoProfile -File .\manage-memory.ps1 -Action CheckUpdate -Json
+pwsh -NoProfile -File .\manage-memory.ps1 -Action UpdateRemote -Json
+pwsh -NoProfile -File .\manage-memory.ps1 -Action Status -Json
+```
+
+Si usas rutas personalizadas, conserva `-CodexHome`, `-DatabasePath`, `-CodexExe` y `-Project` en las tres órdenes. El gestor remoto identifica `cdx-mem@alias-local` mediante la CLI nativa de Codex. Requiere una instalación existente y respeta la desactivación del plugin. Para instalarlo por primera vez usa el ZIP completo y la acción `Install` descrita más abajo.
+
+Desde la versión 0.11.3 puedes pedir estas acciones a Codex en el equipo de destino.
+
+| Skill | Resultado |
+|---|---|
+| `$cdx-mem:memory-check-updates` | Compara `installedVersion` y `latestVersion`. Consulta metadatos sin descargar el ZIP. |
+| `$cdx-mem:memory-update-plugin` | Aplica solo una versión estable superior. Si ya estás al día, devuelve `updated: false`. |
+
+Si el gestor devuelve `previous_clients_active` y `resumeCommand`, copia ese comando antes de cerrar el chat. Cierra Codex y los clientes anteriores y ejecútalo en PowerShell 7. Aprovecha el paquete preparado sin repetir la descarga. Una actualización termina cuando el gestor confirma `ok: true` con la versión esperada. Vuelve a abrir Codex, revisa los hooks y empieza una conversación nueva.
+
+Estas acciones consultan la [última publicación estable](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) de `JairoQuispe/cdx-mem`. El gestor verifica el SHA-256 del ZIP publicado por GitHub antes de extraerlo. El origen del marketplace queda bajo `CODEX_HOME/memory/cdx-mem/updates/`. Conserva la carpeta en uso. Si la consulta falla o la huella no coincide, revisa la conexión o el paquete. No ejecutes un archivo rechazado.
+
+Desde 0.11.2, el plugin incorpora un límite de reintentos a las indicaciones de `memory_code`. Mientras se actualiza el índice, Codex puede comprobar el estado una vez y repetir la consulta original si recibe `ready`. La actualización desde 0.11.1 conserva el esquema de memoria 6.
 
 ## Si Defender quitó la versión 0.11.0
 
@@ -20,7 +41,7 @@ Requisitos del paquete compilado en Windows 10/11 x64
 - PowerShell 7.3 o posterior para el gestor, Node.js 22 o posterior para la instalación, MCP y hooks, y Git para los proyectos con ramas e índice.
 - [Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) compatible con el binario MSVC. El launcher opcional de la CLI usa Windows PowerShell 5.1.
 
-Desde PowerShell 7, compara el resultado de `Get-FileHash .\cdx-mem-0.11.2-windows-x64.zip -Algorithm SHA256` con el valor recibido por un canal de confianza. Si coincide, extrae el ZIP completo en una carpeta estable. Conserva la carpeta anterior separada y realiza una copia de seguridad de la base con sus clientes cerrados antes de actualizar. Si trabajas desde las fuentes, ejecuta primero `.\build.ps1`. Desde la carpeta que contiene `manage-memory.ps1` y `.agents`, ajusta el proyecto y conserva el mismo perfil y base que en la instalación anterior.
+Desde PowerShell 7, compara el resultado de `Get-FileHash .\cdx-mem-0.11.3-windows-x64.zip -Algorithm SHA256` con el valor recibido por un canal de confianza. Si coincide, extrae el ZIP completo en una carpeta estable. Conserva la carpeta anterior separada y realiza una copia de seguridad de la base con sus clientes cerrados antes de actualizar. Si trabajas desde las fuentes, ejecuta primero `.\build.ps1`. Desde la carpeta que contiene `manage-memory.ps1` y `.agents`, ajusta el proyecto y conserva el mismo perfil y base que en la instalación anterior.
 
 ```powershell
 $proyecto = 'C:\Proyectos\MiProyecto'
@@ -30,7 +51,7 @@ $opciones = @{ MarketplaceRoot = "$PWD"; Project = $proyecto; Json = $true }
 
 Para una instalación existente, incluso si perdió un ejecutable, usa `.\manage-memory.ps1 -Action Update @opciones`. Si el plugin nunca llegó a instalarse o el gestor indica `installed_plugin_required`, usa `.\manage-memory.ps1 -Action Install @opciones`. Esta última acción habilita explícitamente el plugin. El perfil se obtiene de `CODEX_HOME` o de `%USERPROFILE%\.codex`. Para ubicaciones personalizadas añade `CodexHome` o `DatabasePath` a las opciones.
 
-Repite `Status`. Comprueba `ok`, `installed` y `enabled` en verdadero, y `lifecycle.runtime_version` en `0.11.2`. Revisa los hooks en Codex y abre una conversación nueva. Si aparece `previous_clients_active`, revisa `lifecycle.legacy_clients` con `Status` y cierra las sesiones anteriores. Si hay `rollbackFailed`, conserva el diagnóstico y la copia de seguridad y revisa el estado de mantenimiento antes de continuar.
+Repite `Status`. Comprueba `ok`, `installed` y `enabled` en verdadero, y `lifecycle.runtime_version` en `0.11.3`. Revisa los hooks en Codex y abre una conversación nueva. Si aparece `previous_clients_active`, revisa `lifecycle.legacy_clients` con `Status` y cierra las sesiones anteriores. Si hay `rollbackFailed`, conserva el diagnóstico y la copia de seguridad y revisa el estado de mantenimiento antes de continuar.
 
 | Resultado del gestor | Qué comprobar |
 |---|---|

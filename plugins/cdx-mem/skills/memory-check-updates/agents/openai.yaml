@@ -1,0 +1,4 @@
+interface:
+  display_name: "Buscar actualizaciones de cdx-mem"
+  short_description: "Compara tu versión con la última estable de GitHub"
+  default_prompt: "Usa $memory-check-updates para comprobar si hay una nueva versión de cdx-mem."

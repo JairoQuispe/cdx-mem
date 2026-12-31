@@ -1,4 +1,15 @@
-# cdx-mem 0.11.2 para Codex en Windows
+# cdx-mem 0.11.3 para Codex en Windows
+
+**Actualizaciones desde [GitHub Releases](https://github.com/JairoQuispe/cdx-mem/releases/latest).** En el equipo que quieres actualizar, usa `$cdx-mem:memory-check-updates` para comparar versiones o `$cdx-mem:memory-update-plugin` para descargar, verificar y aplicar el ZIP de Windows x64. Ambas acciones se ejecutan a petición. Los hooks y el servidor MCP siguen funcionando sin consultar GitHub.
+
+**Si tienes 0.11.2 o anterior**, descarga [manage-memory.ps1](https://github.com/JairoQuispe/cdx-mem/releases/latest/download/manage-memory.ps1) y verifica su SHA-256 con la publicación. Cierra Codex y ejecuta desde la carpeta de descarga en PowerShell 7.3 o posterior.
+
+```powershell
+pwsh -NoProfile -File .\manage-memory.ps1 -Action CheckUpdate -Json
+pwsh -NoProfile -File .\manage-memory.ps1 -Action UpdateRemote -Json
+```
+
+Si hay clientes activos, el gestor devuelve `previous_clients_active` y el comando `resumeCommand` para terminar con el paquete ya preparado. Conserva la carpeta de actualización y revisa los hooks al abrir Codex. Consulta la [guía para perfiles personalizados e instalaciones nuevas](docs/reference/windows-defender.md).
 
 **Novedad en 0.11.2.** Si el índice de código está pendiente, `memory_code` indica a Codex cuándo reintentar la consulta y cuándo seguir con los archivos. La actualización desde 0.11.1 conserva el esquema de memoria 6.
 
@@ -23,7 +34,9 @@ Memoria local persistente por proyecto con SQLite, FTS5, corrección y olvido. E
 | [docs](docs/README.md) | Guía técnica, contratos vigentes e historial de validaciones. |
 | `target/` | Compilación, runtimes de desarrollo y evidencias locales. |
 
-`build.ps1` es la entrada única de compilación y empaquetado; `manage-memory.ps1` gestiona la instalación. El build genera `plugins/cdx-mem/bin/` y copia el gestor y el relay a `plugins/cdx-mem/scripts/`; esas salidas están excluidas de Git. Edita sus fuentes en la raíz y en `scripts/memory/`. `.codex/config.toml` contiene rutas de esta máquina y también queda fuera de Git; se regenera con `scripts/dev/setup-context-mode.ps1`.
+`build.ps1` compila y prepara el plugin local. Genera `plugins/cdx-mem/bin/` y copia el gestor y el relay a `plugins/cdx-mem/scripts/`. Esas salidas están excluidas de Git. Edita sus fuentes en la raíz y en `scripts/memory/`. `.codex/config.toml` contiene rutas de esta máquina y se regenera con `scripts/dev/setup-context-mode.ps1`.
+
+Para preparar una publicación de Windows x64, confirma los cambios en Git, ejecuta `.\build.ps1` y después `py -3 -B scripts/memory/package-release.py`. Este último genera el ZIP y su archivo `.sha256` en `target/packages/`. En GitHub Releases crea un borrador para ese commit con la etiqueta `vX.Y.Z`, adjunta ambos archivos y el `manage-memory.ps1` de la raíz. Incluye las huellas del gestor y del ZIP en las notas. Publica como última versión estable solo después de verificar los adjuntos. Subir código a `main` por sí solo no distribuye actualizaciones.
 
 ## Codebase Intelligence por CLI, MCP y contexto automático
 

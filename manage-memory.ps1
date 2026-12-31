@@ -1,7 +1,7 @@
 #Requires -Version 7.3
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Install','Update','Uninstall','Status','Purge')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('Install','Update','CheckUpdate','UpdateRemote','Uninstall','Status','Purge')][string]$Action,
     [string]$CodexHome,
     [string]$CodexExe,
     [string]$DatabasePath,
@@ -28,6 +28,7 @@ $taskMarketplaceChanged = $false
 $taskPriorMarketplace = $null
 $taskPriorSourceStable = $false
 $taskLastProject = $null
+$taskRelease = $null
 
 function Invoke-ManagementProcess {
     param([string]$Executable,[string[]]$Arguments,[int]$TimeoutSeconds=60)
@@ -68,6 +69,71 @@ function Invoke-ManagementProcess {
 function Invoke-Codex {
     param([string[]]$Arguments)
     return Invoke-ManagementProcess $CodexExe $Arguments
+}
+function Get-NativeInstallation {
+    $listing = Invoke-Codex @('plugin','list','--marketplace',$taskMarketplaceName,'--json') | ConvertFrom-Json
+    $found = @($listing.installed | Where-Object { $_.pluginId -eq $taskPluginId })
+    if ($found.Count -gt 1) { throw 'ambiguous_native_installation' }
+    if ($found.Count -eq 1) { return $found[0] }
+}
+function Get-ReleaseBytes {
+    param([string]$Uri,[int]$Limit)
+    $client = [Net.Http.HttpClient]::new()
+    try {
+        $client.DefaultRequestHeaders.UserAgent.ParseAdd('cdx-mem-updater')
+        $client.Timeout = [TimeSpan]::FromSeconds(60)
+        $client.MaxResponseContentBufferSize = $Limit
+        return ,$client.GetByteArrayAsync($Uri).GetAwaiter().GetResult()
+    }
+    catch { throw 'github_download_failed' }
+    finally { $client.Dispose() }
+}
+function Get-StableRelease {
+    $bytes = Get-ReleaseBytes 'https://api.github.com/repos/JairoQuispe/cdx-mem/releases/latest' 1MB
+    $release = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json -AsHashtable
+    if ($release.tag_name -isnot [string] -or $release.draft -isnot [bool] -or $release.draft -or
+        $release.prerelease -isnot [bool] -or $release.prerelease -or
+        $release.tag_name -cnotmatch '^v([0-9]+\.[0-9]+\.[0-9]+)\z') { throw 'invalid_stable_release' }
+    $version = $Matches[1]
+    if (-not ($version -as [version]) -or ([version]$version).ToString() -cne $version) { throw 'invalid_stable_release' }
+    $file = "cdx-mem-$version-windows-x64.zip"
+    $asset = @($release.assets | Where-Object { $_.name -ceq $file })
+    $url = "https://github.com/JairoQuispe/cdx-mem/releases/download/v$version/$file"
+    if ($asset.Count -ne 1 -or $asset[0].state -cne 'uploaded' -or $asset[0].digest -isnot [string] -or
+        $asset[0].browser_download_url -cne $url -or $asset[0].size -le 0 -or $asset[0].size -gt 32MB -or
+        $asset[0].digest -cnotmatch '^sha256:([a-f0-9]{64})\z') { throw 'invalid_release_asset' }
+    return @{latestVersion=$version;downloadUrl=$url;sha256=$Matches[1];size=$asset[0].size}
+}
+function Save-ReleasePackage {
+    param($Release)
+    $bytes = Get-ReleaseBytes $Release.downloadUrl 32MB
+    $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+    if ($bytes.Length -ne $Release.size -or $digest -ne $Release.sha256) { throw 'release_hash_mismatch' }
+    $folder = "cdx-mem-$($Release.latestVersion)-windows-x64"
+    $stream = [IO.MemoryStream]::new($bytes,$false)
+    try {
+        $archive = [IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Read)
+        $total = 0L
+        if ($archive.Entries.Count -gt 512 -or -not $archive.GetEntry("$folder/manage-memory.ps1")) {
+            throw 'invalid_release_archive'
+        }
+        foreach ($entry in $archive.Entries) {
+            $total += $entry.Length
+            if ($total -gt 128MB -or -not $entry.FullName.StartsWith("$folder/",[StringComparison]::Ordinal) -or
+                $entry.FullName -cnotmatch '^[.a-zA-Z0-9_/-]+\z' -or $entry.FullName -match '\.(/|\z)|//') {
+                throw 'invalid_release_archive'
+            }
+        }
+        # The marketplace must outlive both the download and the installed plugin cache.
+        $stage = Join-Path $CodexHome ('memory/cdx-mem/updates/' + [guid]::NewGuid().ToString('N'))
+        [IO.Compression.ZipFileExtensions]::ExtractToDirectory($archive,$stage)
+        return Join-Path $stage $folder
+    }
+    catch [IO.InvalidDataException] { throw 'invalid_release_archive' }
+    finally {
+        if ($archive) { $archive.Dispose() }
+        $stream.Dispose()
+    }
 }
 function Invoke-Lifecycle {
     param([string]$Runtime,[string[]]$Arguments)
@@ -287,11 +353,37 @@ try {
     if (-not $PSBoundParameters.ContainsKey('DatabasePath') -and -not $env:CDX_MEM_DB -and -not $env:CODEX_MEMORY_DB -and $taskPriorRecord.dbPath) {
         $DatabasePath = [IO.Path]::GetFullPath([string]$taskPriorRecord.dbPath)
     }
+    $taskMarketplaceName = 'alias-local'
+    if ($Action -in @('CheckUpdate','UpdateRemote')) {
+        $taskPhase = 'remote_preflight'
+        if ($MarketplaceRoot -or ($taskPriorRecord.marketplaceName -and $taskPriorRecord.marketplaceName -cne $taskMarketplaceName)) {
+            throw 'remote_marketplace_mismatch'
+        }
+        $taskPluginId = 'cdx-mem@alias-local'
+        $taskCurrent = Get-NativeInstallation
+        if (-not $taskCurrent) { throw 'installed_plugin_required' }
+        if ($taskCurrent.version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+\z' -or -not ($taskCurrent.version -as [version])) {
+            throw 'invalid_installed_version'
+        }
+        if ($Action -eq 'UpdateRemote' -and -not $taskCurrent.enabled) { throw 'disabled_plugin_requires_explicit_install' }
+        $taskPhase = 'check_release'
+        $taskRelease = Get-StableRelease
+        $taskRelease.installedVersion = $taskCurrent.version
+        $taskRelease.updateAvailable = [version]$taskRelease.latestVersion -gt [version]$taskCurrent.version
+        if ($Action -eq 'CheckUpdate' -or -not $taskRelease.updateAvailable) {
+            $taskRelease += @{ok=$true;action=$Action;pluginId=$taskPluginId;enabled=$taskCurrent.enabled;updated=$false}
+            $taskRelease | ConvertTo-Json
+            return
+        }
+        $taskPhase = 'download_release'
+        $MarketplaceRoot = Save-ReleasePackage $taskRelease
+        $Action = 'Update'
+        $taskPhase = 'verify_release'
+    }
     if (-not $MarketplaceRoot) {
         if (Test-Path -LiteralPath (Join-Path $PSScriptRoot '.agents/plugins/marketplace.json')) { $MarketplaceRoot = $PSScriptRoot }
         elseif ($taskPriorRecord -and $taskPriorRecord.marketplaceRoot) { $MarketplaceRoot = $taskPriorRecord.marketplaceRoot }
     }
-    $taskMarketplaceName = 'alias-local'
     $taskSourcePackage = $null
     if ($MarketplaceRoot -and -not (Test-Path -LiteralPath (Join-Path $MarketplaceRoot '.agents/plugins/marketplace.json') -PathType Leaf)) {
         if ($Action -in @('Install','Update')) { throw 'marketplace_root_required' }
@@ -304,6 +396,8 @@ try {
         if ($taskMarketplaceName -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw 'invalid_marketplace_name' }
         $taskEntries = @($taskCatalog.plugins | Where-Object { $_.name -eq 'cdx-mem' })
         if ($taskEntries.Count -ne 1 -or $taskEntries[0].source.source -ne 'local') { throw 'local_memory_package_required' }
+        if ($taskRelease -and ($taskMarketplaceName -cne 'alias-local' -or $taskCatalog.plugins.Count -ne 1 -or
+            $taskEntries[0].source.path -cne './plugins/cdx-mem')) { throw 'remote_marketplace_mismatch' }
         $taskSourcePackage = [IO.Path]::GetFullPath((Join-Path $MarketplaceRoot $taskEntries[0].source.path))
         $taskAllowedSource = $MarketplaceRoot.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
         if (-not $taskSourcePackage.StartsWith($taskAllowedSource,[StringComparison]::OrdinalIgnoreCase)) { throw 'invalid_source_path' }
@@ -313,6 +407,7 @@ try {
     $taskRuntime = $null
     $taskNativeStatus = $Action -eq 'Status' -and $taskBefore.Count -eq 1 -and -not $taskPriorRecord
     if ($taskSourcePackage -and ($Action -in @('Install','Update') -or (-not $taskPriorRecord -and -not $taskNativeStatus))) { $taskCandidate = Get-PackageRuntime $taskSourcePackage }
+    if ($taskRelease -and $taskCandidate.version -cne $taskRelease.latestVersion) { throw 'release_version_mismatch' }
     if ($Action -notin @('Install','Update') -and $taskPriorRecord -and ($taskPriorRecord.installed -or (Test-Path -LiteralPath $taskPriorRecord.runtimePath -PathType Leaf))) {
         Assert-RuntimeBinary $taskPriorRecord.runtimePath $taskPriorRecord.sha256 'external'
         if ($Action -eq 'Status' -and $taskPriorRecord.installed -and $taskBefore.Count -gt 0) {
@@ -332,10 +427,7 @@ try {
     if (-not $taskRuntime) { throw 'reviewed_runtime_required' }
     $taskNativeBefore = $null
     if ($taskBefore.Count -gt 0) {
-        $taskListing = Invoke-Codex @('plugin','list','--marketplace',$taskMarketplaceName,'--json') | ConvertFrom-Json
-        $taskNativeMatches = @($taskListing.installed | Where-Object { $_.pluginId -eq $taskPluginId })
-        if ($taskNativeMatches.Count -gt 1) { throw 'ambiguous_native_installation' }
-        if ($taskNativeMatches.Count -eq 1) { $taskNativeBefore = $taskNativeMatches[0] }
+        $taskNativeBefore = Get-NativeInstallation
     }
     if ($Action -eq 'Update' -and $taskNativeBefore -and -not $taskNativeBefore.enabled) {
         $taskPhase = 'disabled_plugin_requires_explicit_install'
@@ -391,6 +483,11 @@ try {
         $taskManagementDirectory = Join-Path $CodexHome 'memory/cdx-mem/management'
         [IO.Directory]::CreateDirectory($taskManagementDirectory) | Out-Null
         $taskManagementLock = [IO.File]::Open((Join-Path $taskManagementDirectory 'management.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+        if ($taskRelease) {
+            $taskLocked = Get-NativeInstallation
+            if (-not $taskLocked.enabled -or $taskLocked.version -cne $taskRelease.installedVersion -or
+                $taskNativeBefore.version -cne $taskRelease.installedVersion) { throw 'installation_changed' }
+        }
         $taskPhase = 'stage_runtime'
         Publish-Runtime $taskCandidate
         $taskRuntime = $taskCandidate.runtime
@@ -481,6 +578,18 @@ catch {
     if ($taskReason -ceq 'previous_clients_active') {
         $taskOutcome.reason = $taskReason
         $taskOutcome.message = 'Cierra los clientes anteriores de cdx-mem y consulta lifecycle.legacy_clients con Status.'
+        if ($taskRelease -and $taskPhase -eq 'lifecycle_prepare' -and -not $taskPrepared) {
+            $taskOutcome.preparedRoot = $MarketplaceRoot
+            $taskArgs = @('-File',(Join-Path $MarketplaceRoot 'manage-memory.ps1'),'-Action','Update',
+                '-CodexHome',$CodexHome,'-CodexExe',$CodexExe,'-Project',$Project,'-DatabasePath',$DatabasePath,'-Json')
+            $taskOutcome.resumeCommand = 'pwsh -NoProfile ' + (($taskArgs | ForEach-Object {
+                if ($_.StartsWith('-')) { $_ } else { "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($_) + "'" }
+            }) -join ' ')
+        }
+    } elseif ($taskReason -cin @('github_download_failed','invalid_stable_release','invalid_release_asset','release_hash_mismatch',
+            'invalid_release_archive','remote_marketplace_mismatch','invalid_installed_version','disabled_plugin_requires_explicit_install',
+            'release_version_mismatch','installation_changed','ambiguous_native_installation')) {
+        $taskOutcome.reason = $taskReason
     } elseif ($taskCause -is [ComponentModel.Win32Exception] -and $taskCause.NativeErrorCode -in @(225,226)) {
         $taskOutcome.reason = 'antivirus_blocked'
         $taskOutcome.message = 'Windows bloqueó el inicio del proceso. Revisa el Historial de protección de Seguridad de Windows.'
@@ -493,6 +602,11 @@ catch {
     }
 }
 finally { if ($taskManagementLock) { $taskManagementLock.Dispose() } }
+if ($taskRelease) {
+    $taskOutcome.action = 'UpdateRemote'
+    $taskOutcome.updated = $taskOutcome.ok
+    $taskOutcome.release = $taskRelease
+}
 if ($taskLastProject) { $taskOutcome.project = $taskLastProject }
 if ($Json) { $taskOutcome | ConvertTo-Json -Depth 14 }
 else { $taskOutcome | ConvertTo-Json -Depth 14 }

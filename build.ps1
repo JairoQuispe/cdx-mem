@@ -63,7 +63,7 @@ try {
     $taskManifest = Get-Content -LiteralPath (Join-Path $taskPackage '.codex-plugin/plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskVersion = [string]$taskManifest.version
     $taskActualVersion = (Invoke-CheckedNative $taskBinary @('--version')).Trim()
-    if ($taskVersion -ne '0.11.2' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.11.2.' }
+    if ($taskVersion -ne '0.11.3' -or $taskActualVersion -ne ('cdx-mem ' + $taskVersion)) { throw 'La versión del ejecutable no coincide con el paquete 0.11.3.' }
     $taskHash = (Get-FileHash -LiteralPath $taskBinary -Algorithm SHA256).Hash.ToLowerInvariant()
     $taskRuntimeId = $taskVersion + '-' + $taskHash.Substring(0,16)
     $taskOutput = Join-Path $PSScriptRoot 'plugins/cdx-mem/bin'
@@ -121,6 +121,7 @@ try {
     Write-Output ('cdx-mem ' + $taskVersion + ' SHA256 ' + $taskHash)
     if ($Test) {
         Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_runtime_integrity.py'))
+        Invoke-CheckedNative 'py' @('-3', '-B', (Join-Path $PSScriptRoot 'tests/memory_remote_update.py'))
         Invoke-CheckedNative 'pwsh.exe' @('-NoProfile','-File',(Join-Path $PSScriptRoot 'tests/memory_launcher.ps1'))
         Invoke-CheckedNative 'pwsh.exe' @('-NoProfile','-File',(Join-Path $PSScriptRoot 'tests/memory_launcher.ps1'),'-Transport','Node')
         Invoke-CheckedNative 'cargo' @('fmt', '--check')
