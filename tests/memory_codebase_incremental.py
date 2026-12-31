@@ -1024,6 +1024,14 @@ def scale_case(binary, base, count, env, measured_10k_seconds=None):
         with McpClient(binary, fixture.db, fixture.project, True, env=env) as client:
             during = mcp_call(client, fixture.project, "context", query="phase4_crash_0")
             require(during["state"] != "ready" and not during["results"], "MCP served a partial batch")
+            hint = during["retry_hint"]
+            require(during["state"] == "updating" and during["reason"] == "reconciliation_pending"
+                    and hint["status_checks"] == hint["max_retries"] == 1,
+                    "Pending context did not explain the single retry")
+            for result in (mcp_call(client, fixture.project, "status"),
+                           mcp_call(client, fixture.project, "impact", file=crash_files[0], symbol="phase4_crash_0")):
+                require(result["retry_hint"]["status_checks"] == result["retry_hint"]["max_retries"] == 0,
+                        "Pending status or impact restarted the retry loop")
         stages["crash_barrier"] = claimed
         before_worker = fixture.worker()
         require(before_worker["running"] and before_worker["process_identity_verified"],

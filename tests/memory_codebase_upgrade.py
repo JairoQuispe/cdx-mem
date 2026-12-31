@@ -167,7 +167,7 @@ def verify_upgrade(binary, base, codex_exe, baseline):
     require(old["version"] == "0.9.0" and old["memory_schema"] == 5 and old["sha256"] == BASELINE_SHA256 and
             sha256(old_payload.read_bytes()).hexdigest() == BASELINE_SHA256, "Frozen 0.9 package identity differs")
     current = json.loads((PACKAGE / "bin/runtime.json").read_bytes())
-    require(current["version"] == "0.11.1" and current["memory_schema"] == 6 and
+    require(current["version"] == "0.11.2" and current["memory_schema"] == 6 and
             current["context_schema"] == current["worker_protocol"] == 2 and
             sha256(binary.read_bytes()).hexdigest() == current["sha256"], "Candidate/package identity differs")
     report = {"suite": "memory_codebase_upgrade", "passed": False, "state": "running",

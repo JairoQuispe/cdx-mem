@@ -2,7 +2,7 @@
 
 | Ubicación | Uso |
 |---|---|
-| [Windows y Defender en 0.11.1](reference/windows-defender.md) | Verificación de los ejecutables, actualización y diagnóstico del observador. |
+| [Windows y Defender en 0.11.2](reference/windows-defender.md) | Verificación de los ejecutables, actualización y diagnóstico del observador. |
 | [Versión 0.11.0](testing/release-0.11.0.md) | Cambios, compatibilidad, empaquetado y validación del índice para Odoo y proyectos de escritorio. |
 | [Lenguajes y filtros](testing/codebase-languages-0.10.0.md) | Evidencia del desarrollo previo a 0.11.0 para Python/Odoo, TypeScript, JavaScript, HTML y CSS. |
 | [JSON y formatos adicionales](testing/codebase-extra-formats-0.10.0.md) | Evidencia del desarrollo previo a 0.11.0 para JSON, PowerShell, Markdown, Java, C# y MSBuild. |
@@ -55,7 +55,7 @@ cdx-mem 0.7.0 añade búsqueda híbrida FTS5 y grafo sobre el paquete 0.6, que i
 
 La [validación de fase 7](history/fase7-memoria.md) añade 206 pruebas Rust, nueve grupos lifecycle por CLI/backend y comprobación real del detalle automático desde el compositor de escritorio sobre el core `da26269e`. Sus métricas distinguen handlers de hooks, arranque completo, recuperación léxica y costes desconocidos; no se acredita ahorro ni recuperación semántica general.
 
-`build.ps1` compila memoria. `build.ps1 -BinaryPath RUTA` permite empaquetar un ejecutable 0.11.1 ya revisado sin ejecutar Cargo. `bin/runtime.json` schema 2 vincula versión, SHA256 completo del ejecutable, DLL del relay y fuente. El launcher estable `bin/cdx-mem.ps1` verifica esa identidad y ejecuta una copia inmutable fuera de la caché, bajo `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/cdx-mem.exe`, con `relay-<sha16>.dll` en el mismo directorio. La DLL .NET Framework se compila durante el build con Windows PowerShell 5.1 y el arranque solo la carga. La compatibilidad declarada es worker 2, memoria 6, contexto 2 y lifecycle 1.
+`build.ps1` compila memoria. `build.ps1 -BinaryPath RUTA` permite empaquetar un ejecutable 0.11.2 ya revisado sin ejecutar Cargo. `bin/runtime.json` schema 2 vincula versión, SHA256 completo del ejecutable, DLL del relay y fuente. El launcher estable `bin/cdx-mem.ps1` verifica esa identidad y ejecuta una copia inmutable fuera de la caché, bajo `$CODEX_HOME/memory/cdx-mem/runtimes/<version-sha16>/cdx-mem.exe`, con `relay-<sha16>.dll` en el mismo directorio. La DLL .NET Framework se compila durante el build con Windows PowerShell 5.1 y el arranque solo la carga. La compatibilidad declarada es worker 2, memoria 6, contexto 2 y lifecycle 1.
 
 `build.ps1 -Test` compila el auxiliar `examples/memory-token-counts.rs` para medir los catálogos con `o200k_base`. Para ejecutar `tests/memory_schema_cost.py` por separado, compílalo antes con `cargo build --release --locked --example memory-token-counts`. El auxiliar no se distribuye con el plugin.
 

@@ -1,4 +1,6 @@
-# cdx-mem 0.11.1 para Codex en Windows
+# cdx-mem 0.11.2 para Codex en Windows
+
+**Novedad en 0.11.2.** Si el índice de código está pendiente, `memory_code` indica a Codex cuándo reintentar la consulta y cuándo seguir con los archivos. La actualización desde 0.11.1 conserva el esquema de memoria 6.
 
 **Actualización para Windows.** Desde 0.11.1 el worker que arranca MCP queda bajo el control del host. El gestor verifica las dos copias del ejecutable y el observador comprueba el certificado antes de activar la extracción. Si Windows quitó `cdx-mem.exe`, consulta [cómo verificar y actualizar el paquete](docs/reference/windows-defender.md).
 
@@ -50,6 +52,8 @@ El impacto devuelve llamadores y caminos de hasta dos saltos, separa imports y r
 `code context` combina coincidencias exactas, FTS5 sobre nombres y rutas y archivos asociados por decisiones o soluciones vigentes de la rama o compartidas. Devuelve hasta 10 rutas distintas por defecto, con máximo 15, y explica las coincidencias y referencias a recuerdos. Corregir u olvidar un recuerdo retira esa asociación en la siguiente consulta, sin reindexar. Si no hay evidencia suficiente, devuelve resultados vacíos.
 
 Codex accede a las mismas consultas mediante `memory_code`, con acciones `context`, `impact` y `status`. El proyecto procede del host. Para leer los cuerpos, abre los archivos en los rangos indicados; las sugerencias de código no se guardan como recuerdos.
+
+Si el índice está en cola o actualizándose, las listas vacías aún no permiten sacar conclusiones. El [aviso `retry_hint`](docs/reference/codebase-contract.md#mcp-y-validación-compartida) indica a Codex que siga trabajando con los archivos, compruebe `status` una sola vez y repita la consulta original solo si recibe `ready`. Si sigue pendiente, el aviso marca cero reintentos.
 
 El primer `SessionStart` admitido en un repositorio Git encola la actualización en el worker, sin recorrer ni analizar el árbol dentro del hook. Las solicitudes del mismo proyecto se agrupan. Las ediciones aportan pistas de rutas y una reconciliación periódica con Git detecta también cambios externos, preparados y sin seguimiento. El worker compara metadatos y huellas antes de analizar: los archivos intactos reutilizan sus hechos sintácticos. `code index` sigue disponible como reconciliación explícita.
 

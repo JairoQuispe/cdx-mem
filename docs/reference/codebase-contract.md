@@ -81,6 +81,10 @@ CLI y MCP usan `CodeRequest` y `CodebaseStore::query`. El proyecto MCP procede d
 
 La respuesta MCP de `memory_code` contiene el JSON completo en un único bloque `content` de tipo `text`, sin duplicarlo en `structuredContent`. Los clientes deben decodificar ese bloque; no se omiten campos ni resultados para reducir tokens. Las demás herramientas conservan su formato.
 
+Si `context` o `impact` devuelve `queued` o `updating` con `reason: reconciliation_pending`, las listas vacías son inconcluyentes. En MCP, `retry_hint` incluye `status_checks`, `max_retries` y un mensaje. La primera vez permite continuar con los archivos, consultar `status` una vez más adelante y repetir la consulta original una sola vez si el estado es `ready`. Si la comprobación o el reintento siguen pendientes, ambos límites valen cero. El agente debe continuar con las herramientas de archivos sin esperar ni sondear el índice.
+
+La conexión MCP comparte el límite entre `context` e `impact` por proyecto e hilo del host. Si falta un hilo válido, se usa el proyecto dentro de esa conexión. Solo una respuesta `ready` de `context` o `impact` restablece el aviso. Un `status` listo puede coincidir con el inicio de otra actualización. El servidor conserva hasta 128 pares pendientes en memoria y, al llegar al límite, recomienda cero reintentos adicionales. La guía no ejecuta ni bloquea consultas y no cambia la salida de la CLI.
+
 El catálogo tiene diez herramientas públicas y dos receptores internos con visibilidad de aplicación. `memory_code` y sus nombres cualificados se excluyen del feedback de captura. Para leer el código, el agente abre el archivo en el rango entregado.
 
 ## Resolución Rust
