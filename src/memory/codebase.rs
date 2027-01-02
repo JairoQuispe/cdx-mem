@@ -907,7 +907,7 @@ impl CodebaseStore {
         scope: &Scope,
         request: &CodeRequest,
     ) -> Result<Value> {
-        match request {
+        let lookup = |conn: &mut Connection| match request {
             CodeRequest::Status {} => Self::status_on(conn, ticket, scope),
             CodeRequest::Context { query, limit } => {
                 Self::context_on(conn, ticket, scope, query, *limit)
@@ -918,7 +918,22 @@ impl CodebaseStore {
                 depth,
                 limit,
             } => Self::impact_on(conn, ticket, scope, file, symbol, *depth, *limit),
+        };
+        let result = lookup(conn)?;
+        if !matches!(request, CodeRequest::Status {})
+            && result["reason"] == "reconciliation_pending"
+            && conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM capture_worker_control
+                 WHERE id=1 AND enabled=1 AND stop_requested=0 AND token IS NOT NULL)",
+                [],
+                |row| row.get::<_, bool>(0),
+            )?
+        {
+            // Give a short refresh one chance to finish outside the read transaction.
+            thread::sleep(Duration::from_secs(1));
+            return lookup(conn);
         }
+        Ok(result)
     }
 
     #[cfg(test)]

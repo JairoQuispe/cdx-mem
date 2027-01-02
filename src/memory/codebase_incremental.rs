@@ -863,6 +863,7 @@ fn plan_sequence(
         .prepare("SELECT path FROM codebase_file_cache WHERE project_id=?")?
         .query_map([scope.id()], |row| row.get::<_, String>(0))?
         .collect::<std::result::Result<Vec<_>, _>>()?;
+    let cached_paths = old.len();
     for path in old {
         paths.entry(path).or_insert(true);
     }
@@ -884,7 +885,27 @@ fn plan_sequence(
             || old.branch_generation != before.branch_generation
             || old.policy_hash != before.policy_hash
     }) || !graph_ok;
-    let generation = old_generation.checked_add(1).ok_or(MemoryError::Conflict)?;
+    // Verify routine scans before retiring the only published snapshot.
+    let unchanged = if let Some(token) = worker_token
+        && !force
+        && old_state.as_ref() == Some(&before)
+        && cached_paths == paths.len()
+        && !paths.values().any(|removed| *removed)
+        && codebase_context::compatible(&store.conn, scope, old_generation)?
+        && !store.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM codebase_hints WHERE project_id=?)",
+            [scope.id()],
+            |row| row.get::<_, bool>(0),
+        )? {
+        unchanged_scan(store, scope, token, work, &dirty)?
+    } else {
+        None
+    };
+    let generation = if unchanged.is_some() {
+        old_generation
+    } else {
+        old_generation.checked_add(1).ok_or(MemoryError::Conflict)?
+    };
     let encoded = serde_json::to_string(&before).map_err(|_| MemoryError::Storage)?;
     check(store, scope, worker_token, work)?;
     let tx = store
@@ -895,6 +916,18 @@ fn plan_sequence(
     }
     lifecycle::guard_job(&tx, scope, &work.job_id, &work.token)?;
     tx.execute("UPDATE codebase_jobs SET phase='planning',requested=CASE WHEN request_seq>? THEN 1 ELSE 0 END,consumed_seq=?,stamp=?,generation=?,total=?,enumerated_files=?,completed=0,read_files=0,analyzed_files=0,skipped_files=?,last_error=NULL,force_all=? WHERE project_id=? AND claim_token=?",params![sequence,sequence,encoded,generation,paths.len() as i64,enumerated,skipped,force,scope.id(),work.token])?;
+    if let Some((reads, rejected)) = unchanged {
+        tx.execute(
+            "UPDATE codebase_jobs SET completed=total,read_files=?,skipped_files=skipped_files+? WHERE project_id=?",
+            params![reads, rejected, scope.id()],
+        )?;
+        tx.execute(
+            "UPDATE codebase_state SET analyzed_files=0,indexed_at=unixepoch() WHERE project_id=?",
+            [scope.id()],
+        )?;
+        remove_expired_sessions(&tx, scope)?;
+        return commit_ready(tx, scope, worker_token, work, &before, &store.cancelled);
+    }
     tx.execute("INSERT INTO codebase_state VALUES(?,?,?,?,?,?,?,?,unixepoch()) ON CONFLICT(project_id) DO UPDATE SET generation=excluded.generation,branch=excluded.branch,branch_generation=excluded.branch_generation,head=excluded.head,policy_hash=excluded.policy_hash",params![scope.id(),generation,before.branch,before.branch_generation,before.head,format!("updating:{}",work.job_id),0,0])?;
     if stamp_on(&tx, scope, &store.cancelled)? != before
         || (worker_token.is_some() && !automatic_enabled(scope)?)
@@ -930,6 +963,50 @@ fn plan_sequence(
     )?;
     work.graphs.clear();
     Ok(())
+}
+
+fn unchanged_scan(
+    store: &CodebaseStore,
+    scope: &Scope,
+    token: &str,
+    work: &Work,
+    dirty: &BTreeSet<String>,
+) -> Result<Option<(i64, i64)>> {
+    let mut statement = store.conn.prepare(
+        "SELECT path,version,size,modified,accepted,hash FROM codebase_file_cache WHERE project_id=?",
+    )?;
+    let mut rows = statement.query([scope.id()])?;
+    let (mut count, mut reads, mut rejected) = (0, 0, 0);
+    while let Some(row) = rows.next()? {
+        if count % BATCH == 0 {
+            check(store, scope, Some(token), work)?;
+        }
+        count += 1;
+        let path: String = row.get(0)?;
+        let Some(full) = regular_path(scope, &path) else {
+            return Ok(None);
+        };
+        let saved = (row.get::<_, i64>(2)?, row.get::<_, String>(3)?);
+        if row.get::<_, i64>(1)? != CACHE_VERSION || metadata(&full).as_ref() != Some(&saved) {
+            return Ok(None);
+        }
+        let accepted: bool = row.get(4)?;
+        if !accepted {
+            rejected += 1;
+        }
+        if dirty.contains(&path) {
+            reads += 1;
+            let hash: String = row.get(5)?;
+            let matches = match read_file(&full) {
+                Some(bytes) => blake3::hash(&bytes).to_hex().as_str() == hash,
+                None => !accepted && hash.is_empty(),
+            };
+            if !matches || metadata(&full).as_ref() != Some(&saved) {
+                return Ok(None);
+            }
+        }
+    }
+    Ok(Some((reads, rejected)))
 }
 
 #[derive(Clone)]
@@ -1661,8 +1738,19 @@ fn finish(
             )?;
         }
     }
+    commit_ready(tx, scope, worker_token, work, &stamp, &store.cancelled)
+}
+
+fn commit_ready(
+    tx: rusqlite::Transaction<'_>,
+    scope: &Scope,
+    worker_token: Option<&str>,
+    work: &mut Work,
+    stamp: &Stamp,
+    cancelled: &AtomicBool,
+) -> Result<()> {
     tx.execute("UPDATE codebase_jobs SET phase=CASE WHEN request_seq>consumed_seq THEN 'queued' ELSE 'ready' END,requested=(request_seq>consumed_seq),next_scan=?,last_enumerated=enumerated_files,last_read=read_files,last_analyzed=analyzed_files,last_skipped=skipped_files,last_error=NULL,force_all=0 WHERE project_id=? AND claim_token=?",params![now()+PERIOD_MS,scope.id(),work.token])?;
-    if stamp_on(&tx, scope, &store.cancelled)? != stamp
+    if stamp_on(&tx, scope, cancelled)? != *stamp
         || (worker_token.is_some() && !automatic_enabled(scope)?)
     {
         return Err(MemoryError::Conflict);
@@ -1705,7 +1793,7 @@ fn cleanup_job_rows(
         }
         if finishing {
             removed += tx.execute("DELETE FROM codebase_hints WHERE project_id=?1 AND path IN(SELECT path FROM codebase_hints WHERE project_id=?1 AND request_seq<=(SELECT consumed_seq FROM codebase_jobs WHERE project_id=?1) ORDER BY path LIMIT ?2)",params![scope.id(),BATCH as i64])?;
-            removed += tx.execute("DELETE FROM codebase_sessions WHERE project_id=?1 AND session_id IN(SELECT session_id FROM codebase_sessions WHERE project_id=?1 AND active_until<=?3 ORDER BY session_id LIMIT ?2)",params![scope.id(),BATCH as i64,now()])?;
+            removed += remove_expired_sessions(&tx, scope)?;
         }
         if stamp_on(&tx, scope, &store.cancelled)? != *stamp
             || (worker_token.is_some() && !automatic_enabled(scope)?)
@@ -1718,6 +1806,15 @@ fn cleanup_job_rows(
         }
         thread::sleep(Duration::from_millis(1));
     }
+}
+
+fn remove_expired_sessions(conn: &Connection, scope: &Scope) -> Result<usize> {
+    Ok(conn.execute(
+        "DELETE FROM codebase_sessions WHERE project_id=?1 AND session_id IN(
+            SELECT session_id FROM codebase_sessions WHERE project_id=?1 AND active_until<=?3
+            ORDER BY session_id LIMIT ?2)",
+        params![scope.id(), BATCH as i64, now()],
+    )?)
 }
 
 fn guard_publication(conn: &Connection, scope: &Scope, work: &Work) -> Result<()> {
@@ -2299,6 +2396,120 @@ mod tests {
         assert!(store.status(&scope).unwrap()["last_index_enumerated_files"].is_null());
         assert!(!column_exists(&store.conn, "codebase_jobs", "last_enumerated").unwrap());
         assert_eq!(store.index(&scope).unwrap()["enumerated_files"], 4);
+    }
+
+    #[test]
+    fn unchanged_background_scan_keeps_context_and_impact_available() {
+        let (_temporary, scope, db) = fixture();
+        let source = scope.root().join("src/lib.rs");
+        fs::write(&source, "pub fn active() {}\nfn caller() { active(); }\n").unwrap();
+        assert!(
+            Command::new("git")
+                .arg("-C")
+                .arg(scope.root())
+                .args(["add", "src/lib.rs"])
+                .status()
+                .unwrap()
+                .success()
+        );
+        fs::write(scope.root().join("src/extra.rs"), "fn extra() {}\n").unwrap();
+        fs::write(scope.root().join("image.bin"), b"\0binary").unwrap();
+        let mut reader = CodebaseStore::open(&db).unwrap();
+        let indexed = reader.index(&scope).unwrap();
+        let context = reader.context(&scope, "active", 3).unwrap();
+        let impact = reader.impact(&scope, "src/lib.rs", "active", 1, 3).unwrap();
+        assert_eq!(context["results"][0]["name"], "active");
+        assert_eq!(impact["callers"][0]["name"], "caller");
+        request(&db, &scope, "UserPromptSubmit", "active", &[], None).unwrap();
+        let mut capture = crate::memory::capture_store::CaptureStore::open(&db).unwrap();
+        let pid = std::process::id();
+        let owner = capture
+            .register_worker(pid, worker::process_birth(pid).unwrap())
+            .unwrap()
+            .unwrap();
+        lifecycle::record_worker(&db, &owner).unwrap();
+        let mut runtime = CodebaseRuntime::new(&db).unwrap();
+        let due = |reader: &CodebaseStore| {
+            reader
+                .conn
+                .execute("UPDATE codebase_jobs SET next_scan=0", [])
+                .unwrap();
+        };
+        due(&reader);
+        assert!(runtime.tick(&owner.token).unwrap());
+        assert_eq!(reader.context(&scope, "active", 3).unwrap(), context);
+        assert_eq!(
+            reader.impact(&scope, "src/lib.rs", "active", 1, 3).unwrap(),
+            impact
+        );
+        let checked = reader.status(&scope).unwrap();
+        assert_eq!(checked["generation"], indexed["generation"]);
+        assert_eq!(checked["last_index_analyzed_files"], 0);
+        assert_eq!(checked["last_index_read_files"], 3);
+        assert_eq!(checked["last_index_skipped_files"], 1);
+        assert!(!pending_on(&reader.conn).unwrap());
+
+        assert!(request(&db, &scope, "SessionStart", "new", &[], None).unwrap());
+        assert_eq!(
+            reader.query(&scope, &CodeRequest::Status {}).unwrap()["state"],
+            "queued"
+        );
+        assert!(!automatic_ready(&reader.conn, &scope).unwrap());
+        let lookup = CodeRequest::Context {
+            query: "active".into(),
+            limit: 3,
+        };
+        thread::scope(|threads| {
+            threads.spawn(|| {
+                thread::sleep(Duration::from_millis(50));
+                assert!(runtime.tick(&owner.token).unwrap());
+            });
+            assert_eq!(reader.query(&scope, &lookup).unwrap(), context);
+        });
+
+        // Git-dirty files must still be hashed when both size and mtime match.
+        let modified = source.metadata().unwrap().modified().unwrap();
+        fs::write(&source, "pub fn edited() {}\nfn caller() { edited(); }\n").unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&source)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+        due(&reader);
+        assert!(runtime.tick(&owner.token).unwrap());
+        let during = reader.context(&scope, "active", 3).unwrap();
+        assert_eq!(during["state"], "updating");
+        assert_eq!(during["results"], json!([]));
+        for _ in 0..16 {
+            if !runtime.tick(&owner.token).unwrap() {
+                break;
+            }
+        }
+        assert_eq!(
+            reader.context(&scope, "edited", 3).unwrap()["results"][0]["name"],
+            "edited"
+        );
+        assert_eq!(
+            reader.status(&scope).unwrap()["last_index_analyzed_files"],
+            1
+        );
+        assert!(
+            request(
+                &db,
+                &scope,
+                "PostToolUse",
+                "active",
+                &["src/lib.rs".into()],
+                None
+            )
+            .unwrap()
+        );
+        assert_eq!(
+            reader.context(&scope, "edited", 3).unwrap()["state"],
+            "queued"
+        );
+        lifecycle::release_worker(&db, &owner.token).unwrap();
     }
 
     #[test]
