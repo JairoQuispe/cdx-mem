@@ -360,7 +360,7 @@ def main():
     base.mkdir(parents=True, exist_ok=False)
     inventory, meta, _ = package_inventory(PACKAGE)
     require(sha256(binary.read_bytes()).hexdigest() == meta["sha256"], "Requested binary and current package differ")
-    require(meta["version"] == "0.11.4" and meta["memory_schema"] == 6 and
+    require(meta["version"] == "0.11.5" and meta["memory_schema"] == 6 and
             meta["context_schema"] == meta["worker_protocol"] == 2, "Unexpected Codebase Intelligence package contract")
     require(sha256(cli.read_bytes()).hexdigest() == CLI_SHA256, "This measurement requires the pinned Codex CLI 0.174.0")
     model, metadata = selected_metadata()

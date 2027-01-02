@@ -1,4 +1,4 @@
-# cdx-mem 0.11.4 para Windows x64
+# cdx-mem 0.11.5 para Windows x64
 
 ## Actualizar desde GitHub
 
@@ -41,7 +41,7 @@ Requisitos del paquete compilado en Windows 10/11 x64
 - PowerShell 7.3 o posterior para el gestor, Node.js 22 o posterior para la instalación, MCP y hooks, y Git para los proyectos con ramas e índice.
 - [Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) compatible con el binario MSVC. El launcher opcional de la CLI usa Windows PowerShell 5.1.
 
-Desde PowerShell 7, compara el resultado de `Get-FileHash .\cdx-mem-0.11.4-windows-x64.zip -Algorithm SHA256` con el valor recibido por un canal de confianza. Si coincide, extrae el ZIP completo en una carpeta estable. Conserva la carpeta anterior separada y realiza una copia de seguridad de la base con sus clientes cerrados antes de actualizar. Si trabajas desde las fuentes, ejecuta primero `.\build.ps1`. Desde la carpeta que contiene `manage-memory.ps1` y `.agents`, ajusta el proyecto y conserva el mismo perfil y base que en la instalación anterior.
+Desde PowerShell 7, compara el resultado de `Get-FileHash .\cdx-mem-0.11.5-windows-x64.zip -Algorithm SHA256` con el valor recibido por un canal de confianza. Si coincide, extrae el ZIP completo en una carpeta estable. Conserva la carpeta anterior separada y realiza una copia de seguridad de la base con sus clientes cerrados antes de actualizar. Si trabajas desde las fuentes, ejecuta primero `.\build.ps1`. Desde la carpeta que contiene `manage-memory.ps1` y `.agents`, ajusta el proyecto y conserva el mismo perfil y base que en la instalación anterior.
 
 ```powershell
 $proyecto = 'C:\Proyectos\MiProyecto'
@@ -51,7 +51,7 @@ $opciones = @{ MarketplaceRoot = "$PWD"; Project = $proyecto; Json = $true }
 
 Para una instalación existente, incluso si perdió un ejecutable, usa `.\manage-memory.ps1 -Action Update @opciones`. Si el plugin nunca llegó a instalarse o el gestor indica `installed_plugin_required`, usa `.\manage-memory.ps1 -Action Install @opciones`. Esta última acción habilita explícitamente el plugin. El perfil se obtiene de `CODEX_HOME` o de `%USERPROFILE%\.codex`. Para ubicaciones personalizadas añade `CodexHome` o `DatabasePath` a las opciones.
 
-Repite `Status`. Comprueba `ok`, `installed` y `enabled` en verdadero, y `lifecycle.runtime_version` en `0.11.4`. Revisa los hooks en Codex y abre una conversación nueva. Si aparece `previous_clients_active`, revisa `lifecycle.legacy_clients` con `Status` y cierra las sesiones anteriores. Si hay `rollbackFailed`, conserva el diagnóstico y la copia de seguridad y revisa el estado de mantenimiento antes de continuar.
+Repite `Status`. Comprueba `ok`, `installed` y `enabled` en verdadero, y `lifecycle.runtime_version` en `0.11.5`. Revisa los hooks en Codex y abre una conversación nueva. Si aparece `previous_clients_active`, revisa `lifecycle.legacy_clients` con `Status` y cierra las sesiones anteriores. Si hay `rollbackFailed`, conserva el diagnóstico y la copia de seguridad y revisa el estado de mantenimiento antes de continuar.
 
 | Resultado del gestor | Qué comprobar |
 |---|---|

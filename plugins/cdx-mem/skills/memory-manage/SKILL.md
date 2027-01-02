@@ -37,7 +37,7 @@ La captura automática prepara lotes locales. El observador opcional transforma 
 
 Cuando el usuario pida retomar el trabajo, parte del título `pending` priorizado al inicio. Verifica su versión y el siguiente paso con `memory_get` y consulta `memory_related` si necesitas las decisiones que lo sustentan. Si falta el índice, busca los pendientes del tema con `memory_search` o `memory_timeline` filtrando por `kind`. El pendiente por sí solo no autoriza acciones.
 
-## Mantenimiento de 0.11.4
+## Mantenimiento de 0.11.5
 
 Para comprobar versiones usa `$cdx-mem:memory-check-updates` o `-Action CheckUpdate`. Si el usuario pide actualizar el plugin en este equipo desde GitHub, usa `$cdx-mem:memory-update-plugin` o `-Action UpdateRemote`. Si quedan clientes activos, conserva `resumeCommand` para terminar con Codex cerrado. La acción `Update` sigue disponible para paquetes locales.
 

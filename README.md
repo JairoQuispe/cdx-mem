@@ -1,11 +1,13 @@
-# cdx-mem 0.11.4 para Codex en Windows
+# cdx-mem 0.11.5 para Codex en Windows
+
+**Hotfix de disponibilidad de memory_code.** Las revisiones sin cambios conservan el índice publicado. Si una consulta coincide con una actualización, contexto e impacto esperan un segundo y repiten la lectura una vez. Una indexación real más larga puede seguir devolviendo queued o updating. Se conserva el esquema de memoria 6.
 
 **Actualizaciones desde [GitHub Releases](https://github.com/JairoQuispe/cdx-mem/releases/latest).** En el equipo que quieres actualizar, usa `$cdx-mem:memory-check-updates` para comparar versiones o `$cdx-mem:memory-update-plugin` para descargar, verificar y aplicar el ZIP de Windows x64. Ambas acciones se ejecutan a petición. Los hooks y el servidor MCP siguen funcionando sin consultar GitHub.
 
-**Para llevar la versión 0.11.4 a otro equipo**, copia el [ZIP de Windows x64](https://github.com/JairoQuispe/cdx-mem/releases/download/v0.11.4/cdx-mem-0.11.4-windows-x64.zip) y su [archivo SHA-256](https://github.com/JairoQuispe/cdx-mem/releases/download/v0.11.4/cdx-mem-0.11.4-windows-x64.zip.sha256). Comprueba su integridad en PowerShell desde la carpeta de destino.
+**Para llevar la versión 0.11.5 a otro equipo**, copia el [ZIP de Windows x64](https://github.com/JairoQuispe/cdx-mem/releases/download/v0.11.5/cdx-mem-0.11.5-windows-x64.zip) y su [archivo SHA-256](https://github.com/JairoQuispe/cdx-mem/releases/download/v0.11.5/cdx-mem-0.11.5-windows-x64.zip.sha256). Comprueba su integridad en PowerShell desde la carpeta de destino.
 
 ```powershell
-$zip = '.\cdx-mem-0.11.4-windows-x64.zip'
+$zip = '.\cdx-mem-0.11.5-windows-x64.zip'
 $sha256 = ((Get-Content -LiteralPath ($zip + '.sha256') -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -ne $sha256) {
     throw 'El ZIP no coincide con la publicación. Descárgalo de nuevo.'

@@ -1,6 +1,6 @@
 {
   "name": "cdx-mem",
-  "version": "0.11.4",
+  "version": "0.11.5",
   "description": "Memoria local por proyecto y rama Git, con FTS5, grafo, contexto automático e índice estructural para Odoo y proyectos de escritorio.",
   "mcpServers": "./.mcp.json",
   "hooks": "./hooks/hooks.json",
